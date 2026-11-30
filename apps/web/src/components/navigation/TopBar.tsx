@@ -327,6 +327,27 @@ export const TopBar: React.FC = () => {
                   Lab controls &amp; modes
                 </div>
 
+                {/* Mobile Depth Switcher (visible when top-bar switcher is hidden < 640px) */}
+                <div className="sm:hidden space-y-1 pb-1.5 border-b border-black">
+                  <div className="text-[11px] text-text-muted">Explanation depth</div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {LEVEL_OPTIONS.map((lvl) => (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        onClick={() => setUserLevel(lvl.id)}
+                        className={`py-1.5 text-[11px] font-medium border border-black cursor-pointer ${
+                          userLevel === lvl.id
+                            ? 'bg-cern-cyan text-black font-semibold'
+                            : 'bg-canvas-raised text-text-secondary'
+                        }`}
+                      >
+                        {lvl.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => {

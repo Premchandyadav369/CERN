@@ -232,7 +232,7 @@ export const HeroBeamTunnel: React.FC = () => {
       />
 
       {/* 3. High-Contrast Hero Content */}
-      <div className="relative z-10 w-full flex flex-col justify-between p-6 sm:p-8 lg:p-10 min-h-[600px] lg:min-h-[660px] pointer-events-none">
+      <div className="relative z-10 w-full flex flex-col justify-between p-4 sm:p-8 lg:p-10 min-h-[460px] sm:min-h-[600px] lg:min-h-[660px] pointer-events-none">
         {/* Top Header Bar: Status & Controls */}
         <div className="flex flex-wrap items-center justify-between gap-3 pointer-events-auto">
           {/* CERN Status Readout */}
@@ -291,10 +291,10 @@ export const HeroBeamTunnel: React.FC = () => {
           </p>
 
           {/* Primary and Secondary Action */}
-          <div className="flex flex-wrap items-center gap-3 pt-2 pointer-events-auto">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2 pointer-events-auto">
             <Link
               href="/accelerators"
-              className="px-5 py-3 bg-cern-cyan hover:bg-[#5df0ff] text-black font-mono font-semibold text-xs sm:text-sm flex items-center gap-2 border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-[transform,background-color,box-shadow] duration-150"
+              className="w-full sm:w-auto justify-center px-5 py-3 bg-cern-cyan hover:bg-[#5df0ff] text-black font-mono font-semibold text-xs sm:text-sm flex items-center gap-2 border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-[transform,background-color,box-shadow] duration-150"
             >
               <Zap className="w-4 h-4" strokeWidth={1.5} />
               <span>Launch accelerator sim</span>
@@ -303,7 +303,7 @@ export const HeroBeamTunnel: React.FC = () => {
 
             <Link
               href="/detectors"
-              className="px-5 py-3 bg-canvas-surface hover:bg-canvas-raised text-white font-mono font-medium text-xs sm:text-sm flex items-center gap-2 border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-[transform,background-color,box-shadow] duration-150"
+              className="w-full sm:w-auto justify-center px-5 py-3 bg-canvas-surface hover:bg-canvas-raised text-white font-mono font-medium text-xs sm:text-sm flex items-center gap-2 border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-[transform,background-color,box-shadow] duration-150"
             >
               <Layers className="w-4 h-4 text-text-secondary" strokeWidth={1.5} />
               <span>ATLAS &amp; CMS twins</span>

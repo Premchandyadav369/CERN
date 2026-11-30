@@ -7,6 +7,7 @@ import { PipelineView } from '@/components/pipeline/PipelineView';
 import { Value } from '@/components/provenance/Value';
 import { InlineMathText } from '@/components/ui/MathFormula';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
+import { BeginnerWelcomeCard } from '@/components/ui/BeginnerWelcomeCard';
 import { NumberTicker, GsapStaggerSection, SpotlightMotionCard } from '@/components/motion/CernMotionPrimitives';
 import {
   Compass,
@@ -87,6 +88,9 @@ export default function HomePage() {
           </SpotlightMotionCard>
         </div>
       </section>
+
+      {/* 2.2 Beginner-Friendly Orientation Card */}
+      <BeginnerWelcomeCard />
 
       {/* 2.5 End-to-End Interactive Guided Tour: Journey of a Single Proton */}
       <ProtonJourneyStepper />

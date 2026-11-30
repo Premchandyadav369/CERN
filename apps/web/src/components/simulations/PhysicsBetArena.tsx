@@ -15,6 +15,8 @@ import {
   ShieldAlert,
   ChevronDown,
   ChevronUp,
+  Target,
+  Play,
 } from 'lucide-react';
 
 interface PhysicsBetArenaProps {
@@ -63,38 +65,38 @@ export const PhysicsBetArena: React.FC<PhysicsBetArenaProps> = ({
 
   return (
     <section
-      aria-label="ELI5 Breakdown and Physics Prediction Bet Arena"
-      className="bg-canvas-sub border-3 border-black shadow-[6px_6px_0px_#FFE600] p-4 lg:p-5 space-y-4"
+      aria-label="Simple ELI5 Breakdown and Physics Prediction Quiz"
+      className="bg-canvas-sub border-2 border-black shadow-[4px_4px_0px_#000] p-3 sm:p-4 lg:p-5 space-y-4"
     >
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b-2 border-black pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="px-2.5 py-1 bg-[#FFE600] text-black font-mono font-black text-xs border-2 border-black flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5" />
-            <span>INTERACTIVE ELI5 + PHYSICS BET ARENA</span>
+          <span className="px-2.5 py-1 bg-amber-300 text-black font-mono font-semibold text-xs border border-black flex items-center gap-1.5">
+            <Trophy className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Simple Guide &amp; Prediction Quiz</span>
           </span>
-          <span className="px-2 py-0.5 bg-canvas-surface text-cern-cyan font-mono font-bold text-[11px] border border-black">
+          <span className="px-2 py-0.5 bg-canvas-surface text-cern-cyan font-mono font-medium text-[11px] border border-black">
             {rank}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <span className="px-2.5 py-1 bg-black text-[#00FF66] font-black border-2 border-black flex items-center gap-1">
-            <Zap className="w-3.5 h-3.5 text-[#FFE600]" />
-            <span>{betCredits} BEAM CREDITS</span>
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
+          <span className="px-2.5 py-1 bg-canvas-surface text-emerald-400 font-semibold border border-black flex items-center gap-1">
+            <Zap className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
+            <span>{betCredits} CR</span>
           </span>
-          <span className="px-2.5 py-1 bg-black text-amber-300 font-black border-2 border-black flex items-center gap-1">
-            <Flame className="w-3.5 h-3.5 text-orange-400" />
-            <span>{betStreak}x STREAK</span>
+          <span className="px-2.5 py-1 bg-canvas-surface text-amber-300 font-semibold border border-black flex items-center gap-1">
+            <Flame className="w-3.5 h-3.5 text-orange-400" strokeWidth={1.5} />
+            <span>{betStreak}x streak</span>
           </span>
           <button
             type="button"
             onClick={jumpRandomUnsolved}
-            className="px-2.5 py-1 bg-cern-blue hover:bg-cern-accent text-white font-bold border-2 border-black flex items-center gap-1 cursor-pointer"
-            title="Jump to another lab's prediction bet challenge"
+            className="px-2.5 py-1 bg-cern-blue hover:bg-cern-accent text-white font-medium border border-black flex items-center gap-1 cursor-pointer transition-colors duration-150"
+            title="Jump to another lab's prediction challenge"
           >
-            <Shuffle className="w-3.5 h-3.5 text-cern-cyan" />
-            <span>Next Bet Challenge</span>
+            <Shuffle className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
+            <span>Next quiz</span>
           </button>
           <button
             type="button"
@@ -113,8 +115,9 @@ export const PhysicsBetArena: React.FC<PhysicsBetArenaProps> = ({
           <div className="lg:col-span-6 space-y-3">
             <div className="p-3.5 bg-amber-300 text-black border-2 border-black shadow-[4px_4px_0px_#000] space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-black uppercase bg-black text-amber-300 px-2 py-0.5">
-                  👶 PLAIN-ENGLISH ELI5 ({eli5Mode ? 'ACTIVE' : 'ALWAYS ON HERE'})
+                <span className="text-[11px] font-mono font-semibold bg-black text-amber-300 px-2 py-0.5 inline-flex items-center gap-1">
+                  <Lightbulb className="w-3 h-3" strokeWidth={1.5} />
+                  Plain-English ELI5 ({eli5Mode ? 'Active' : 'Always on here'})
                 </span>
               </div>
               <h3 className="text-base font-display font-black leading-tight">{spec.headline}</h3>
@@ -154,8 +157,9 @@ export const PhysicsBetArena: React.FC<PhysicsBetArenaProps> = ({
           <div className="lg:col-span-6 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-3">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2">
-                <span className="text-xs font-mono font-black uppercase text-[#FFE600] flex items-center gap-1.5">
-                  🎯 PREDICT BEFORE TESTING BELOW
+                <span className="text-xs font-mono font-semibold text-amber-300 flex items-center gap-1.5">
+                  <Target className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Predict before testing below
                 </span>
                 <div className="flex items-center gap-1 text-[11px] font-mono">
                   <span className="text-text-muted">Wager:</span>
@@ -165,13 +169,13 @@ export const PhysicsBetArena: React.FC<PhysicsBetArenaProps> = ({
                       type="button"
                       disabled={Boolean(settled)}
                       onClick={() => setWager(amt)}
-                      className={`px-2 py-0.5 font-black border border-black cursor-pointer ${
+                      className={`px-2 py-0.5 font-semibold border border-black cursor-pointer tabular-nums ${
                         wager === amt
-                          ? 'bg-[#FFE600] text-black'
+                          ? 'bg-amber-300 text-black'
                           : 'bg-canvas-sub text-white hover:bg-zinc-800 disabled:opacity-45'
                       }`}
                     >
-                      {amt}⚡
+                      {amt} CR
                     </button>
                   ))}
                 </div>
@@ -231,19 +235,20 @@ export const PhysicsBetArena: React.FC<PhysicsBetArenaProps> = ({
                     : 'bg-amber-950/90 border-amber-400 text-amber-100'
                 }`}
               >
-                <div className="font-mono font-black uppercase">
+                <div className="font-mono font-semibold">
                   {settled.won
-                    ? `🏆 PREDICTION WON (+${settled.wager}⚡ BEAM CREDITS!)`
-                    : `📉 WAGER LOST (-${settled.wager}⚡) — VERIFIED PHYSICS PROOF:`}
+                    ? `Prediction won (+${settled.wager} CR)`
+                    : `Missed (-${settled.wager} CR) — Verified proof:`}
                 </div>
                 <p>{spec.winExplanation}</p>
-                <p className="text-[11px] font-mono text-cern-cyan pt-1">
-                  🧪 Try it live: {spec.experimentPrompt}
+                <p className="text-[11px] font-mono text-cern-cyan pt-1 flex items-center gap-1.5">
+                  <Play className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+                  <span>Try it live: {spec.experimentPrompt}</span>
                 </p>
               </div>
             ) : (
               <div className="p-2.5 bg-canvas-sub border border-black text-[11px] font-mono text-text-muted flex items-center justify-between">
-                <span>Pick A, B, or C to double your staked ⚡ credits</span>
+                <span>Pick A, B, or C to double your staked credits</span>
                 {totalSettledCount > 0 && (
                   <button
                     type="button"

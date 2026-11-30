@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LabExportBar } from '@/components/ui/LabExportBar';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
+import { BeginnerWelcomeCard } from '@/components/ui/BeginnerWelcomeCard';
 import { PhysicsBetArena } from '@/components/simulations/PhysicsBetArena';
 import { useGlobalStore } from '@/lib/store';
 import {
@@ -281,11 +282,30 @@ function SimulationsContent() {
           })}
         </div>
 
+        {/* Mobile 1-Tap Lab Picker (visible on narrow phones < 640px) */}
+        <div className="sm:hidden">
+          <label htmlFor="mobile-sim-select" className="block text-[11px] font-mono text-text-muted mb-1">
+            Select simulation lab ({visibleTabs.length} available)
+          </label>
+          <select
+            id="mobile-sim-select"
+            value={activeTab}
+            onChange={(e) => handleTabChange(e.target.value)}
+            className="w-full px-3 py-2.5 bg-canvas-surface text-white font-mono text-xs font-medium border-2 border-black shadow-[2px_2px_0px_#000]"
+          >
+            {visibleTabs.map((tab) => (
+              <option key={tab.id} value={tab.id}>
+                {tab.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {/* Single-Row Horizontally Scrollable Accessible Tablist */}
         <div
           role="tablist"
           aria-label="CERN Simulation Modules"
-          className="cern-tablist-scroller flex flex-nowrap items-center gap-2 pb-2 overflow-x-auto text-xs font-mono"
+          className="hidden sm:flex cern-tablist-scroller flex-nowrap items-center gap-2 pb-2 overflow-x-auto text-xs font-mono"
         >
           {visibleTabs.map((tab) => {
             const Icon = tab.icon;
@@ -313,6 +333,9 @@ function SimulationsContent() {
           })}
         </div>
       </div>
+
+      {/* Beginner Orientation Card (101 mode) */}
+      <BeginnerWelcomeCard compact onSelectSimModule={handleTabChange} />
 
       {/* Interactive ELI5 Breakdown + Physics Prediction Bet Arena */}
       <PhysicsBetArena activeModule={activeTab} onSelectModule={handleTabChange} />

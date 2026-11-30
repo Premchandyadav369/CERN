@@ -7,13 +7,14 @@ import { ScienceLiteratureBridge } from '@/components/knowledge/ScienceLiteratur
 import { StandardModelLab } from '@/components/simulations/StandardModelLab';
 import { InteractiveFormulasLab } from '@/components/learn/InteractiveFormulasLab';
 import { PeriodicTableLab } from '@/components/simulations/PeriodicTableLab';
+import { CreateNewElementLab } from '@/components/simulations/CreateNewElementLab';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { useGlobalStore, UserLevel } from '@/lib/store';
-import { BookOpen, Atom, Calendar, FileText, Calculator, Layers } from 'lucide-react';
+import { BookOpen, Atom, Calendar, FileText, Calculator, Layers, Sparkles } from 'lucide-react';
 
 export default function LearnPage() {
-  const [activeTab, setActiveTab] = useState<'formulas' | 'periodic' | 'glossary' | 'particles' | 'timeline' | 'literature'>('formulas');
+  const [activeTab, setActiveTab] = useState<'formulas' | 'periodic' | 'create' | 'glossary' | 'particles' | 'timeline' | 'literature'>('formulas');
   const userLevel = useGlobalStore((s) => s.userLevel);
   const setUserLevel = useGlobalStore((s) => s.setUserLevel);
 
@@ -61,6 +62,18 @@ export default function LearnPage() {
           >
             <Layers className="w-4 h-4" strokeWidth={1.5} />
             <span>Periodic Table &amp; Synthesis</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('create')}
+            className={`flex items-center gap-2 px-4 py-2 border-2 border-black font-semibold transition-colors duration-150 cursor-pointer ${
+              activeTab === 'create'
+                ? 'bg-cern-cyan text-black shadow-[3px_3px_0px_#000]'
+                : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+            <span>Create New Element</span>
           </button>
 
           <button
@@ -137,6 +150,9 @@ export default function LearnPage() {
 
       {/* Tab 0.5: CERN Periodic Table & Element Synthesis */}
       {activeTab === 'periodic' && <PeriodicTableLab />}
+
+      {/* Tab 0.75: Create New Element Lab */}
+      {activeTab === 'create' && <CreateNewElementLab />}
 
       {/* Tab 1: Glossary */}
       {activeTab === 'glossary' && (

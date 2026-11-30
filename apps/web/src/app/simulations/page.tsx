@@ -80,15 +80,16 @@ const MonopoleArenaSimulator = dynamic(() => import('@/components/simulations/Mo
 const BifrostHeavyIonSimulator = dynamic(() => import('@/components/simulations/BifrostHeavyIonSimulator').then((m) => m.BifrostHeavyIonSimulator), { loading: SimLoading });
 const DetectorMaterialViewer = dynamic(() => import('@/components/detectors/DetectorMaterialViewer').then((m) => m.DetectorMaterialViewer), { loading: SimLoading });
 const PeriodicTableLab = dynamic(() => import('@/components/simulations/PeriodicTableLab').then((m) => m.PeriodicTableLab), { loading: SimLoading });
+const CreateNewElementLab = dynamic(() => import('@/components/simulations/CreateNewElementLab').then((m) => m.CreateNewElementLab), { loading: SimLoading });
 const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/ScienceLiteratureBridge').then((m) => m.ScienceLiteratureBridge), { loading: SimLoading });
 
 type SimCategory = 'all' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (34)' },
+  { id: 'all', label: 'All Labs (35)' },
   { id: 'marvel', label: 'TVA & Marvel Labs (8)' },
   { id: 'colliders', label: 'Colliders & Optics (7)' },
-  { id: 'detectors', label: 'Experiments & Detectors (9)' },
+  { id: 'detectors', label: 'Experiments & Detectors (10)' },
   { id: 'quantum', label: 'Quantum, Neutrinos & BSM (6)' },
   { id: 'data', label: 'Trigger, Medical & AI (4)' },
 ];
@@ -137,6 +138,7 @@ function SimulationsContent() {
     { id: 'cloud-chamber', category: 'detectors' as SimCategory, label: 'Cloud Chamber Lab', icon: CloudLightning, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'materials', category: 'detectors' as SimCategory, label: '3D Detector Crystals & Nb₃Sn', icon: Box, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'periodic-table', category: 'detectors' as SimCategory, label: 'Periodic Table & Synthesis', icon: Layers, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
+    { id: 'create-element', category: 'detectors' as SimCategory, label: 'Create New Element Lab', icon: Atom, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'tva-timeline', category: 'marvel' as SimCategory, label: 'TVA Sacred Timeline', icon: Clock, color: 'text-[#FFB000]', shadow: 'shadow-[4px_4px_0px_#FFB000]' },
     { id: 'tva-intake', category: 'marvel' as SimCategory, label: 'TVA 40MHz Intake Desk', icon: Scissors, color: 'text-[#FF334B]', shadow: 'shadow-[4px_4px_0px_#FF334B]' },
     { id: 'arc-magnet', category: 'marvel' as SimCategory, label: 'Arc Cryo Magnet HUD', icon: Zap, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
@@ -384,6 +386,7 @@ function SimulationsContent() {
           {activeTab === 'bragg-peak' && <BraggPeakSimulator />}
           {activeTab === 'materials' && <DetectorMaterialViewer />}
           {activeTab === 'periodic-table' && <PeriodicTableLab />}
+          {activeTab === 'create-element' && <CreateNewElementLab />}
           {activeTab === 'trigger' && <TriggerLab />}
           {activeTab === 'discovery' && <DiscoveryExercise />}
           {activeTab === 'literature' && <ScienceLiteratureBridge />}

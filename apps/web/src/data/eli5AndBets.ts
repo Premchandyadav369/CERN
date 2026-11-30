@@ -747,6 +747,28 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
     winExplanation: 'Correct! Change the number of protons (Z) via spallation, fusion, or beta-decay, and you literally transform one element into another!',
     experimentPrompt: 'Click Lead (Pb) or Astatine (At) on the table, then switch between ISOLDE Spallation, Heavy-Ion Fusion, and n_TOF Neutron Capture.',
   },
+  'create-element': {
+    id: 'create-element',
+    headline: 'How Scientists Invent Brand-New Superheavy Elements',
+    kidAnalogy:
+      'Think of trying to glue two magnets together North-to-North! Both atom cores are positively charged and push apart. You must fire the bullet atom at JUST the right speed—too slow and it bounces off, too fast and the new giant atom explodes!',
+    steps: [
+      { label: 'Pick Ingredients', detail: 'Combine a lighter bullet (like Calcium-20 or Titanium-22) with a heavy target (like Californium-98).' },
+      { label: 'Cross Barrier', detail: 'Hit the Coulomb fusion window (~245 MeV) so the two nuclei merge and boil off 2–4 neutrons.' },
+      { label: 'Name & Measure', detail: 'Near N=184 neutrons, the Magic Island of Stability helps the new element survive milliseconds longer!' },
+    ],
+    myth: 'Any two atoms slammed together at maximum speed will automatically fuse into a new element.',
+    reality: 'If collision energy is too high above the Coulomb barrier, the compound nucleus overheats and undergoes instant fission!',
+    betQuestion: 'Why does a Calcium-48 beam need a very narrow "Goldilocks" energy window to create Element 118 (Oganesson)?',
+    options: [
+      'Too slow bounces off electric repulsion; too fast shatters the new nucleus instantly',
+      'Because magnets only work at room temperature',
+      'Because electrons block protons from touching',
+    ],
+    correctIndex: 0,
+    winExplanation: 'Spot on! You have to clear the Coulomb barrier without overheating the compound nucleus!',
+    experimentPrompt: 'Select Z=119 Ununennium, tune Collision Speed into the green Fusion Window, name your element, and press Fire Beam!',
+  },
 };
 
 

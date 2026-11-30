@@ -62,6 +62,7 @@ const SEARCH_ITEMS: SearchItem[] = [
   { id: '46', title: 'Physics Challenges & Law Violation Lab', category: 'SIMULATION', path: '/challenges', description: 'Solve 8 live quantitative missions and explore unbreakable conservation & speed limits (ELI5 + KaTeX).' },
   { id: '47', title: 'Key Formulas & Interactive ELI5 Mini-Sims', category: 'LEARN', path: '/learn', description: '6 core physics equations with interactive ThresholdSliders and plain-English ELI5 analogies.' },
   { id: '48', title: 'CERN Periodic Table & Isotope Synthesis Lab', category: 'SIMULATION', path: '/simulations?module=periodic-table', description: 'All 118 elements, CERN ISOLDE/MEDICIS isotopes, and interactive spallation, fusion & n_TOF synthesis.' },
+  { id: '49', title: 'Create New Element Lab (Z=114–120)', category: 'SIMULATION', path: '/simulations?module=create-element', description: 'Fuse bullet + target nuclei across the Coulomb barrier, explore the Island of Stability, and name your element.' },
 ];
 
 export const CommandPalette: React.FC = () => {

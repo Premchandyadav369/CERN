@@ -15,6 +15,7 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { LawGuardBanner } from '@/components/ui/LawGuardBanner';
 import { MathFormula } from '@/components/ui/MathFormula';
+import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { useGlobalStore } from '@/lib/store';
 import { Lhc3DRingCanvas } from './Lhc3DRingCanvas';
 import { Play, Pause, RotateCcw, Sliders, Info, Zap, Activity, Download } from 'lucide-react';
@@ -193,77 +194,167 @@ export const LhcSimulator: React.FC = () => {
             </div>
           </div>
 
-          {/* Beam Energy Slider */}
-          <div className="p-3 bg-canvas-sub border-2 border-black shadow-[3px_3px_0px_#000] space-y-1.5">
-            <div className="flex justify-between text-xs font-mono">
-              <span className="text-text-muted font-bold">Beam Energy (E):</span>
-              <span className="text-cern-cyan font-bold">{beamEnergyGev} GeV</span>
-            </div>
-            <input
-              type="range"
-              min={particleType === 'proton' ? 450 : 20000}
-              max={particleType === 'proton' ? 9200 : 85000}
-              step={particleType === 'proton' ? 50 : 500}
-              value={beamEnergyGev}
-              onChange={(e) => setBeamEnergyGev(Number(e.target.value))}
-              className="w-full cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] text-text-muted font-mono">
-              <span>Injection</span>
-              <span>Nominal Max</span>
-            </div>
-          </div>
+          {/* Beam Energy Threshold Slider */}
+          <ThresholdSlider
+            label="Beam Energy (E)"
+            value={beamEnergyGev}
+            min={particleType === 'proton' ? 450 : 20000}
+            max={particleType === 'proton' ? 9200 : 85000}
+            step={particleType === 'proton' ? 50 : 500}
+            unit="GeV"
+            onChange={setBeamEnergyGev}
+            thresholdValue={particleType === 'proton' ? 7000 : 57400}
+            thresholdLabel={particleType === 'proton' ? '7 TeV Limit' : '8.33 T Limit'}
+            minLabel="Injection"
+            maxLabel="Overdrive"
+            zones={
+              particleType === 'proton'
+                ? [
+                    {
+                      upTo: 1500,
+                      label: 'Injection',
+                      tone: 'discovery',
+                      meaning: 'Protons just entered from the SPS ring. Magnets are warming up at low field (< 2 T).',
+                    },
+                    {
+                      upTo: 6950,
+                      label: 'Nominal',
+                      tone: 'nominal',
+                      meaning: 'Safe superconducting cruising range (Run 3 = 6,800 GeV, ~8.1 T). Beam speed is 99.9999991% c.',
+                    },
+                    {
+                      upTo: 7200,
+                      label: 'Design Max',
+                      tone: 'caution',
+                      meaning: 'At 7,000 GeV, magnets hit their 8.33 Tesla Nb-Ti ceiling. Very little safety margin left.',
+                    },
+                    {
+                      upTo: 9200,
+                      label: 'Quench Risk',
+                      tone: 'critical',
+                      meaning: 'Above 7.2 TeV, magnets need > 8.5 T—wire loses superconductivity (quenches) and beam must dump!',
+                    },
+                  ]
+                : [
+                    {
+                      upTo: 57400,
+                      label: 'Nominal Pb',
+                      tone: 'nominal',
+                      meaning: 'Lead nuclei carry +82 charge, so the same 8.33 T magnets steer much higher total energy safely.',
+                    },
+                    {
+                      upTo: 85000,
+                      label: 'Quench Risk',
+                      tone: 'critical',
+                      meaning: 'Exceeds the 8.33 Tesla dipole limit—magnets overheat and trip the quench protection system.',
+                    },
+                  ]
+            }
+          />
 
-          {/* Bunch Count Slider */}
-          <div className="p-3 bg-canvas-sub border-2 border-black shadow-[3px_3px_0px_#000] space-y-1.5">
-            <div className="flex justify-between text-xs font-mono">
-              <span className="text-text-muted font-bold">Bunches (k):</span>
-              <span className="text-white font-bold">{bunches}</span>
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={2808}
-              step={12}
-              value={bunches}
-              onChange={(e) => setBunches(Number(e.target.value))}
-              className="w-full cursor-pointer"
-            />
-          </div>
+          {/* Bunch Count Threshold Slider */}
+          <ThresholdSlider
+            label="Bunches in Ring (k)"
+            value={bunches}
+            min={1}
+            max={2808}
+            step={12}
+            onChange={setBunches}
+            thresholdValue={2808}
+            thresholdLabel="25 ns Slot Cap"
+            minLabel="1 Pilot"
+            maxLabel="2,808 Max"
+            zones={[
+              {
+                upTo: 300,
+                label: 'Pilot Fill',
+                tone: 'discovery',
+                meaning: 'Safe low-intensity test beam used to calibrate magnets before full physics runs.',
+              },
+              {
+                upTo: 2748,
+                label: 'Physics Fill',
+                tone: 'nominal',
+                meaning: 'Standard Run 3 train of proton packets spaced 25 nanoseconds (7.5 m) apart.',
+              },
+              {
+                upTo: 2808,
+                label: 'Ring Full',
+                tone: 'caution',
+                meaning: 'Every available 25 ns bucket around the 27 km ring is packed—maximum collision rate!',
+              },
+            ]}
+          />
 
-          {/* Bunch Population Slider */}
-          <div className="p-3 bg-canvas-sub border-2 border-black shadow-[3px_3px_0px_#000] space-y-1.5">
-            <div className="flex justify-between text-xs font-mono">
-              <span className="text-text-muted font-bold">Intensity / Bunch:</span>
-              <span className="text-white font-bold">{bunchIntensityE11.toFixed(2)} × 10¹¹</span>
-            </div>
-            <input
-              type="range"
-              min={0.5}
-              max={2.5}
-              step={0.05}
-              value={bunchIntensityE11}
-              onChange={(e) => setBunchIntensityE11(Number(e.target.value))}
-              className="w-full cursor-pointer"
-            />
-          </div>
+          {/* Bunch Population Threshold Slider */}
+          <ThresholdSlider
+            label="Protons / Bunch"
+            value={bunchIntensityE11}
+            min={0.5}
+            max={2.5}
+            step={0.05}
+            formatValue={(v) => `${v.toFixed(2)} × 10¹¹`}
+            onChange={setBunchIntensityE11}
+            thresholdValue={1.8}
+            thresholdLabel="HL-LHC 1.8e11"
+            minLabel="0.5e11"
+            maxLabel="2.5e11"
+            zones={[
+              {
+                upTo: 1.3,
+                label: 'Run 3 Std',
+                tone: 'nominal',
+                meaning: 'About 115 billion protons packed into a hair-thin needle. Smooth, clean detector tracks.',
+              },
+              {
+                upTo: 1.85,
+                label: 'High-Lumi',
+                tone: 'caution',
+                meaning: 'HL-LHC upgrade density—more collisions per crossing, raising detector pile-up.',
+              },
+              {
+                upTo: 2.5,
+                label: 'Beam-Beam Limit',
+                tone: 'critical',
+                meaning: 'Bunches repel each other electrostatically so strongly that protons scatter out of the ring!',
+              },
+            ]}
+          />
 
-          {/* Beta* focal parameter */}
-          <div className="p-3 bg-canvas-sub border-2 border-black shadow-[3px_3px_0px_#000] space-y-1.5">
-            <div className="flex justify-between text-xs font-mono">
-              <span className="text-text-muted font-bold">Focal Squeeze β*:</span>
-              <span className="text-emerald-400 font-bold">{(betaStarM * 100).toFixed(0)} cm</span>
-            </div>
-            <input
-              type="range"
-              min={0.15}
-              max={1.5}
-              step={0.05}
-              value={betaStarM}
-              onChange={(e) => setBetaStarM(Number(e.target.value))}
-              className="w-full cursor-pointer"
-            />
-          </div>
+          {/* Beta* Focal Squeeze Threshold Slider */}
+          <ThresholdSlider
+            label="Focal Squeeze (β*)"
+            value={betaStarM}
+            min={0.15}
+            max={1.5}
+            step={0.05}
+            formatValue={(v) => `${(v * 100).toFixed(0)} cm`}
+            onChange={setBetaStarM}
+            thresholdValue={0.3}
+            thresholdLabel="30 cm Nominal"
+            minLabel="15 cm Tight"
+            maxLabel="150 cm Loose"
+            zones={[
+              {
+                upTo: 0.25,
+                label: 'HL-LHC Squeeze',
+                tone: 'caution',
+                meaning: 'Extreme quadrupole focusing! Without crab cavities, angled bunches lose overlap.',
+              },
+              {
+                upTo: 0.45,
+                label: 'Run 3 Focus',
+                tone: 'nominal',
+                meaning: 'Sweet spot: squeezes protons to ~16 microns wide inside ATLAS & CMS for crisp collisions.',
+              },
+              {
+                upTo: 1.5,
+                label: 'Unfocused',
+                tone: 'discovery',
+                meaning: 'Wide beam during injection/ramp—protons mostly pass right past each other without colliding.',
+              },
+            ]}
+          />
 
           <MathFormula
             tex="B = \frac{p}{0.2998\,q\,\rho}"

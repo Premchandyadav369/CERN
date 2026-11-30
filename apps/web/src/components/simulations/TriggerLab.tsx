@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Value } from '@/components/provenance/Value';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
+import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { useGlobalStore } from '@/lib/store';
 import { Sliders, Cpu, Activity, AlertTriangle, ShieldCheck, Gauge, Download } from 'lucide-react';
 
@@ -70,6 +71,13 @@ export const TriggerLab: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+    const logicalW = 620;
+    const logicalH = 148;
+    canvas.width = logicalW * dpr;
+    canvas.height = logicalH * dpr;
+    ctx.scale(dpr, dpr);
+
     let rafId = 0;
     interface EventDot {
       x: number;
@@ -81,10 +89,10 @@ export const TriggerLab: React.FC = () => {
       tierKey: number;
     }
 
-    const dots: EventDot[] = Array.from({ length: 55 }, (_, i) => ({
-      x: (i / 55) * canvas.width,
-      y: 35 + ((i * 19) % 70),
-      vx: 2.2 + (i % 4) * 0.45,
+    const dots: EventDot[] = Array.from({ length: 64 }, (_, i) => ({
+      x: (i / 64) * logicalW,
+      y: 34 + ((i * 19) % (logicalH - 56)),
+      vx: 2.3 + (i % 4) * 0.45,
       vy: 0,
       stage: 0,
       dropped: false,
@@ -92,54 +100,70 @@ export const TriggerLab: React.FC = () => {
     }));
 
     const renderFrame = (nowMs: number) => {
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = logicalW;
+      const h = logicalH;
       const { l1Ratio, hltRatio, l1Over, hltOver } = ratesRef.current;
 
-      ctx.fillStyle = '#050811';
+      ctx.fillStyle = '#060a12';
       ctx.fillRect(0, 0, w, h);
 
-      // Draw Pipeline Lanes
-      ctx.strokeStyle = '#1e293b';
+      // Subtle oscilloscope grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
       ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 32) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy < h; gy += 32) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+
+      // Draw Pipeline Center Axis
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(0, h / 2);
       ctx.lineTo(w, h / 2);
       ctx.stroke();
 
-      const gate1X = 185;
-      const gate2X = 385;
-      const tapeX = 560;
+      const gate1X = 190;
+      const gate2X = 390;
+      const tapeX = 565;
 
       // Draw L1 Gate
-      const pulse = 0.7 + 0.3 * Math.sin(nowMs * 0.01);
+      const pulse = 0.7 + 0.3 * Math.sin(nowMs * 0.008);
       ctx.fillStyle = l1Over ? `rgba(239, 68, 68, ${pulse * 0.35})` : 'rgba(0, 229, 255, 0.14)';
-      ctx.fillRect(gate1X - 10, 14, 20, h - 28);
+      ctx.fillRect(gate1X - 11, 20, 22, h - 34);
       ctx.strokeStyle = l1Over ? '#ef4444' : '#00E5FF';
       ctx.lineWidth = 2;
-      ctx.strokeRect(gate1X - 10, 14, 20, h - 28);
+      ctx.strokeRect(gate1X - 11, 20, 22, h - 34);
       ctx.fillStyle = l1Over ? '#fca5a5' : '#00E5FF';
-      ctx.font = 'bold 10px monospace';
+      ctx.font = '600 10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('L1 FPGA', gate1X, 11);
+      ctx.fillText('L1 FPGA (100 kHz)', gate1X, 13);
 
       // Draw HLT Gate
-      ctx.fillStyle = hltOver ? `rgba(239, 68, 68, ${pulse * 0.35})` : 'rgba(255, 230, 0, 0.14)';
-      ctx.fillRect(gate2X - 10, 14, 20, h - 28);
-      ctx.strokeStyle = hltOver ? '#ef4444' : '#FFE600';
-      ctx.strokeRect(gate2X - 10, 14, 20, h - 28);
-      ctx.fillStyle = hltOver ? '#fca5a5' : '#FFE600';
-      ctx.fillText('HLT FARM', gate2X, 11);
+      ctx.fillStyle = hltOver ? `rgba(239, 68, 68, ${pulse * 0.35})` : 'rgba(255, 176, 32, 0.14)';
+      ctx.fillRect(gate2X - 11, 20, 22, h - 34);
+      ctx.strokeStyle = hltOver ? '#ef4444' : '#FFB020';
+      ctx.strokeRect(gate2X - 11, 20, 22, h - 34);
+      ctx.fillStyle = hltOver ? '#fca5a5' : '#FFB020';
+      ctx.fillText('HLT FARM (2 kHz)', gate2X, 13);
 
       // Draw Storage Vault
-      ctx.fillStyle = 'rgba(0, 255, 102, 0.18)';
-      ctx.fillRect(tapeX - 14, 18, 28, h - 36);
+      ctx.fillStyle = 'rgba(0, 255, 102, 0.16)';
+      ctx.fillRect(tapeX - 14, 22, 28, h - 38);
       ctx.strokeStyle = '#00FF66';
-      ctx.strokeRect(tapeX - 14, 18, 28, h - 36);
+      ctx.strokeRect(tapeX - 14, 22, 28, h - 38);
       ctx.fillStyle = '#00FF66';
-      ctx.fillText('TAPE', tapeX, 11);
+      ctx.fillText('TAPE', tapeX, 13);
 
-      // Update & draw streaming collision events
+      // Update & draw streaming collision events with crisp motion trails
       for (const d of dots) {
         if (!reduceMotion) {
           d.x += d.vx;
@@ -166,20 +190,33 @@ export const TriggerLab: React.FC = () => {
 
         if (d.x > w + 10 || d.y < 0 || d.y > h) {
           d.x = 6;
-          d.y = 32 + ((d.tierKey * 97) % 68);
-          d.vx = 2.2 + (d.tierKey % 0.8) * 1.2;
+          d.y = 32 + ((d.tierKey * 97) % (h - 54));
+          d.vx = 2.3 + (d.tierKey % 0.8) * 1.2;
           d.vy = 0;
           d.stage = 0;
           d.dropped = false;
         }
 
-        ctx.fillStyle = d.dropped
+        const color = d.dropped
           ? 'rgba(100, 116, 139, 0.35)'
           : d.stage === 2
           ? '#00FF66'
           : d.stage === 1
-          ? '#FFE600'
+          ? '#FFB020'
           : '#00E5FF';
+
+        if (!d.dropped) {
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = d.stage === 2 ? 2.5 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(d.x - d.vx * 4, d.y);
+          ctx.lineTo(d.x, d.y);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(d.x, d.y, d.stage === 2 ? 3.8 : d.dropped ? 2 : 2.8, 0, Math.PI * 2);
         ctx.fill();
@@ -266,78 +303,144 @@ export const TriggerLab: React.FC = () => {
           </div>
 
           {/* Single Muon pT Cut */}
-          <div className="p-3 bg-canvas-sub border-2 border-black shadow-[2px_2px_0px_#000] space-y-1">
-            <div className="flex justify-between text-xs font-mono">
-              <span className="text-text-muted font-bold">Single Muon p_T:</span>
-              <span className="text-cern-cyan font-bold">{muonPtCutGev} GeV/c</span>
-            </div>
-            <input
-              type="range"
-              min={10}
-              max={50}
-              step={1}
-              value={muonPtCutGev}
-              onChange={(e) => setMuonPtCutGev(Number(e.target.value))}
-              className="w-full h-2 bg-slate-900 border-2 border-black appearance-none cursor-pointer accent-cern-cyan"
-            />
-            <span className="text-[10px] text-text-muted block font-mono">
-              Nominal Run 3 Menu: 24 GeV (isolated)
-            </span>
-          </div>
+          <ThresholdSlider
+            label="Single Muon pT Cut"
+            value={muonPtCutGev}
+            min={10}
+            max={50}
+            step={1}
+            unit="GeV/c"
+            onChange={setMuonPtCutGev}
+            thresholdValue={24}
+            thresholdLabel="24 GeV Nominal"
+            minLabel="10 (Flood)"
+            maxLabel="50 (Strict)"
+            zones={[
+              {
+                upTo: 18,
+                label: 'Flood Risk',
+                tone: 'critical',
+                meaning: 'Too many low-energy background muons pass! L1 electronics saturate and drop real events.',
+              },
+              {
+                upTo: 30,
+                label: 'Run 3 Sweet Spot',
+                tone: 'nominal',
+                meaning: 'Catches clean Z/Higgs muons while rejecting ~99% of low-energy noise.',
+              },
+              {
+                upTo: 50,
+                label: 'Too Strict',
+                tone: 'caution',
+                meaning: 'Bandwidth is super safe, but you start throwing away real Higgs-to-muon decays!',
+              },
+            ]}
+          />
 
           {/* Single Electron pT Cut */}
-          <div className="p-3 bg-canvas-sub border-2 border-black shadow-[2px_2px_0px_#000] space-y-1">
-            <div className="flex justify-between text-xs font-mono">
-              <span className="text-text-muted font-bold">Single Electron p_T:</span>
-              <span className="text-white font-bold">{electronPtCutGev} GeV/c</span>
-            </div>
-            <input
-              type="range"
-              min={15}
-              max={60}
-              step={1}
-              value={electronPtCutGev}
-              onChange={(e) => setElectronPtCutGev(Number(e.target.value))}
-              className="w-full h-2 bg-slate-900 border-2 border-black appearance-none cursor-pointer accent-cern-blue"
-            />
-            <span className="text-[10px] text-text-muted block font-mono">
-              Nominal Run 3 Menu: 28 GeV
-            </span>
-          </div>
+          <ThresholdSlider
+            label="Single Electron pT Cut"
+            value={electronPtCutGev}
+            min={15}
+            max={60}
+            step={1}
+            unit="GeV/c"
+            onChange={setElectronPtCutGev}
+            thresholdValue={28}
+            thresholdLabel="28 GeV Nominal"
+            minLabel="15"
+            maxLabel="60"
+            zones={[
+              {
+                upTo: 21,
+                label: 'High Rate',
+                tone: 'critical',
+                meaning: 'Electromagnetic calorimeter noise floods the trigger buffer.',
+              },
+              {
+                upTo: 34,
+                label: 'Nominal',
+                tone: 'nominal',
+                meaning: 'Balanced Run 3 threshold preserving W/Z/Higgs electron pairs.',
+              },
+              {
+                upTo: 60,
+                label: 'Tight Cut',
+                tone: 'caution',
+                meaning: 'Very clean stream, but softer signal electrons are discarded.',
+              },
+            ]}
+          />
 
           {/* Jet pT Cut */}
-          <div className="p-3 bg-canvas-sub border-2 border-black shadow-[2px_2px_0px_#000] space-y-1">
-            <div className="flex justify-between text-xs font-mono">
-              <span className="text-text-muted font-bold">High-p_T Jet:</span>
-              <span className="text-amber-400 font-bold">{jetPtCutGev} GeV/c</span>
-            </div>
-            <input
-              type="range"
-              min={50}
-              max={250}
-              step={5}
-              value={jetPtCutGev}
-              onChange={(e) => setJetPtCutGev(Number(e.target.value))}
-              className="w-full h-2 bg-slate-900 border-2 border-black appearance-none cursor-pointer accent-amber-400"
-            />
-          </div>
+          <ThresholdSlider
+            label="High-pT Jet Cut"
+            value={jetPtCutGev}
+            min={50}
+            max={250}
+            step={5}
+            unit="GeV/c"
+            onChange={setJetPtCutGev}
+            thresholdValue={100}
+            thresholdLabel="100 GeV Cap"
+            minLabel="50"
+            maxLabel="250"
+            zones={[
+              {
+                upTo: 80,
+                label: 'QCD Flood',
+                tone: 'critical',
+                meaning: 'Ordinary quark/gluon sprays happen constantly—lowering this overwhelms the trigger.',
+              },
+              {
+                upTo: 150,
+                label: 'Nominal',
+                tone: 'nominal',
+                meaning: 'Filters out routine sprays while keeping energetic top-quark & dijet events.',
+              },
+              {
+                upTo: 250,
+                label: 'Exotic Only',
+                tone: 'discovery',
+                meaning: 'Only ultra-heavy collisions survive—ideal for hunting new heavy particles.',
+              },
+            ]}
+          />
 
           {/* MET Cut */}
-          <div className="p-3 bg-canvas-sub border-2 border-black shadow-[2px_2px_0px_#000] space-y-1">
-            <div className="flex justify-between text-xs font-mono">
-              <span className="text-text-muted font-bold">Missing E_T (MET):</span>
-              <span className="text-pink-400 font-bold">{metCutGev} GeV</span>
-            </div>
-            <input
-              type="range"
-              min={60}
-              max={200}
-              step={5}
-              value={metCutGev}
-              onChange={(e) => setMetCutGev(Number(e.target.value))}
-              className="w-full h-2 bg-slate-900 border-2 border-black appearance-none cursor-pointer accent-pink-400"
-            />
-          </div>
+          <ThresholdSlider
+            label="Missing ET (MET)"
+            value={metCutGev}
+            min={60}
+            max={200}
+            step={5}
+            unit="GeV"
+            onChange={setMetCutGev}
+            thresholdValue={120}
+            thresholdLabel="120 GeV HLT"
+            minLabel="60"
+            maxLabel="200"
+            zones={[
+              {
+                upTo: 90,
+                label: 'Noisy Recoil',
+                tone: 'caution',
+                meaning: 'Detector resolution jitter mimics missing energy, inflating HLT disk usage.',
+              },
+              {
+                upTo: 150,
+                label: 'Dark Matter Window',
+                tone: 'nominal',
+                meaning: 'Strong invisible-recoil filter—catches neutrinos & dark matter candidates cleanly.',
+              },
+              {
+                upTo: 200,
+                label: 'Extreme MET',
+                tone: 'discovery',
+                meaning: 'Saves only massive momentum imbalances from rare invisible particles.',
+              },
+            ]}
+          />
         </div>
 
         {/* Warning Box & Export */}

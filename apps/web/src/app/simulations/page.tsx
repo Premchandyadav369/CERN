@@ -36,6 +36,8 @@ import {
   ZoomIn,
   Info,
   ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 const SimLoading = () => (
@@ -384,6 +386,46 @@ function SimulationsContent() {
           {activeTab === 'literature' && <ScienceLiteratureBridge />}
         </motion.div>
       </AnimatePresence>
+
+      {/* Guided Sequence Flow Bar: Previous Lab <-> Next Lab <-> Challenges */}
+      {(() => {
+        const idx = tabs.findIndex((t) => t.id === activeTab);
+        const prevTab = idx > 0 ? tabs[idx - 1] : tabs[tabs.length - 1];
+        const nextTab = idx >= 0 && idx < tabs.length - 1 ? tabs[idx + 1] : tabs[0];
+        return (
+          <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 font-mono text-xs">
+            <button
+              type="button"
+              onClick={() => handleTabChange(prevTab.id)}
+              className="flex items-center justify-center sm:justify-start gap-2 px-3 py-2 bg-canvas-sub hover:bg-canvas-raised text-text-secondary hover:text-white border border-black cursor-pointer transition-colors duration-150"
+            >
+              <ChevronLeft className="w-4 h-4 text-cern-cyan" strokeWidth={1.5} />
+              <span>Prev: {prevTab.label}</span>
+            </button>
+
+            <div className="flex items-center justify-center gap-3 text-text-muted tabular-nums">
+              <span>
+                Lab <strong className="text-white">{idx + 1}</strong> of {tabs.length}
+              </span>
+              <Link
+                href="/challenges"
+                className="px-2.5 py-1 bg-amber-300 hover:bg-amber-400 text-black font-semibold border border-black transition-colors duration-150"
+              >
+                Test in Challenges
+              </Link>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleTabChange(nextTab.id)}
+              className="flex items-center justify-center sm:justify-end gap-2 px-3 py-2 bg-cern-cyan hover:bg-[#5df0ff] text-black font-semibold border border-black cursor-pointer transition-colors duration-150"
+            >
+              <span>Next: {nextTab.label}</span>
+              <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Per-Module Technical Term Info Cards */}
       <TechnicalTermDeck

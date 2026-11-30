@@ -5,6 +5,7 @@ import { SeededRNG, asimovSignificance, simpleSignificance } from '@cern-x/sim-c
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Value } from '@/components/provenance/Value';
 import { Eli5Card } from '@/components/ui/Eli5Card';
+import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { useGlobalStore } from '@/lib/store';
 import { Sliders, Sparkles, AlertCircle, Eye, RefreshCw, CheckCircle2, Download, Play, Pause } from 'lucide-react';
 
@@ -156,41 +157,111 @@ export const DiscoveryExercise: React.FC = () => {
             <FidelityBadge type="MONTE CARLO" />
           </div>
 
-          {/* Cut Sliders */}
-          <div className="p-3 bg-canvas-sub border-2 border-black shadow-[2px_2px_0px_#000] space-y-1">
-            <div className="flex justify-between text-xs font-mono mb-1">
-              <span className="text-text-muted font-bold">Leading Photon p_T1:</span>
-              <span className="text-cern-cyan font-bold bg-black px-1.5 py-0.5 border-2 border-black shadow-[1px_1px_0px_#00E5FF]">{minPt1Gev} GeV/c</span>
-            </div>
-            <input
-              type="range"
-              min={25}
-              max={50}
-              step={1}
-              value={minPt1Gev}
-              onChange={(e) => setMinPt1Gev(Number(e.target.value))}
-              className="w-full h-2 bg-slate-900 border-2 border-black appearance-none cursor-pointer accent-cern-cyan"
-            />
-            <span className="text-[10px] text-text-muted block font-mono">
-              Cuts reject soft jets faking photons.
-            </span>
-          </div>
+          {/* Cut Sliders with Live Thresholds */}
+          <ThresholdSlider
+            label="Leading Photon pT1"
+            value={minPt1Gev}
+            min={25}
+            max={50}
+            step={1}
+            unit="GeV/c"
+            onChange={setMinPt1Gev}
+            thresholdValue={35}
+            thresholdLabel="35 GeV Run 2/3"
+            minLabel="25 (Noisy)"
+            maxLabel="50 (Strict)"
+            zones={[
+              {
+                upTo: 30,
+                label: 'High Noise',
+                tone: 'caution',
+                meaning: 'Soft background jets sneak in as fake photons, burying the Higgs bump.',
+              },
+              {
+                upTo: 42,
+                label: 'Optimal Cut',
+                tone: 'nominal',
+                meaning: 'Rejects background noise rapidly while keeping most real 125 GeV Higgs photons.',
+              },
+              {
+                upTo: 50,
+                label: 'Over-Trimmed',
+                tone: 'critical',
+                meaning: 'Starts cutting away real Higgs signal events—reducing discovery significance.',
+              },
+            ]}
+          />
 
-          <div className="p-3 bg-canvas-sub border-2 border-black shadow-[2px_2px_0px_#000] space-y-1">
-            <div className="flex justify-between text-xs font-mono mb-1">
-              <span className="text-text-muted font-bold">Sub-leading Photon p_T2:</span>
-              <span className="text-text-primary font-bold bg-black px-1.5 py-0.5 border-2 border-black shadow-[1px_1px_0px_#FFFFFF]">{minPt2Gev} GeV/c</span>
-            </div>
-            <input
-              type="range"
-              min={20}
-              max={40}
-              step={1}
-              value={minPt2Gev}
-              onChange={(e) => setMinPt2Gev(Number(e.target.value))}
-              className="w-full h-2 bg-slate-900 border-2 border-black appearance-none cursor-pointer accent-cern-blue"
-            />
-          </div>
+          <ThresholdSlider
+            label="Sub-leading Photon pT2"
+            value={minPt2Gev}
+            min={20}
+            max={40}
+            step={1}
+            unit="GeV/c"
+            onChange={setMinPt2Gev}
+            thresholdValue={25}
+            thresholdLabel="25 GeV Nominal"
+            minLabel="20"
+            maxLabel="40"
+            zones={[
+              {
+                upTo: 22,
+                label: 'Loose',
+                tone: 'caution',
+                meaning: 'More background photons slip through the second-photon gate.',
+              },
+              {
+                upTo: 32,
+                label: 'Balanced',
+                tone: 'nominal',
+                meaning: 'Cleanly pairs with the leading photon to isolate the 125 GeV diphoton peak.',
+              },
+              {
+                upTo: 40,
+                label: 'Tight',
+                tone: 'discovery',
+                meaning: 'Ultra-clean pairs, though softer asymmetric Higgs decays are filtered out.',
+              },
+            ]}
+          />
+
+          <ThresholdSlider
+            label="Collected Dataset"
+            value={Math.round(lumiFrac * 100)}
+            min={10}
+            max={100}
+            step={5}
+            unit="%"
+            onChange={(pct) => {
+              setIsStreaming(false);
+              setLumiFrac(pct / 100);
+            }}
+            thresholdValue={75}
+            thresholdLabel="5σ Threshold"
+            minLabel="10%"
+            maxLabel="100%"
+            zones={[
+              {
+                upTo: 35,
+                label: 'Early Data',
+                tone: 'discovery',
+                meaning: 'Too few collisions collected yet—random fluctuations look almost as big as a real particle.',
+              },
+              {
+                upTo: 70,
+                label: '3σ Evidence',
+                tone: 'caution',
+                meaning: 'A clear bump is emerging around 125 GeV, but still below the 5σ discovery standard.',
+              },
+              {
+                upTo: 100,
+                label: 'Full Run',
+                tone: 'nominal',
+                meaning: 'Enough statistics for the 125 GeV Higgs peak to stand cleanly above background noise!',
+              },
+            ]}
+          />
 
           {/* Seed Changer */}
           <div>

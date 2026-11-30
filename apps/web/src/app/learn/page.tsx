@@ -5,13 +5,14 @@ import glossaryData from '../../../../../content/glossary.json';
 import { TimelineView } from '@/components/timeline/TimelineView';
 import { ScienceLiteratureBridge } from '@/components/knowledge/ScienceLiteratureBridge';
 import { StandardModelLab } from '@/components/simulations/StandardModelLab';
+import { InteractiveFormulasLab } from '@/components/learn/InteractiveFormulasLab';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { useGlobalStore, UserLevel } from '@/lib/store';
-import { BookOpen, Atom, Calendar, HelpCircle, Layers, CheckCircle2, FileText } from 'lucide-react';
+import { BookOpen, Atom, Calendar, FileText, Calculator } from 'lucide-react';
 
 export default function LearnPage() {
-  const [activeTab, setActiveTab] = useState<'glossary' | 'particles' | 'timeline' | 'literature'>('glossary');
+  const [activeTab, setActiveTab] = useState<'formulas' | 'glossary' | 'particles' | 'timeline' | 'literature'>('formulas');
   const userLevel = useGlobalStore((s) => s.userLevel);
   const setUserLevel = useGlobalStore((s) => s.setUserLevel);
 
@@ -36,16 +37,28 @@ export default function LearnPage() {
 
       {/* Mode Navigation Tabs */}
       <div className="flex items-center justify-between border-b-2 border-black pb-4 flex-wrap gap-3">
-        <div className="flex items-center gap-2 text-xs font-mono">
+        <div className="flex items-center flex-wrap gap-2 text-xs font-mono">
           <button
-            onClick={() => setActiveTab('glossary')}
-            className={`flex items-center gap-2 px-4 py-2 border-2 border-black uppercase font-bold transition-transform active:translate-x-0.5 active:translate-y-0.5 ${
-              activeTab === 'glossary'
-                ? 'bg-cern-blue text-white shadow-[3px_3px_0px_#000]'
+            onClick={() => setActiveTab('formulas')}
+            className={`flex items-center gap-2 px-4 py-2 border-2 border-black font-semibold transition-colors duration-150 cursor-pointer ${
+              activeTab === 'formulas'
+                ? 'bg-cern-cyan text-black shadow-[3px_3px_0px_#000]'
                 : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
             }`}
           >
-            <BookOpen className="w-4 h-4 text-cern-cyan" />
+            <Calculator className="w-4 h-4" strokeWidth={1.5} />
+            <span>Key Formulas &amp; Live Sims</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('glossary')}
+            className={`flex items-center gap-2 px-4 py-2 border-2 border-black font-semibold transition-colors duration-150 cursor-pointer ${
+              activeTab === 'glossary'
+                ? 'bg-cern-cyan text-black shadow-[3px_3px_0px_#000]'
+                : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" strokeWidth={1.5} />
             <span>Scientific Glossary</span>
           </button>
 
@@ -105,6 +118,9 @@ export default function LearnPage() {
           </div>
         )}
       </div>
+
+      {/* Tab 0: Interactive Key Formulas & Mini-Sims */}
+      {activeTab === 'formulas' && <InteractiveFormulasLab />}
 
       {/* Tab 1: Glossary */}
       {activeTab === 'glossary' && (

@@ -6,13 +6,14 @@ import { TimelineView } from '@/components/timeline/TimelineView';
 import { ScienceLiteratureBridge } from '@/components/knowledge/ScienceLiteratureBridge';
 import { StandardModelLab } from '@/components/simulations/StandardModelLab';
 import { InteractiveFormulasLab } from '@/components/learn/InteractiveFormulasLab';
+import { PeriodicTableLab } from '@/components/simulations/PeriodicTableLab';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { useGlobalStore, UserLevel } from '@/lib/store';
-import { BookOpen, Atom, Calendar, FileText, Calculator } from 'lucide-react';
+import { BookOpen, Atom, Calendar, FileText, Calculator, Layers } from 'lucide-react';
 
 export default function LearnPage() {
-  const [activeTab, setActiveTab] = useState<'formulas' | 'glossary' | 'particles' | 'timeline' | 'literature'>('formulas');
+  const [activeTab, setActiveTab] = useState<'formulas' | 'periodic' | 'glossary' | 'particles' | 'timeline' | 'literature'>('formulas');
   const userLevel = useGlobalStore((s) => s.userLevel);
   const setUserLevel = useGlobalStore((s) => s.setUserLevel);
 
@@ -48,6 +49,18 @@ export default function LearnPage() {
           >
             <Calculator className="w-4 h-4" strokeWidth={1.5} />
             <span>Key Formulas &amp; Live Sims</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('periodic')}
+            className={`flex items-center gap-2 px-4 py-2 border-2 border-black font-semibold transition-colors duration-150 cursor-pointer ${
+              activeTab === 'periodic'
+                ? 'bg-cern-cyan text-black shadow-[3px_3px_0px_#000]'
+                : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
+            }`}
+          >
+            <Layers className="w-4 h-4" strokeWidth={1.5} />
+            <span>Periodic Table &amp; Synthesis</span>
           </button>
 
           <button
@@ -121,6 +134,9 @@ export default function LearnPage() {
 
       {/* Tab 0: Interactive Key Formulas & Mini-Sims */}
       {activeTab === 'formulas' && <InteractiveFormulasLab />}
+
+      {/* Tab 0.5: CERN Periodic Table & Element Synthesis */}
+      {activeTab === 'periodic' && <PeriodicTableLab />}
 
       {/* Tab 1: Glossary */}
       {activeTab === 'glossary' && (

@@ -61,6 +61,7 @@ const SEARCH_ITEMS: SearchItem[] = [
   { id: '45', title: 'Inside the Proton: Bjorken-x Parton PDF Explorer', category: 'SIMULATION', path: '/accelerators', description: 'Explore valence quarks vs gluon sea momentum densities and DGLAP Q² scaling.' },
   { id: '46', title: 'Physics Challenges & Law Violation Lab', category: 'SIMULATION', path: '/challenges', description: 'Solve 8 live quantitative missions and explore unbreakable conservation & speed limits (ELI5 + KaTeX).' },
   { id: '47', title: 'Key Formulas & Interactive ELI5 Mini-Sims', category: 'LEARN', path: '/learn', description: '6 core physics equations with interactive ThresholdSliders and plain-English ELI5 analogies.' },
+  { id: '48', title: 'CERN Periodic Table & Isotope Synthesis Lab', category: 'SIMULATION', path: '/simulations?module=periodic-table', description: 'All 118 elements, CERN ISOLDE/MEDICIS isotopes, and interactive spallation, fusion & n_TOF synthesis.' },
 ];
 
 export const CommandPalette: React.FC = () => {

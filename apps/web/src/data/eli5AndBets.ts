@@ -725,6 +725,28 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
     winExplanation: 'Spot on! Check /methodology or click any Provenance badge to trace every single formula!',
     experimentPrompt: 'Search live ATLAS/CMS preprints right below or jump to /methodology for formal KaTeX proofs.',
   },
+  'periodic-table': {
+    id: 'periodic-table',
+    headline: 'How CERN Synthesizes Rare Elements & Medical Isotopes',
+    kidAnalogy:
+      'Think of every atom on the periodic table as a Lego tower built from protons. By firing fast protons at heavy metal targets (ISOLDE) or fusing two atoms together, scientists can chip off or add protons to build brand-new elements and life-saving medical isotopes!',
+    steps: [
+      { label: 'Fire Beam', detail: '1.4 GeV protons from the PS Booster slam into Uranium Carbide or Lead targets.' },
+      { label: 'Shatter & Fuse', detail: 'Spallation chips off protons, creating 1,300+ rare isotopes across 74+ elements.' },
+      { label: 'Sort & Heal', detail: 'Magnets separate exact A/q isotopes for nuclear physics and CERN-MEDICIS cancer therapy.' },
+    ],
+    myth: 'The periodic table is fixed—humanity can only dig existing elements out of the ground.',
+    reality: 'Particle accelerators regularly synthesize new superheavy elements (up to Z=118) and short-lived medical isotopes like Tb-161 and Ac-225!',
+    betQuestion: 'What actually determines which chemical element an atom is on the periodic table?',
+    options: [
+      'Its atomic number Z (number of protons in the nucleus)',
+      'Its temperature inside the accelerator',
+      'How many electrons are orbiting far outside',
+    ],
+    correctIndex: 0,
+    winExplanation: 'Correct! Change the number of protons (Z) via spallation, fusion, or beta-decay, and you literally transform one element into another!',
+    experimentPrompt: 'Click Lead (Pb) or Astatine (At) on the table, then switch between ISOLDE Spallation, Heavy-Ion Fusion, and n_TOF Neutron Capture.',
+  },
 };
 
 

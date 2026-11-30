@@ -94,10 +94,19 @@ function SimulationsContent() {
   const initialModule = searchParams.get('module') || 'lhc';
   const [activeTab, setActiveTab] = useState<string>(initialModule);
   const [selectedCategory, setSelectedCategory] = useState<SimCategory>('all');
+  const [liveCrossings, setLiveCrossings] = useState<number>(40_000_000);
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const activeTabRef = useRef<string>(activeTab);
   activeTabRef.current = activeTab;
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const timer = setInterval(() => {
+      setLiveCrossings((prev) => prev + 1_200_000 + Math.floor(Math.random() * 85_000));
+    }, 650);
+    return () => clearInterval(timer);
+  }, [reduceMotion]);
 
   useEffect(() => {
     const mod = searchParams.get('module');
@@ -178,67 +187,80 @@ function SimulationsContent() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-8">
+    <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-6">
       {/* Header */}
-      <div className="p-6 bg-canvas-sub border-3 border-black shadow-[6px_6px_0px_0px_#000000]">
+      <div className="p-6 bg-canvas-sub border-2 border-black shadow-[4px_4px_0px_0px_#000000]">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="inline-block px-2.5 py-1 bg-cern-cyan text-black font-mono font-bold text-xs border-2 border-black shadow-[2px_2px_0px_#000] uppercase tracking-wider">
-            QUANTITATIVE SIMULATION LABORATORY
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-block px-2.5 py-1 bg-cern-cyan text-black font-mono font-semibold text-xs border-2 border-black shadow-[2px_2px_0px_#000]">
+              Real-time simulation laboratory
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-canvas-surface text-emerald-400 font-mono text-xs border border-black tabular-nums">
+              <span className="w-2 h-2 bg-emerald-400" aria-hidden="true" />
+              <span>Live beam crossings: {liveCrossings.toLocaleString()}</span>
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <LabExportBar title={`PARTON-${activeTab}`} shareQuery={{ module: activeTab }} />
             <a
               href="#tech-glossary-deck"
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-cern-cyan hover:bg-sky-300 text-black font-mono font-bold text-xs border-2 border-black shadow-[2px_2px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-canvas-surface hover:bg-canvas-raised text-white font-mono font-medium text-xs border-2 border-black shadow-[2px_2px_0px_#000] transition-colors duration-150"
               title="Jump to interactive technical term info cards for this module"
             >
-              <Info className="w-3.5 h-3.5" />
-              <span>ⓘ Terms Guide</span>
+              <Info className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
+              <span>Terms guide</span>
             </a>
             <Link
               href="/challenges"
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FFE600] hover:bg-yellow-300 text-black font-mono font-black text-xs border-2 border-black shadow-[2px_2px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-cern-cyan hover:bg-[#5df0ff] text-black font-mono font-semibold text-xs border-2 border-black shadow-[2px_2px_0px_#000] transition-colors duration-150"
               title="Solve live Physics Challenges or test Law Violation limits"
             >
-              <Zap className="w-3.5 h-3.5" />
-              <span>Challenges &amp; Laws</span>
+              <Zap className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Challenges &amp; laws</span>
             </Link>
-            <Link
-              href="/methodology"
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-canvas-surface hover:bg-canvas-raised text-white font-mono font-bold text-xs border-2 border-black shadow-[2px_2px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
-              title="Inspect end-to-end physics methodology and proofs"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Methodology</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory('all');
-                handleTabChange('literature');
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-400 hover:bg-emerald-300 text-black font-mono font-bold text-xs border-2 border-black shadow-[2px_2px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-              title="View peer-reviewed papers and arXiv preprints for all simulations"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>arXiv Papers</span>
-            </button>
           </div>
         </div>
-        <h1 className="text-3xl lg:text-4xl font-display font-extrabold text-white tracking-tight">
+        <h1 className="text-3xl lg:text-4xl font-display font-semibold text-white tracking-tight">
           Interactive Physics &amp; Experiment Simulators
         </h1>
         <p className="text-sm text-text-secondary mt-2 max-w-3xl leading-relaxed font-sans">
-          Executable models running on closed-form relativistic physics, exact magnetic rigidity laws,
-          PMNS neutrino flavor mixing, Courant-Snyder transfer matrices, and deterministic seeded processes.
+          Real-time physics models running live in your browser on exact relativistic laws, magnetic rigidity,
+          and seeded particle collisions. Toggle <strong className="text-amber-300">ELI5</strong> in the top bar for plain-English guides.
         </p>
+
+        {/* Beginner / Student 4-Step Guided Starter Path */}
+        <div className="mt-4 pt-4 border-t border-black flex flex-wrap items-center gap-2">
+          <span className="text-xs font-mono text-text-muted mr-1">Start here:</span>
+          {[
+            { id: 'lhc', step: '1. Speed up a proton' },
+            { id: 'collision-director', step: '2. Smash in 3D' },
+            { id: 'cloud-chamber', step: '3. Watch tracks' },
+            { id: 'discovery', step: '4. Discover the Higgs' },
+          ].map((starter) => (
+            <button
+              key={starter.id}
+              type="button"
+              onClick={() => {
+                setSelectedCategory('all');
+                handleTabChange(starter.id);
+              }}
+              className={`px-2.5 py-1 text-xs font-mono border border-black transition-colors duration-150 cursor-pointer ${
+                activeTab === starter.id
+                  ? 'bg-cern-cyan text-black font-semibold'
+                  : 'bg-canvas-surface hover:bg-canvas-raised text-text-secondary hover:text-white'
+              }`}
+            >
+              {starter.step}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Domain Category Filters */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-mono font-bold uppercase text-text-muted mr-1">
-            Domain Filter:
+          <span className="text-xs font-mono font-medium text-text-muted mr-1">
+            Filter by topic:
           </span>
           {SIM_CATEGORIES.map((cat) => {
             const active = selectedCategory === cat.id;
@@ -247,9 +269,9 @@ function SimulationsContent() {
                 key={cat.id}
                 type="button"
                 onClick={() => handleCategoryChange(cat.id)}
-                className={`px-3 py-1.5 border-2 border-black font-mono font-bold text-[11px] uppercase cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 border-2 border-black font-mono font-medium text-xs cursor-pointer transition-colors duration-150 ${
                   active
-                    ? 'bg-cern-cyan text-black shadow-[2px_2px_0px_#000]'
+                    ? 'bg-cern-cyan text-black font-semibold shadow-[2px_2px_0px_#000]'
                     : 'bg-canvas-sub text-text-secondary hover:text-white'
                 }`}
               >
@@ -278,21 +300,14 @@ function SimulationsContent() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleTabChange(tab.id)}
-                className={`relative flex-none flex items-center gap-1.5 px-3.5 py-2.5 border-2 border-black font-mono font-bold uppercase transition-transform active:scale-95 whitespace-nowrap cursor-pointer ${
+                className={`relative flex-none flex items-center gap-1.5 px-3.5 py-2 border-2 border-black font-mono font-medium transition-colors duration-150 active:translate-y-px whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? `bg-cern-blue text-white ${tab.shadow} -translate-x-0.5 -translate-y-0.5`
-                    : 'bg-canvas-surface text-text-secondary hover:text-white shadow-[3px_3px_0px_#000] hover:bg-canvas-raised'
+                    ? 'bg-canvas-raised text-white border-cern-cyan shadow-[3px_3px_0px_#000]'
+                    : 'bg-canvas-surface text-text-secondary hover:text-white shadow-[2px_2px_0px_#000] hover:bg-canvas-raised'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${tab.color} relative z-10`} />
+                <Icon className={`w-4 h-4 ${isActive ? 'text-cern-cyan' : 'text-text-muted'} relative z-10`} strokeWidth={1.5} />
                 <span className="relative z-10">{tab.label}</span>
-                {isActive && (
-                  <motion.span
-                    layoutId="simTabAccent"
-                    className="absolute bottom-0 left-0 right-0 h-1 bg-cern-cyan"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  />
-                )}
               </button>
             );
           })}

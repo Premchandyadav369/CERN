@@ -10,7 +10,9 @@ import {
   ChevronUp,
   BookOpen,
   ExternalLink,
-  Sparkles,
+  Lightbulb,
+  Target,
+  Play,
   Trophy,
   Zap,
   Flame,
@@ -38,7 +40,7 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
   analogy,
   keyPoints,
   whatToTry,
-  badgeText = "👶 ELI5 • EXPLAIN LIKE I'M 5",
+  badgeText = 'Simple Guide (ELI5)',
   className = '',
   forceShow,
   arxivId,
@@ -90,12 +92,12 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
         <button
           type="button"
           onClick={toggleEli5Mode}
-          className="flex items-center gap-2 px-3 py-1.5 bg-amber-300 hover:bg-amber-400 text-black border-2 border-black font-mono font-bold text-xs shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
-          title="Click to view intuitive ELI5 analogy & Physics Bet"
+          className="flex items-center gap-2 px-3 py-2 bg-amber-300 hover:bg-amber-400 text-black border-2 border-black font-mono font-semibold text-xs shadow-[2px_2px_0px_#000] active:translate-x-px active:translate-y-px transition-colors duration-150 cursor-pointer"
+          title="Click to view simple everyday explanation & prediction game"
         >
-          <span>👶</span>
-          <span>Open ELI5 Story &amp; Bet:</span>
-          <span className="underline italic">{title}</span>
+          <Lightbulb className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+          <span>Simple explanation &amp; quiz:</span>
+          <span className="font-bold">{title}</span>
         </button>
       </div>
     );
@@ -103,22 +105,23 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
 
   return (
     <div
-      className={`relative border-3 border-black bg-amber-300 text-black shadow-[4px_4px_0px_#000] p-4 font-mono transition-all my-3 ${className}`}
+      className={`relative border-2 border-black bg-amber-300 text-black shadow-[4px_4px_0px_#000] p-4 font-mono my-3 ${className}`}
       role="region"
-      aria-label={`ELI5 Interactive Analogy and Bet: ${title}`}
+      aria-label={`Simple ELI5 Guide and Quiz: ${title}`}
     >
       {/* Top Banner & Interactive Mode Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-black/40">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b-2 border-black/30">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-black text-amber-300 font-bold text-xs uppercase tracking-wider border-2 border-black">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-black text-amber-300 font-semibold text-xs border border-black">
+            <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
             {badgeText}
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-black text-[#00FF66] font-black text-[11px] border border-black">
-            <Zap className="w-3 h-3 text-[#FFE600]" />
-            <span>{betCredits} Credits</span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-black text-emerald-400 font-semibold text-[11px] border border-black tabular-nums">
+            <Zap className="w-3 h-3 text-cern-cyan" strokeWidth={1.5} />
+            <span>{betCredits} CR</span>
             {betStreak > 0 && (
               <span className="ml-1 text-amber-300 flex items-center gap-0.5">
-                <Flame className="w-3 h-3 text-orange-400" /> {betStreak}x
+                <Flame className="w-3 h-3 text-orange-400" strokeWidth={1.5} /> {betStreak}x
               </span>
             )}
           </span>
@@ -127,11 +130,12 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
         <div className="flex flex-wrap items-center gap-1.5">
           <div role="tablist" aria-label="ELI5 View Mode" className="flex items-center gap-1">
             {[
-              { id: 'story' as const, label: '💡 3-Step Story' },
-              { id: 'bet' as const, label: settled ? '🏆 Bet Settled' : '🎯 Physics Bet' },
-              { id: 'myth' as const, label: '🧠 Myth Buster' },
+              { id: 'story' as const, label: '3-Step Picture', icon: Lightbulb },
+              { id: 'bet' as const, label: settled ? 'Quiz Done' : 'Predict & Win', icon: Target },
+              { id: 'myth' as const, label: 'Myth vs Real', icon: ShieldAlert },
             ].map((t) => {
               const selected = innerTab === t.id;
+              const TabIcon = t.icon;
               return (
                 <button
                   key={t.id}
@@ -142,12 +146,13 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                     playTemPadClick();
                     setInnerTab(t.id);
                   }}
-                  className={`px-2.5 py-1 text-[11px] font-black border-2 border-black cursor-pointer transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold border-2 border-black cursor-pointer transition-colors duration-150 ${
                     selected
-                      ? 'bg-black text-[#FFE600] border-b-4 border-b-[#00E5FF]'
+                      ? 'bg-black text-amber-300'
                       : 'bg-amber-200 hover:bg-amber-400 text-black'
                   }`}
                 >
+                  <TabIcon className="w-3 h-3" strokeWidth={1.5} />
                   {t.label}
                 </button>
               );
@@ -157,18 +162,18 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
           <button
             type="button"
             onClick={() => setCollapsed(!collapsed)}
-            className="flex items-center gap-1 px-2 py-1 text-xs font-bold bg-amber-400 hover:bg-amber-500 border-2 border-black cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-amber-400 hover:bg-amber-500 border-2 border-black cursor-pointer transition-colors duration-150"
             title={collapsed ? 'Expand explanation' : 'Minimize explanation'}
           >
             {collapsed ? (
               <>
                 <span>Expand</span>
-                <ChevronDown className="w-3.5 h-3.5" />
+                <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
               </>
             ) : (
               <>
-                <span>Collapse</span>
-                <ChevronUp className="w-3.5 h-3.5" />
+                <span>Hide</span>
+                <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} />
               </>
             )}
           </button>
@@ -179,14 +184,21 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
       {!collapsed && (
         <div className="pt-3 space-y-3">
           {innerTab === 'story' && (
-            <div role="tabpanel" aria-label="3-Step ELI5 Story" className="space-y-3">
+            <div role="tabpanel" aria-label="3-Step Simple Picture" className="space-y-3">
               <div>
-                <h4 className="text-base sm:text-lg font-black uppercase tracking-tight text-black flex items-center gap-2">
-                  <span>💡</span> {title}
+                <h4 className="text-base sm:text-lg font-semibold text-black flex items-center gap-2">
+                  <Lightbulb className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                  <span>{title}</span>
                 </h4>
-                <p className="mt-1.5 text-sm sm:text-base font-sans font-bold leading-relaxed text-black/95">
+                <p className="mt-1.5 text-sm sm:text-base font-sans font-medium leading-relaxed text-black/95">
                   {analogy}
                 </p>
+                {spec.kidAnalogy && spec.kidAnalogy !== analogy && (
+                  <div className="mt-2 p-2.5 bg-amber-200/90 border-2 border-black text-xs sm:text-sm font-sans text-black leading-relaxed">
+                    <strong className="font-mono text-[11px] uppercase mr-1.5">Everyday picture:</strong>
+                    {spec.kidAnalogy}
+                  </div>
+                )}
               </div>
 
               {/* 3-Step Visual Chain from Lab Registry */}
@@ -194,10 +206,10 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                 {spec.steps.map((st, idx) => (
                   <div
                     key={st.label}
-                    className="p-2.5 bg-black/90 text-white border-2 border-black shadow-[2px_2px_0px_rgba(0,0,0,0.4)] space-y-1"
+                    className="p-2.5 bg-canvas text-white border-2 border-black shadow-[2px_2px_0px_rgba(0,0,0,0.35)] space-y-1"
                   >
-                    <div className="text-[10px] font-black uppercase text-[#FFE600] tracking-wider">
-                      STEP {idx + 1} · {st.label}
+                    <div className="text-[11px] font-semibold text-cern-cyan tabular-nums">
+                      Step {idx + 1} · {st.label}
                     </div>
                     <p className="text-xs font-sans text-slate-200 leading-snug">{st.detail}</p>
                   </div>
@@ -211,7 +223,7 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                       key={idx}
                       className="p-2.5 bg-amber-200/90 border-2 border-black text-xs font-sans text-black leading-snug flex items-start gap-2 shadow-[2px_2px_0px_#000]"
                     >
-                      <span className="font-mono font-extrabold text-amber-900 bg-amber-300 w-5 h-5 flex items-center justify-center border border-black shrink-0">
+                      <span className="font-mono font-semibold text-black bg-amber-300 w-5 h-5 flex items-center justify-center border border-black shrink-0 tabular-nums">
                         {idx + 1}
                       </span>
                       <span>{point}</span>
@@ -220,12 +232,12 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                 </div>
               )}
 
-              {whatToTry && (
-                <div className="p-2.5 bg-black text-amber-300 border-2 border-black text-xs font-mono font-bold flex items-center gap-2 shadow-[2px_2px_0px_#000]">
-                  <span className="text-sm">🎮</span>
+              {(whatToTry || spec.experimentPrompt) && (
+                <div className="p-2.5 bg-black text-amber-300 border-2 border-black text-xs font-mono font-medium flex items-center gap-2 shadow-[2px_2px_0px_#000]">
+                  <Play className="w-3.5 h-3.5 text-cern-cyan shrink-0" strokeWidth={1.75} />
                   <span>
-                    <strong className="text-white uppercase tracking-wider mr-1.5">Try This:</strong>
-                    {whatToTry}
+                    <strong className="text-white mr-1.5">Try this right now:</strong>
+                    {whatToTry || spec.experimentPrompt}
                   </span>
                 </div>
               )}
@@ -255,7 +267,7 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                           : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700 disabled:opacity-50'
                       }`}
                     >
-                      {amt}⚡
+                      {amt} CR
                     </button>
                   ))}
                 </div>
@@ -313,7 +325,7 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                   }`}
                 >
                   <strong className="font-mono uppercase mr-1.5">
-                    {settled.won ? `🏆 WON +${settled.wager}⚡!` : `📉 LOST -${settled.wager}⚡:`}
+                    {settled.won ? `Won +${settled.wager} CR:` : `Missed -${settled.wager} CR:`}
                   </strong>
                   {spec.winExplanation}
                 </div>
@@ -375,10 +387,10 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                 )}
                 <Link
                   href="/simulations?module=literature"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-cern-blue hover:bg-cern-accent text-white text-[11px] font-bold border border-black"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-cern-blue hover:bg-cern-accent text-white text-[11px] font-semibold border border-black"
                   title="View full peer-reviewed papers & experimental benchmarks"
                 >
-                  <Sparkles className="w-3 h-3 text-cern-cyan" />
+                  <BookOpen className="w-3 h-3 text-cern-cyan" strokeWidth={1.5} />
                   <span>Research Bridge</span>
                 </Link>
               </div>

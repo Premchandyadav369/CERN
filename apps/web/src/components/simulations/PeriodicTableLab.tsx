@@ -329,8 +329,8 @@ export const PeriodicTableLab: React.FC = () => {
     if (!ctx) return;
 
     const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-    const w = 520;
-    const h = 150;
+    const w = 560;
+    const h = 210;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
@@ -345,16 +345,17 @@ export const PeriodicTableLab: React.FC = () => {
       vy: number;
       color: string;
       life: number;
+      isSelected: boolean;
     }
     const frags: Fragment[] = [];
 
     const draw = () => {
-      t += reduceMotion ? 0 : 0.04;
-      ctx.fillStyle = '#060a12';
+      t += reduceMotion ? 0 : 0.035;
+      ctx.fillStyle = '#050912';
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle grid
-      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      // Holographic Grid
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.045)';
       ctx.lineWidth = 1;
       for (let gx = 0; gx < w; gx += 32) {
         ctx.beginPath();
@@ -362,22 +363,71 @@ export const PeriodicTableLab: React.FC = () => {
         ctx.lineTo(gx, h);
         ctx.stroke();
       }
+      for (let gy = 0; gy < h; gy += 32) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
 
-      const targetX = w * 0.52;
-      const targetY = h * 0.52;
-
-      // Incoming Beam Particles
+      const targetX = w * 0.44;
+      const targetY = h * 0.54;
       const beamColor = synthMode === 'spallation' ? '#00E5FF' : synthMode === 'fusion' ? '#FFE600' : '#00FF66';
+
+      // Beamline Tunnel + Magnetic Separator Guide Arc
+      const beamGrad = ctx.createLinearGradient(14, targetY, targetX, targetY);
+      beamGrad.addColorStop(0, 'rgba(0, 229, 255, 0.05)');
+      beamGrad.addColorStop(1, beamColor);
+      ctx.strokeStyle = beamGrad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(14, targetY);
+      ctx.lineTo(targetX, targetY);
+      ctx.stroke();
+
+      // Incoming Relativistic Ion Packets with Wake Trails
       for (let i = 0; i < 6; i++) {
-        const bx = ((t * 95 + i * 44) % targetX);
+        const bx = 14 + ((t * 115 + i * 44) % (targetX - 14));
+        const by = targetY + Math.sin(t * 2 + i) * 1.5;
+        ctx.strokeStyle = beamColor;
+        ctx.globalAlpha = 0.4;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.max(14, bx - 22), by);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
         ctx.fillStyle = beamColor;
         ctx.beginPath();
-        ctx.arc(bx, targetY + Math.sin(t + i) * 2, 3, 0, Math.PI * 2);
+        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Target Nucleus Cluster
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      // Rotating Jarvis Target Reticle
+      ctx.save();
+      ctx.translate(targetX, targetY);
+      ctx.rotate(t * 0.55);
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.4)';
+      ctx.lineWidth = 1.5;
+      for (let s = 0; s < 4; s++) {
+        const a = s * (Math.PI / 2) + 0.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 42, a, a + 1.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Target Core Radial Glow
+      const glow = ctx.createRadialGradient(targetX, targetY, 4, targetX, targetY, 38);
+      glow.addColorStop(0, 'rgba(0, 229, 255, 0.3)');
+      glow.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, 38, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#091224';
       ctx.beginPath();
       ctx.arc(targetX, targetY, 26, 0, Math.PI * 2);
       ctx.fill();
@@ -386,11 +436,11 @@ export const PeriodicTableLab: React.FC = () => {
       ctx.stroke();
 
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '600 11px monospace';
+      ctx.font = '600 10px monospace';
       ctx.textAlign = 'center';
       ctx.fillText(
         synthMode === 'spallation'
-          ? `Target Z=${targetZ}`
+          ? `TARGET Z=${targetZ}`
           : synthMode === 'fusion'
           ? `Z=${projZ} + Z=${fusionTargetZ}`
           : `${selectedEl.sym} + ${neutronFlux}n`,
@@ -398,17 +448,29 @@ export const PeriodicTableLab: React.FC = () => {
         targetY + 4
       );
 
+      // Dipole Separator Guide Curve to Collector
+      ctx.strokeStyle = 'rgba(0, 255, 102, 0.28)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(targetX + 28, targetY);
+      ctx.quadraticCurveTo(targetX + 95, targetY - 26, w - 125, targetY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
       // Spawn outgoing synthesized fragments
-      if (!reduceMotion && Math.random() < 0.32) {
-        const ang = (Math.random() - 0.5) * 1.4;
-        const spd = 2.2 + Math.random() * 2.2;
+      if (!reduceMotion && Math.random() < 0.36) {
+        const isSelected = Math.random() > 0.3;
+        const ang = isSelected ? (Math.random() - 0.5) * 0.35 : (Math.random() - 0.5) * 1.6;
+        const spd = 2.6 + Math.random() * 2.0;
         frags.push({
-          x: targetX + 18,
+          x: targetX + 22,
           y: targetY,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          color: Math.random() > 0.35 ? '#00FF66' : '#FF0055',
+          color: isSelected ? '#00FF66' : '#FF0055',
           life: 1.0,
+          isSelected,
         });
       }
 
@@ -416,30 +478,51 @@ export const PeriodicTableLab: React.FC = () => {
         const f = frags[i];
         f.x += f.vx;
         f.y += f.vy;
-        f.life -= 0.016;
-        if (f.life <= 0 || f.x > w) {
+        if (f.isSelected) {
+          // Magnetic separator steers selected isotope toward collector center
+          f.vy += (targetY - f.y) * 0.015;
+        }
+        f.life -= 0.014;
+        if (f.life <= 0 || f.x > w - 122) {
           frags.splice(i, 1);
           continue;
         }
         ctx.globalAlpha = Math.max(0, f.life);
+        ctx.strokeStyle = f.color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(f.x - f.vx * 3, f.y - f.vy * 3);
+        ctx.lineTo(f.x, f.y);
+        ctx.stroke();
+
         ctx.fillStyle = f.color;
         ctx.beginPath();
-        ctx.arc(f.x, f.y, 3, 0, Math.PI * 2);
+        ctx.arc(f.x, f.y, f.isSelected ? 3.2 : 2.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 1;
       }
 
-      // Output Collector Box
+      // Output Isotope Collector Vault
       ctx.strokeStyle = '#00FF66';
-      ctx.strokeRect(w - 115, 26, 98, h - 52);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(w - 122, 34, 106, h - 58);
       ctx.fillStyle = 'rgba(0, 255, 102, 0.1)';
-      ctx.fillRect(w - 115, 26, 98, h - 52);
+      ctx.fillRect(w - 122, 34, 106, h - 58);
       ctx.fillStyle = '#00FF66';
-      ctx.font = '600 12px monospace';
-      ctx.fillText(`${synthProduct.sym} (Z=${synthProduct.z})`, w - 66, targetY - 2);
-      ctx.fillStyle = '#A3B8D8';
+      ctx.font = '600 13px monospace';
+      ctx.fillText(`${synthProduct.sym} (Z=${synthProduct.z})`, w - 69, targetY - 2);
+      ctx.fillStyle = '#E2E8F0';
       ctx.font = '10px monospace';
-      ctx.fillText(synthProduct.name, w - 66, targetY + 14);
+      ctx.fillText(synthProduct.name, w - 69, targetY + 15);
+
+      // Stark HUD Frame
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#00E5FF';
+      ctx.font = '600 10px monospace';
+      ctx.fillText(`ISOLDE MASS SEPARATOR // MODE: ${synthMode.toUpperCase()}`, 18, 24);
 
       if (!reduceMotion) {
         raf = requestAnimationFrame(draw);
@@ -634,8 +717,8 @@ export const PeriodicTableLab: React.FC = () => {
           </div>
 
           {/* Live HiDPI Synthesis Canvas */}
-          <div className="border-2 border-black bg-[#060a12] overflow-hidden">
-            <canvas ref={canvasRef} className="w-full h-[150px] block" />
+          <div className="border-2 border-black bg-[#050912] overflow-hidden">
+            <canvas ref={canvasRef} className="w-full h-[210px] block" />
           </div>
 
           {/* Mode-Specific Threshold Controls */}

@@ -130,7 +130,7 @@ export const CreateNewElementLab: React.FC = () => {
     }
   };
 
-  // HiDPI 60 FPS Fusion & Alpha-Decay Canvas
+  // HiDPI 60 FPS Stark-Level Holographic Fusion Chamber Canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -138,118 +138,268 @@ export const CreateNewElementLab: React.FC = () => {
     if (!ctx) return;
 
     const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-    const w = 580;
-    const h = 190;
+    const w = 620;
+    const h = 250;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
 
     let raf = 0;
-    let phase = 0;
+    let t = 0;
+    let shockwaveR = 0;
+
+    // Precompute deterministic nucleon offsets for packed 3D-style nucleus cluster
+    const makeNucleons = (count: number, maxR: number, seedOffset: number) =>
+      Array.from({ length: count }, (_, i) => {
+        const goldenAngle = i * 2.39996 + seedOffset;
+        const r = Math.sqrt((i + 0.5) / count) * maxR;
+        return {
+          dx: Math.cos(goldenAngle) * r,
+          dy: Math.sin(goldenAngle) * r,
+          isProton: i % 2 === 0,
+          phase: i * 0.7,
+        };
+      });
+
+    const targetNucleons = makeNucleons(34, 24, 0.4);
+    const bulletNucleons = makeNucleons(12, 10, 1.7);
 
     const draw = () => {
-      phase += reduceMotion ? 0 : 0.035;
-      ctx.fillStyle = '#060a12';
+      t += reduceMotion ? 0 : 0.03;
+      ctx.fillStyle = '#050912';
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle grid
-      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      // Holographic Polar & Cartesian Grid
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.05)';
       ctx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 32) {
+      for (let gx = 0; gx < w; gx += 36) {
         ctx.beginPath();
         ctx.moveTo(gx, 0);
         ctx.lineTo(gx, h);
         ctx.stroke();
       }
+      for (let gy = 0; gy < h; gy += 36) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
 
-      const cy = h * 0.52;
-      const cx = w * 0.56;
+      const cy = h * 0.54;
+      const cx = w * 0.62;
 
-      // Draw Coulomb Barrier Ring around target
+      // Beamline Containment Axis
+      const beamGrad = ctx.createLinearGradient(0, cy, cx, cy);
+      beamGrad.addColorStop(0, 'rgba(0, 229, 255, 0.04)');
+      beamGrad.addColorStop(1, 'rgba(0, 229, 255, 0.35)');
+      ctx.strokeStyle = beamGrad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(16, cy);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+
+      // Rotating Outer Jarvis Containment Ring + Degree Ticks
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * 0.35);
+      ctx.strokeStyle =
+        lastOutcome === 'fused'
+          ? 'rgba(0, 255, 102, 0.45)'
+          : lastOutcome === 'shattered'
+          ? 'rgba(239, 68, 68, 0.5)'
+          : 'rgba(0, 229, 255, 0.3)';
+      ctx.lineWidth = 1.5;
+      for (let deg = 0; deg < 36; deg++) {
+        const a = (deg * Math.PI) / 18;
+        const r1 = deg % 3 === 0 ? 74 : 78;
+        const r2 = 84;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Counter-Rotating Coulomb Barrier Arcs
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-t * 0.6);
       ctx.strokeStyle =
         lastOutcome === 'bounced'
           ? '#FFB020'
           : lastOutcome === 'shattered'
           ? '#EF4444'
-          : 'rgba(0, 229, 255, 0.35)';
-      ctx.setLineDash([5, 5]);
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 46, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Target / Compound Nucleus
-      const radius = lastOutcome === 'fused' ? 30 + Math.sin(phase * 3) * 1.5 : 26;
-      ctx.fillStyle =
-        lastOutcome === 'fused'
-          ? 'rgba(0, 255, 102, 0.22)'
-          : lastOutcome === 'shattered'
-          ? 'rgba(239, 68, 68, 0.25)'
-          : 'rgba(76, 125, 255, 0.22)';
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle =
-        lastOutcome === 'fused' ? '#00FF66' : lastOutcome === 'shattered' ? '#EF4444' : '#4C7DFF';
+          : '#00E5FF';
       ctx.lineWidth = 2;
+      for (let s = 0; s < 4; s++) {
+        const start = s * (Math.PI / 2) + 0.18;
+        ctx.beginPath();
+        ctx.arc(0, 0, 56, start, start + 1.15);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Radial Glow Halo behind Core
+      const coreGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 62);
+      if (lastOutcome === 'fused') {
+        coreGlow.addColorStop(0, 'rgba(0, 255, 102, 0.35)');
+        coreGlow.addColorStop(1, 'rgba(0, 255, 102, 0)');
+      } else if (lastOutcome === 'shattered') {
+        coreGlow.addColorStop(0, 'rgba(239, 68, 68, 0.38)');
+        coreGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      } else {
+        coreGlow.addColorStop(0, 'rgba(0, 229, 255, 0.25)');
+        coreGlow.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      }
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shockwave Ring when Fused
+      if (lastOutcome === 'fused' && !reduceMotion) {
+        shockwaveR = (shockwaveR + 2.4) % 105;
+        ctx.strokeStyle = `rgba(0, 255, 102, ${Math.max(0, 1 - shockwaveR / 105)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24 + shockwaveR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Draw Target / Compound Nucleon Cluster
+      if (lastOutcome !== 'shattered') {
+        for (const n of targetNucleons) {
+          const jitterX = Math.sin(t * 2.5 + n.phase) * 1.1;
+          const jitterY = Math.cos(t * 2.2 + n.phase) * 1.1;
+          ctx.fillStyle = n.isProton
+            ? lastOutcome === 'fused'
+              ? '#00FF66'
+              : '#38BDF8'
+            : '#FDE047';
+          ctx.beginPath();
+          ctx.arc(cx + n.dx + jitterX, cy + n.dy + jitterY, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Shattered dual fission fragments recoiling apart
+        const recoil = 18 + ((t * 45) % 68);
+        for (const dir of [-1, 1]) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+          ctx.beginPath();
+          ctx.arc(cx + dir * recoil * 0.4, cy + dir * recoil * 0.8, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#EF4444';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // Orbiting Holographic Electron Shells on Fusion Success
+      if (lastOutcome === 'fused') {
+        for (let orb = 0; orb < 3; orb++) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(t * (0.8 + orb * 0.3) + orb * 1.05);
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 44 + orb * 8, 16 + orb * 3, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          // Orbiting electron dot
+          const ex = Math.cos(t * 3 + orb) * (44 + orb * 8);
+          const ey = Math.sin(t * 3 + orb) * (16 + orb * 3);
+          ctx.fillStyle = '#00E5FF';
+          ctx.beginPath();
+          ctx.arc(ex, ey, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Incoming Projectile Cluster + Relativistic Wake Trail
+      const cycle = (t * 0.85) % 1;
+      const startX = 34;
+      let px = startX + cycle * (cx - startX);
+      let py = cy;
+
+      if (lastOutcome === 'bounced' && cycle > 0.65) {
+        const bounceT = (cycle - 0.65) / 0.35;
+        px = startX + 0.65 * (cx - startX) - bounceT * 110;
+        py = cy - Math.sin(bounceT * Math.PI) * 44;
+      }
+
+      // Wake trail
+      const trailGrad = ctx.createLinearGradient(px - 65, py, px, py);
+      trailGrad.addColorStop(0, 'rgba(0, 229, 255, 0)');
+      trailGrad.addColorStop(1, 'rgba(0, 229, 255, 0.75)');
+      ctx.strokeStyle = trailGrad;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(Math.max(12, px - 65), py);
+      ctx.lineTo(px, py);
       ctx.stroke();
 
-      // Label nucleus
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '600 12px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(
-        lastOutcome === 'fused' ? `${customSymbol || 'Nw'} (Z=${newZ})` : `Target Z=${targZ}`,
-        cx,
-        cy + 4
-      );
+      for (const n of bulletNucleons) {
+        ctx.fillStyle = n.isProton ? '#00E5FF' : '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(px + n.dx * 0.85, py + n.dy * 0.85, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-      // Incoming Projectile Animation
-      const travel = (phase * 70) % (cx - 40);
-      const px = lastOutcome === 'bounced' && travel > cx - 105 ? cx - 105 - (travel - (cx - 105)) : 32 + travel;
-      ctx.fillStyle = '#00E5FF';
-      ctx.beginPath();
-      ctx.arc(px, cy, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#060A12';
-      ctx.font = '700 9px monospace';
-      ctx.fillText(`Z=${projZ}`, px, cy + 3);
-
-      // Evaporated neutrons or shatter fragments
+      // Evaporated Neutrons on Fusion
       if (lastOutcome === 'fused') {
         for (let i = 0; i < evaporatedNeutrons; i++) {
-          const ang = -0.6 + i * 0.35;
-          const dist = 34 + ((phase * 45 + i * 17) % 95);
+          const ang = -0.75 + i * 0.38;
+          const dist = 34 + ((t * 58 + i * 22) % 110);
+          const nx = cx + Math.cos(ang) * dist;
+          const ny = cy + Math.sin(ang) * dist;
+          ctx.strokeStyle = 'rgba(255, 230, 0, 0.5)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(nx - Math.cos(ang) * 14, ny - Math.sin(ang) * 14);
+          ctx.lineTo(nx, ny);
+          ctx.stroke();
           ctx.fillStyle = '#FFE600';
           ctx.beginPath();
-          ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 3.5, 0, Math.PI * 2);
+          ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.fillStyle = '#00FF66';
-        ctx.font = '600 11px monospace';
-        ctx.fillText(`FUSED! +${evaporatedNeutrons} neutrons boiled off`, cx, 22);
-      } else if (lastOutcome === 'bounced') {
-        ctx.fillStyle = '#FFB020';
-        ctx.font = '600 11px monospace';
-        ctx.fillText('BOUNCED OFF! Too slow to cross Coulomb force field', cx, 22);
-      } else if (lastOutcome === 'shattered') {
-        for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2 + phase * 0.4;
-          const dist = 30 + ((phase * 55) % 80);
-          ctx.fillStyle = '#EF4444';
-          ctx.beginPath();
-          ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.fillStyle = '#FCA5A5';
-        ctx.font = '600 11px monospace';
-        ctx.fillText('INSTANT FISSION! Hit too hard — new nucleus split apart', cx, 22);
-      } else {
-        ctx.fillStyle = '#A3B8D8';
-        ctx.font = '11px monospace';
-        ctx.fillText('Press "Fire Beam & Synthesize" to collide nuclei', cx, 22);
       }
+
+      // Stark-Style Corner HUD Telemetry Brackets
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+
+      ctx.fillStyle = '#00E5FF';
+      ctx.font = '600 10px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`STARK NUCLEAR SYNTHESIS CHAMBER // Z₁=${projZ} + Z₂=${targZ}`, 18, 25);
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillText(`BARRIER: ${coulombBarrierMev} MeV  |  BEAM: ${beamMev} MeV`, 18, h - 16);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle =
+        lastOutcome === 'fused'
+          ? '#00FF66'
+          : lastOutcome === 'bounced'
+          ? '#FFB020'
+          : lastOutcome === 'shattered'
+          ? '#EF4444'
+          : '#A3B8D8';
+      ctx.font = '600 11px monospace';
+      ctx.fillText(
+        lastOutcome === 'fused'
+          ? `LOCKED: ${customSymbol || 'Nw'} (Z=${newZ}, A=${finalA})`
+          : lastOutcome === 'bounced'
+          ? 'STATUS: COULOMB DEFLECTION'
+          : lastOutcome === 'shattered'
+          ? 'STATUS: INSTANT FISSION'
+          : 'STATUS: STANDBY — PRESS FIRE BEAM',
+        w - 18,
+        25
+      );
 
       if (!reduceMotion) {
         raf = requestAnimationFrame(draw);
@@ -258,7 +408,7 @@ export const CreateNewElementLab: React.FC = () => {
 
     draw();
     return () => cancelAnimationFrame(raf);
-  }, [projZ, targZ, lastOutcome, evaporatedNeutrons, newZ, customSymbol, reduceMotion, attemptCount]);
+  }, [projZ, targZ, beamMev, coulombBarrierMev, lastOutcome, evaporatedNeutrons, newZ, finalA, customSymbol, reduceMotion, attemptCount]);
 
   return (
     <div className="space-y-5">
@@ -395,8 +545,8 @@ export const CreateNewElementLab: React.FC = () => {
               </button>
             </div>
 
-            <div className="border-2 border-black bg-[#060a12] overflow-hidden">
-              <canvas ref={canvasRef} className="w-full h-[190px] block" />
+            <div className="border-2 border-black bg-[#050912] overflow-hidden">
+              <canvas ref={canvasRef} className="w-full h-[250px] block" />
             </div>
 
             {/* Outcome Banner */}

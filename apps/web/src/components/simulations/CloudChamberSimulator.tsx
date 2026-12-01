@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { calculateCyclotronRadiusMeters, SeededRNG } from '@cern-x/sim-core';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
+import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { useGlobalStore } from '@/lib/store';
 import {
   drawAdditiveGlowDot,
@@ -490,49 +491,47 @@ export const CloudChamberSimulator: React.FC = () => {
               <Magnet className="w-4 h-4 text-[#FFE600]" /> Chamber Parameters
             </h3>
 
-            {/* Magnetic Field Slider */}
-            <div className="p-3 bg-canvas-sub border-2 border-black space-y-1.5">
-              <div className="flex justify-between text-xs font-mono font-bold">
-                <span className="text-text-muted uppercase">Solenoid Magnetic Field (B):</span>
-                <span className="text-[#FFE600]">{magneticFieldT.toFixed(2)} T</span>
-              </div>
-              <input
-                type="range"
-                min={-3.5}
-                max={3.5}
-                step={0.1}
-                value={magneticFieldT}
-                onChange={(e) => setMagneticFieldT(Number(e.target.value))}
-                className="w-full accent-[#FFE600] cursor-pointer"
-              />
-              <div className="flex justify-between text-[10px] font-mono text-text-muted">
-                <span>-3.5 T (Reverse)</span>
-                <button
-                  onClick={() => setMagneticFieldT(0)}
-                  className="underline hover:text-white cursor-pointer"
-                >
-                  Zero B (0 T)
-                </button>
-                <span>+3.5 T</span>
-              </div>
-            </div>
+            {/* Magnetic Field Threshold Slider */}
+            <ThresholdSlider
+              label="Solenoid Magnetic Field (B)"
+              value={magneticFieldT}
+              min={-3.5}
+              max={3.5}
+              step={0.1}
+              unit="T"
+              formatValue={(v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)} T`}
+              onChange={setMagneticFieldT}
+              thresholdValue={0}
+              thresholdLabel="0 T (Straight)"
+              minLabel="-3.5 T"
+              maxLabel="+3.5 T"
+              zones={[
+                { upTo: -0.2, label: 'Reverse Field', tone: 'discovery', meaning: 'Negative B flips track curvature! Positive & negative particles bend opposite ways.' },
+                { upTo: 0.19, label: 'Zero Field', tone: 'caution', meaning: 'With B = 0 T, all particles fly in straight lines—you can no longer tell their charge or momentum!' },
+                { upTo: 3.5, label: 'Forward Field', tone: 'nominal', meaning: 'Stronger magnetic field bends tracks tighter—helping measure particle momentum.' },
+              ]}
+            />
 
-            {/* Momentum Slider */}
-            <div className="p-3 bg-canvas-sub border-2 border-black space-y-1.5">
-              <div className="flex justify-between text-xs font-mono font-bold">
-                <span className="text-text-muted uppercase">Particle Momentum (p):</span>
-                <span className="text-cern-cyan">{momentumGev.toFixed(3)} GeV/c</span>
-              </div>
-              <input
-                type="range"
-                min={0.02}
-                max={3.0}
-                step={0.02}
-                value={momentumGev}
-                onChange={(e) => setMomentumGev(Number(e.target.value))}
-                className="w-full accent-cern-cyan cursor-pointer"
-              />
-            </div>
+            {/* Momentum Threshold Slider */}
+            <ThresholdSlider
+              label="Particle Momentum (p)"
+              value={momentumGev}
+              min={0.02}
+              max={3.0}
+              step={0.02}
+              unit="GeV/c"
+              formatValue={(v) => `${v.toFixed(2)} GeV/c`}
+              onChange={setMomentumGev}
+              thresholdValue={1.0}
+              thresholdLabel="1.0 GeV/c"
+              minLabel="0.02 (Tight Curl)"
+              maxLabel="3.0 (Stiff)"
+              zones={[
+                { upTo: 0.4, label: 'Tight Spiral', tone: 'discovery', meaning: 'Slow/light particles curl into tight circles inside the chamber.' },
+                { upTo: 1.5, label: 'Balanced Arc', tone: 'nominal', meaning: 'Clear curved arc—ideal for measuring momentum from radius R!' },
+                { upTo: 3.0, label: 'Stiff Track', tone: 'caution', meaning: 'High-momentum particles barely bend, nearly grazing straight across the chamber.' },
+              ]}
+            />
 
             {/* Lorentz Formula Live Calculation */}
             <div className="p-3 bg-black border-2 border-black text-xs font-mono space-y-1">

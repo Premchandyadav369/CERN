@@ -9,6 +9,7 @@ import {
 } from '@cern-x/sim-core';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
+import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { Higgs3DPotentialCanvas } from './Higgs3DPotentialCanvas';
 import { useGlobalStore } from '@/lib/store';
 import { Flame, Sparkles, Sliders, HelpCircle, Info } from 'lucide-react';
@@ -318,27 +319,24 @@ export const HiggsMechanismSimulator: React.FC = () => {
           </div>
 
           {/* Custom Yukawa Coupling Explorer */}
-          <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-2.5">
-            <div className="flex justify-between text-xs font-mono font-bold">
-              <span className="text-cern-cyan uppercase flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5" /> Test Yukawa Coupling (y_f):
-              </span>
-              <span className="text-[#FFE600]">{customYukawa.toFixed(2)}</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={1.0}
-              step={0.01}
-              value={customYukawa}
-              onChange={(e) => setCustomYukawa(Number(e.target.value))}
-              className="w-full accent-cern-cyan cursor-pointer"
-            />
-            <div className="p-2.5 bg-black border border-zinc-800 text-xs font-mono flex justify-between items-center">
-              <span className="text-text-muted">Resulting Particle Mass (y_f · v / √2):</span>
-              <span className="text-emerald-400 font-black">{customParticleMassGev.toFixed(2)} GeV</span>
-            </div>
-          </div>
+          <ThresholdSlider
+            label="Test Yukawa Coupling (y_f)"
+            value={customYukawa}
+            min={0}
+            max={1.0}
+            step={0.01}
+            formatValue={(v) => `${v.toFixed(2)} → ${customParticleMassGev.toFixed(1)} GeV`}
+            onChange={setCustomYukawa}
+            thresholdValue={0.99}
+            thresholdLabel="Top Quark (~1.0)"
+            minLabel="0 (Photon)"
+            maxLabel="1.0 (Top Quark)"
+            zones={[
+              { upTo: 0.05, label: 'Massless / Light', tone: 'discovery', meaning: 'Barely interacts with the Higgs molasses—flies near light speed like an electron or photon.' },
+              { upTo: 0.7, label: 'Medium Mass', tone: 'nominal', meaning: 'Feels moderate Higgs drag, gaining tens of GeV in mass.' },
+              { upTo: 1.0, label: 'Top Quark Heavy', tone: 'caution', meaning: 'Maximum coupling (~1.0)! Weighs ~173 GeV—almost as heavy as an entire Gold atom!' },
+            ]}
+          />
 
           {/* Micro-Quiz */}
           <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#FFE600] space-y-2">

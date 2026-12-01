@@ -5,6 +5,7 @@ import { calculateLhcFillCycle } from '@cern-x/sim-core';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
+import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { useGlobalStore } from '@/lib/store';
 import { Play, Pause, ShieldAlert, Zap, Activity } from 'lucide-react';
 
@@ -76,56 +77,64 @@ export const LhcFillCockpitSimulator: React.FC = () => {
             <FidelityBadge type="ANALYTIC" />
           </div>
 
-          <div className="p-3 bg-canvas-sub border-2 border-black space-y-2">
-            <div className="flex justify-between text-xs font-mono font-bold">
-              <span className="text-text-muted uppercase">Fill Clock:</span>
-              <span className="text-cern-cyan">{hoursElapsed.toFixed(1)} / 12.0 hours</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={12.0}
-              step={0.1}
-              value={hoursElapsed}
-              onChange={(e) => {
-                setIsStreaming(false);
-                setHoursElapsed(Number(e.target.value));
-              }}
-              className="w-full accent-cern-cyan cursor-pointer"
-            />
-          </div>
+          <ThresholdSlider
+            label="Fill Clock"
+            value={hoursElapsed}
+            min={0}
+            max={12.0}
+            step={0.1}
+            unit="hrs"
+            onChange={(v) => {
+              setIsStreaming(false);
+              setHoursElapsed(v);
+            }}
+            thresholdValue={1.0}
+            thresholdLabel="Stable Beams"
+            minLabel="0h Inject"
+            maxLabel="12h Dump"
+            zones={[
+              { upTo: 0.4, label: 'Injection', tone: 'discovery', meaning: 'Filling 2,748 proton bunches from the SPS at 450 GeV.' },
+              { upTo: 0.9, label: 'Ramp & Squeeze', tone: 'caution', meaning: 'Magnets ramp to 8.1 T while focusing beams down to 30 cm.' },
+              { upTo: 11.4, label: 'Stable Beams', tone: 'nominal', meaning: 'Detectors are recording live 13.6 TeV physics collisions!' },
+              { upTo: 12.0, label: 'Beam Dump', tone: 'critical', meaning: 'Beam burned down—kicker magnets safely extract protons into graphite absorber.' },
+            ]}
+          />
 
-          <div className="p-3 bg-canvas-sub border-2 border-black space-y-2">
-            <div className="flex justify-between text-xs font-mono font-bold">
-              <span className="text-text-muted uppercase">Luminosity Level Cap:</span>
-              <span className="text-[#FFE600]">{levelCapE34.toFixed(2)} × 10³⁴</span>
-            </div>
-            <input
-              type="range"
-              min={1.0}
-              max={2.4}
-              step={0.05}
-              value={levelCapE34}
-              onChange={(e) => setLevelCapE34(Number(e.target.value))}
-              className="w-full accent-[#FFE600] cursor-pointer"
-            />
-          </div>
+          <ThresholdSlider
+            label="Luminosity Level Cap"
+            value={levelCapE34}
+            min={1.0}
+            max={2.4}
+            step={0.05}
+            formatValue={(v) => `${v.toFixed(2)} × 10³⁴`}
+            onChange={setLevelCapE34}
+            thresholdValue={2.0}
+            thresholdLabel="2.0e34 Run 3 Cap"
+            minLabel="1.0e34"
+            maxLabel="2.4e34"
+            zones={[
+              { upTo: 1.6, label: 'Low Pile-Up', tone: 'discovery', meaning: 'Super crisp, uncluttered collision photos—fewer overlapping tracks.' },
+              { upTo: 2.1, label: 'Run 3 Leveled', tone: 'nominal', meaning: 'Optimal balance: ~55–60 collisions per crossing for hours.' },
+              { upTo: 2.4, label: 'High Pile-Up', tone: 'caution', meaning: 'Blinding brightness! Detectors struggle to separate overlapping proton tracks.' },
+            ]}
+          />
 
-          <div className="p-3 bg-canvas-sub border-2 border-black space-y-2">
-            <div className="flex justify-between text-xs font-mono font-bold">
-              <span className="text-text-muted uppercase">Bunches per Beam:</span>
-              <span className="text-white">{bunches}</span>
-            </div>
-            <input
-              type="range"
-              min={400}
-              max={2808}
-              step={100}
-              value={bunches}
-              onChange={(e) => setBunches(Number(e.target.value))}
-              className="w-full accent-emerald-400 cursor-pointer"
-            />
-          </div>
+          <ThresholdSlider
+            label="Bunches per Beam"
+            value={bunches}
+            min={400}
+            max={2808}
+            step={100}
+            onChange={setBunches}
+            thresholdValue={2748}
+            thresholdLabel="2,748 Nominal"
+            minLabel="400"
+            maxLabel="2,808 Max"
+            zones={[
+              { upTo: 1200, label: 'Low Fill', tone: 'discovery', meaning: 'Fewer proton packets circulating; lower total collision rate.' },
+              { upTo: 2808, label: 'Full Physics', tone: 'nominal', meaning: 'Full LHC bunch train spaced every 25 nanoseconds.' },
+            ]}
+          />
 
           <div className="grid grid-cols-2 gap-2">
             <button

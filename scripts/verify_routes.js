@@ -36,6 +36,8 @@ const ROUTES = [
   '/simulations?module=dark-matter',
   '/simulations?module=alice',
   '/simulations?module=cloud-chamber',
+  '/simulations?module=periodic-table',
+  '/simulations?module=create-element',
   '/computing',
   '/engineering',
   '/ai-lab',

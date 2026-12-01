@@ -54,6 +54,7 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
     particleType,
     isRunning,
     pileup,
+    dipoleFieldTesla,
     reduceMotion,
   });
 
@@ -65,9 +66,10 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
       particleType,
       isRunning,
       pileup,
+      dipoleFieldTesla,
       reduceMotion,
     };
-  }, [beamEnergyGev, bunches, betaStarM, particleType, isRunning, pileup, reduceMotion]);
+  }, [beamEnergyGev, bunches, betaStarM, particleType, isRunning, pileup, dipoleFieldTesla, reduceMotion]);
 
   useEffect(() => {
     if (cameraPreset === 'overview') {
@@ -302,8 +304,27 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       if (!isVisible) return;
-      const { beamEnergyGev: eGev, bunches: nb, betaStarM: bStar, particleType: pType, isRunning: run, pileup: mu, reduceMotion: red } =
+      const { beamEnergyGev: eGev, bunches: nb, betaStarM: bStar, particleType: pType, isRunning: run, pileup: mu, dipoleFieldTesla: bField, reduceMotion: red } =
         simRef.current;
+
+      // Dynamic Dipole Magnet Cryostat Field Glow (Cyan/Blue Nominal -> Amber Caution -> Red Quench)
+      if (bField > 8.33) {
+        const quenchPulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.01);
+        dipoleMat.emissive.setRGB(0.65 * quenchPulse + 0.2, 0.05, 0.05);
+        wireMat.color.setHex(0xef4444);
+        wireMat.opacity = 0.25 + 0.15 * quenchPulse;
+      } else if (bField > 7.9) {
+        dipoleMat.emissive.setHex(0x002b5c);
+        wireMat.color.setHex(0x00e5ff);
+        wireMat.opacity = 0.22;
+      } else {
+        dipoleMat.emissive.setHex(0x001a38);
+        wireMat.color.setHex(0x38bdf8);
+        wireMat.opacity = 0.16;
+      }
+      if (run && !red) {
+        wireMesh.rotation.z += 0.0012;
+      }
 
       // Smooth camera interpolation
       const cs = camStateRef.current;
@@ -312,7 +333,7 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
       cs.distance += (cs.targetDistance - cs.distance) * 0.12;
 
       if (run && !red && !cs.isDragging) {
-        cs.targetAzimuth += 0.0018;
+        cs.targetAzimuth += 0.0022;
       }
 
       const cx = cs.distance * Math.sin(cs.azimuth) * Math.cos(cs.elevation);
@@ -325,7 +346,7 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
       beam1Mat.color.setHex(pType === 'lead' ? 0xfacc15 : 0x00e5ff);
       beam2Mat.color.setHex(pType === 'lead' ? 0xf97316 : 0xff0055);
 
-      const speedFactor = 0.012 + (eGev / 7000) * 0.032;
+      const speedFactor = 0.02 + (eGev / 7000) * 0.048;
       if (run && !red) {
         phase1 = (phase1 + speedFactor) % (Math.PI * 2);
         phase2 = (phase2 - speedFactor + Math.PI * 2) % (Math.PI * 2);

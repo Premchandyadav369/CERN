@@ -1,0 +1,643 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import glossaryData from '../../../../../content/glossary.json';
+import { MathFormula } from '@/components/ui/MathFormula';
+import { Eli5Card } from '@/components/ui/Eli5Card';
+import { useGlobalStore, UserLevel } from '@/lib/store';
+import {
+  Search,
+  ExternalLink,
+  ArrowRight,
+  X,
+  BookOpen,
+  FileText,
+  Lightbulb,
+  Play,
+} from 'lucide-react';
+
+type GlossaryCategory = 'All' | 'Accelerators' | 'Detectors' | 'Quantum & Higgs' | 'Nuclear & Data';
+
+export interface RichGlossaryItem {
+  id: string;
+  term: string;
+  symbol: string;
+  units: string;
+  category: Exclude<GlossaryCategory, 'All'>;
+  equationLatex: string;
+  eli5: string;
+  beginner: string;
+  undergrad: string;
+  researcher: string;
+  cernContext: string;
+  cernValue: string;
+  paperLabel: string;
+  paperUrl: string;
+  simPath: string;
+  simLabel: string;
+  relatedIds: string[];
+}
+
+const EXTRA_GLOSSARY: RichGlossaryItem[] = [
+  {
+    id: 'higgs-boson',
+    term: 'Higgs Boson & Field',
+    symbol: 'H⁰',
+    units: '125.25 GeV/c²',
+    category: 'Quantum & Higgs',
+    equationLatex: 'm_f = \\frac{y_f \\, v}{\\sqrt{2}}, \\qquad v = 246.22\\text{ GeV}',
+    eli5: 'Imagine walking through an empty room (effortless = light photon) vs. wading through thick festival crowds or sweet jalebi syrup / Swiss snow (heavy = Top quark). The Higgs field fills all space and gives elementary particles their weight!',
+    beginner: 'An invisible energy field everywhere in the universe. Particles that interact strongly with it act heavy; particles that ignore it (photons) stay massless.',
+    undergrad: 'A spin-0 scalar excitation of the complex SU(2)_L Higgs doublet after electroweak symmetry breaking gives W±, Z⁰, and fermions mass via Yukawa couplings.',
+    researcher: 'Measured at m_H = 125.25 ± 0.17 GeV (PDG 2024) via H → γγ and H → ZZ* → 4ℓ at ATLAS & CMS (2012); self-coupling λ governs vacuum stability.',
+    cernContext: 'Discovered jointly by ATLAS and CMS at CERN on 4 July 2012.',
+    cernValue: '125.25 GeV/c² (Spin 0, Charge 0)',
+    paperLabel: 'arXiv:1207.7214 (ATLAS)',
+    paperUrl: 'https://arxiv.org/abs/1207.7214',
+    simPath: '/simulations?module=higgs-ewsb',
+    simLabel: 'Open Higgs Symmetry Lab',
+    relatedIds: ['invariant-mass', 'parton'],
+  },
+  {
+    id: 'parton',
+    term: 'Parton (Quarks & Gluons)',
+    symbol: 'q, g (x)',
+    units: 'Bjorken x ∈ (0,1]',
+    category: 'Quantum & Higgs',
+    equationLatex: 'p_{\\text{parton}} = x \\, P_{\\text{proton}}, \\qquad \\sum \\int_0^1 x\\,f_i(x, Q^2)\\,dx = 1',
+    eli5: 'A proton isn’t one solid marble—it’s a busy bag of 3 main quarks plus swirling gluon glue inside! When two protons crash at CERN, only one inner parton from each bag actually collides.',
+    beginner: 'Partons are the point-like quarks and gluons inside protons and neutrons. Each carries a fraction x of the proton’s total momentum.',
+    undergrad: 'Parton Distribution Functions f_i(x, Q²) describe the probability density of finding a parton carrying momentum fraction x at momentum transfer Q², evolving via DGLAP equations.',
+    researcher: 'At LHC energies (Q² ~ 10⁴ GeV²), low-x sea gluons (x < 0.01) dominate Higgs ggF production cross sections.',
+    cernContext: 'Explains why 13.6 TeV proton collisions produce wide ranges of partonic center-of-mass energies.',
+    cernValue: '3 valence quarks (uud) + gluon sea',
+    paperLabel: 'CERN Yellow Report PDF4LHC',
+    paperUrl: 'https://arxiv.org/abs/1510.03865',
+    simPath: '/accelerators',
+    simLabel: 'Open Parton PDF Explorer',
+    relatedIds: ['transverse-momentum', 'qgp'],
+  },
+  {
+    id: 'five-sigma',
+    term: '5-Sigma Discovery Standard',
+    symbol: 'Z₀ ≥ 5σ',
+    units: 'p ≈ 2.87×10⁻⁷',
+    category: 'Nuclear & Data',
+    equationLatex: 'Z_0 = \\sqrt{2\\left((s+b)\\ln\\left(1 + \\frac{s}{b}\\right) - s\\right)}',
+    eli5: 'Flipping a ₹10 or €2 coin and getting 4 heads in a row is normal luck. Getting 21+ heads in a row has less than a 1-in-3.5-million chance—that’s CERN’s 5-sigma rule so nobody announces a fake discovery!',
+    beginner: 'A strict statistical bar meaning there is less than a 1-in-3.5-million chance that a particle bump is just random background noise.',
+    undergrad: 'Profile-likelihood Asimov significance Z₀ quantifies how many Gaussian standard deviations an observed excess s sits above expected background b.',
+    researcher: 'Accounts for systematic nuisance uncertainties and look-elsewhere trials factor before claiming formal observation.',
+    cernContext: 'Required by ATLAS, CMS, and LHCb before announcing any new particle.',
+    cernValue: 'Z₀ ≥ 5.0 (99.99994% confidence)',
+    paperLabel: 'arXiv:1007.1727 (Asimov)',
+    paperUrl: 'https://arxiv.org/abs/1007.1727',
+    simPath: '/simulations?module=discovery',
+    simLabel: 'Open 5-Sigma Discovery Lab',
+    relatedIds: ['invariant-mass', 'luminosity'],
+  },
+  {
+    id: 'superconductivity-quench',
+    term: 'Superconductivity & Magnet Quench',
+    symbol: 'Tc, Bc',
+    units: '1.9 K · 8.33 T',
+    category: 'Accelerators',
+    equationLatex: 'u_B = \\frac{B^2}{2\\mu_0}, \\qquad B_{\\text{LHC}} = 8.33\\text{ T}',
+    eli5: 'Normally wires get hot when carrying huge electricity. Cooled to -271 °C with superfluid helium, LHC wires lose ALL resistance—like an expressway with zero traffic! A "quench" happens if a tiny spot warms up and suddenly turns resistance back on.',
+    beginner: 'Below 9.2 K, Nb-Ti cables carry 11,850 Amps with zero electrical heat. Exceeding temperature or field limits causes a quench, forcing an emergency beam dump.',
+    undergrad: 'Type-II Nb-Ti superconductors operate on a 3D critical surface J_c(B, T). Superfluid He-II at 1.9 K provides high thermal conductivity to stabilize windings.',
+    researcher: 'Stored magnetic energy across 1,232 LHC dipoles reaches ~10 GJ; quench heaters and energy extraction resistors safely dissipate energy in milliseconds.',
+    cernContext: 'Protects the 27 km LHC cryogenic ring and sets the 7 TeV beam ceiling.',
+    cernValue: '1.9 K bath · 8.33 T · 11,850 A',
+    paperLabel: 'CERN-2004-003 (LHC TDR)',
+    paperUrl: 'https://cds.cern.ch/record/782076',
+    simPath: '/engineering',
+    simLabel: 'Open Cryo & Magnet Twin',
+    relatedIds: ['magnetic-rigidity', 'luminosity'],
+  },
+  {
+    id: 'trigger-daq',
+    term: '40 MHz Trigger & DAQ',
+    symbol: 'L1 / HLT',
+    units: '40 MHz → 1 kHz',
+    category: 'Nuclear & Data',
+    equationLatex: 'R_{\\text{tape}} = R_{\\text{LHC}} \\times \\varepsilon_{\\text{L1}} \\times \\varepsilon_{\\text{HLT}} \\approx 1\\text{ kHz}',
+    eli5: 'Imagine checking 40 million festival tickets every second at a busy Mumbai or Paris train junction—and keeping only the 1,000 golden VIP tickets! Custom microchips decide in microseconds so storage disks don’t melt.',
+    beginner: 'Electronic and software filters that inspect 40 million collisions per second and save only ~1,000 rare, interesting events per second.',
+    undergrad: 'Two-stage pipeline: hardware FPGA Level-1 (L1) cuts 40 MHz → 100 kHz within ~3.2 µs, followed by CPU/GPU High-Level Trigger (HLT) reconstruction down to ~1–3 kHz.',
+    researcher: 'Trigger menus balance single/di-lepton pT thresholds against readout deadtime and WLCG Tier-0 tape bandwidth (~GB/s).',
+    cernContext: 'Essential for every collision at ATLAS, CMS, ALICE, and LHCb.',
+    cernValue: '40,000,000 Hz → ~1,000 Hz saved',
+    paperLabel: 'arXiv:1609.02366 (CMS Trigger)',
+    paperUrl: 'https://arxiv.org/abs/1609.02366',
+    simPath: '/simulations?module=trigger',
+    simLabel: 'Open Trigger & DAQ Lab',
+    relatedIds: ['transverse-momentum', 'five-sigma'],
+  },
+  {
+    id: 'antimatter',
+    term: 'Antimatter (Antihydrogen)',
+    symbol: 'p̄, e⁺, H̄',
+    units: 'Charge -Q',
+    category: 'Quantum & Higgs',
+    equationLatex: 'E = m c^2 \\implies p + \\bar{p} \\to \\pi^+ + \\pi^- + \\pi^0 + \\dots',
+    eli5: 'Every particle has a mirror-image twin with the opposite electric charge! When matter and antimatter touch, they vanish in a pure flash of energy—so CERN’s Antimatter Factory traps them in magnetic bottles without touching walls.',
+    beginner: 'Mirror particles with identical mass but opposite charge (like positively charged positrons and negatively charged antiprotons).',
+    undergrad: 'CPT symmetry predicts identical masses and energy spectra for Hydrogen and Antihydrogen; ALPHA-g measures whether antimatter experiences downward Earth gravity.',
+    researcher: 'CERN’s AD and ELENA decelerate 3.5 GeV antiprotons down to 100 keV for Penning-Malmberg trapping and 1S-2S laser spectroscopy.',
+    cernContext: 'Studied daily at CERN’s Antimatter Factory (ALPHA, BASE, AEgIS, GBAR).',
+    cernValue: '100 keV ELENA beam · g_anti ≈ +1g',
+    paperLabel: 'Nature ALPHA-g Gravity (2023)',
+    paperUrl: 'https://www.nature.com/articles/s41586-023-06527-1',
+    simPath: '/simulations?module=antimatter',
+    simLabel: 'Open Antimatter ALPHA-g Lab',
+    relatedIds: ['higgs-boson', 'neutrino-oscillation'],
+  },
+  {
+    id: 'neutrino-oscillation',
+    term: 'Neutrino Flavor Oscillation',
+    symbol: 'νₑ, ν_μ, ν_τ',
+    units: 'Δm² ≈ 2.5×10⁻³ eV²',
+    category: 'Quantum & Higgs',
+    equationLatex: 'P(\\nu_\\mu \\to \\nu_\\tau) \\approx \\sin^2(2\\theta_{23})\\sin^2\\!\\left(\\frac{1.267\\,\\Delta m_{32}^2\\,L}{E}\\right)',
+    eli5: 'Neutrinos are ghost particles that pass right through Earth without stopping. Even cooler: they shape-shift mid-flight, starting as one flavor in Switzerland and arriving as another flavor 732 km away in Italy!',
+    beginner: 'Ghostly neutral particles that switch between three quantum flavors (electron, muon, tau) as they travel through space or rock.',
+    undergrad: 'Flavor eigenstates are quantum superpositions of mass eigenstates via the 3×3 PMNS mixing matrix, proving neutrinos have tiny non-zero masses.',
+    researcher: 'Measured across CNGS (732 km), FASERnu (480 m at LHC), and ProtoDUNE liquid-argon TPCs at CERN Neutrino Platform.',
+    cernContext: 'Proves physics beyond the original massless-neutrino Standard Model.',
+    cernValue: '732 km CNGS baseline · 3 flavors',
+    paperLabel: 'arXiv:2303.16189 (FASERnu)',
+    paperUrl: 'https://arxiv.org/abs/2303.16189',
+    simPath: '/simulations?module=neutrinos',
+    simLabel: 'Open PMNS Neutrino Lab',
+    relatedIds: ['antimatter', 'met'],
+  },
+  {
+    id: 'qgp',
+    term: 'Quark-Gluon Plasma (QGP)',
+    symbol: 'η/s ≈ 1/4π',
+    units: 'T > 155 MeV (~2×10¹² K)',
+    category: 'Detectors',
+    equationLatex: 'v_2 = \\langle \\cos(2(\\phi - \\Psi_{\\text{RP}})) \\rangle',
+    eli5: 'Normally quarks are locked tightly inside protons. When CERN smashes heavy Lead atoms together, it gets 100,000× hotter than the Sun’s core—melting protons into a cosmic soup that filled the universe microseconds after the Big Bang!',
+    beginner: 'A super-hot primordial liquid of free quarks and gluons recreated for a split second in Lead-Lead collisions.',
+    undergrad: 'Above QCD deconfinement temperature T_c ≈ 155 MeV, hadronic matter melts into a strongly coupled near-ideal fluid with minimal shear viscosity η/s ≈ 1/(4π).',
+    researcher: 'Probed by ALICE at √s_NN = 5.36 TeV via elliptic flow v₂, jet quenching R_AA, and strangeness enhancement.',
+    cernContext: 'Primary research focus of CERN’s ALICE heavy-ion experiment.',
+    cernValue: '5.36 TeV/nucleon Pb–Pb · ~2×10¹² K',
+    paperLabel: 'arXiv:2211.04384 (ALICE Review)',
+    paperUrl: 'https://arxiv.org/abs/2211.04384',
+    simPath: '/simulations?module=alice',
+    simLabel: 'Open ALICE QGP Flow Lab',
+    relatedIds: ['parton', 'transverse-momentum'],
+  },
+  {
+    id: 'isolde-spallation',
+    term: 'ISOLDE Spallation & Isotope Synthesis',
+    symbol: 'p + UCx → A/q',
+    units: '1.4 GeV · 1,300+ isotopes',
+    category: 'Nuclear & Data',
+    equationLatex: 'R = \\frac{p}{q B} \\propto \\frac{A}{q}',
+    eli5: 'Like chipping pieces off a marble block to sculpt new shapes, CERN’s ISOLDE fires protons at heavy Uranium or Lead targets to create over 1,300 rare atoms—including medical isotopes that fight cancer!',
+    beginner: 'Firing 1.4 GeV protons at heavy targets breaks nuclei into hundreds of rare isotopes, which magnets sort by mass-to-charge ratio.',
+    undergrad: 'High-energy proton spallation, fission, and fragmentation in thick UCx/Ta/Pb targets followed by RILIS laser ionization and magnetic A/q separation.',
+    researcher: 'Produces >1,300 isotopes across 74 elements, feeding CERN-MEDICIS (¹⁶¹Tb, ²²⁵Ac, ⁶⁷Cu, ²¹¹At) and precision nuclear structure traps.',
+    cernContext: 'CERN’s oldest continuously operating facility (since 1967), fed by PS Booster.',
+    cernValue: '1.4 GeV p⁺ · 1,300+ isotopes',
+    paperLabel: 'ISOLDE Facility Review (J. Phys. G)',
+    paperUrl: 'https://iopscience.iop.org/article/10.1088/1361-6471/aa78e0',
+    simPath: '/simulations?module=periodic-table',
+    simLabel: 'Open Periodic Table & Synthesis',
+    relatedIds: ['coulomb-barrier', 'magnetic-rigidity'],
+  },
+  {
+    id: 'coulomb-barrier',
+    term: 'Coulomb Barrier & Superheavy Fusion',
+    symbol: 'V_C',
+    units: 'MeV',
+    category: 'Nuclear & Data',
+    equationLatex: 'V_C \\approx \\frac{1.44\\,Z_1 Z_2}{r_0(A_1^{1/3} + A_2^{1/3} + 2)}',
+    eli5: 'Two atom cores both have positive charge, so they push apart like two magnets held North-to-North! To fuse them into a brand-new superheavy element, you must hit a "Goldilocks" speed: not too slow (bounce) and not too fast (shatter)!',
+    beginner: 'The electrical repulsion wall that keeps two positively charged atomic nuclei from touching unless thrown fast enough.',
+    undergrad: 'Bass fusion barrier scales with Z₁Z₂/R. Exceeding V_C allows strong nuclear force capture, though excess excitation energy triggers prompt compound fission.',
+    researcher: 'Hot fusion of ⁴⁸Ca on actinide targets (Pu–Cf) synthesized Z=114–118; ⁵⁰Ti/⁵⁴Cr beams target Z=119–120 near the N=184 Island of Stability.',
+    cernContext: 'Governs nuclear synthesis and heavy-ion threshold energies.',
+    cernValue: '~230–290 MeV lab fusion window',
+    paperLabel: 'Superheavy Elements (Rev. Mod. Phys.)',
+    paperUrl: 'https://journals.aps.org/rmp/abstract/10.1103/RevModPhys.91.015001',
+    simPath: '/simulations?module=create-element',
+    simLabel: 'Open Create New Element Lab',
+    relatedIds: ['isolde-spallation', 'parton'],
+  },
+  {
+    id: 'met',
+    term: 'Missing Transverse Energy (MET)',
+    symbol: 'E_T^miss',
+    units: 'GeV',
+    category: 'Detectors',
+    equationLatex: '\\vec{E}_T^{\\text{miss}} = -\\sum_{i \\in \\text{visible}} \\vec{p}_{T,i}',
+    eli5: 'If two skaters push off each other on ice and you only see ONE skater sliding left, you know an invisible skater must be sliding right! Detectors use this exact trick to spot invisible neutrinos or Dark Matter.',
+    beginner: 'Sideways momentum imbalance showing that an invisible particle (like a neutrino or dark matter) escaped the detector unseen.',
+    undergrad: 'Because initial proton-proton transverse momentum is zero, any non-zero vector sum of visible calorimeter & tracker pT indicates escaping weakly interacting particles.',
+    researcher: 'Key signature for W → ℓν, H → ττ, supersymmetric neutralinos, and mono-jet dark matter searches at ATLAS & CMS.',
+    cernContext: 'Primary search tool for Dark Matter and neutrinos in collider detectors.',
+    cernValue: 'Triggers above ~120 GeV MET',
+    paperLabel: 'arXiv:2102.10874 (CMS Mono-Jet)',
+    paperUrl: 'https://arxiv.org/abs/2102.10874',
+    simPath: '/simulations?module=dark-matter',
+    simLabel: 'Open Dark Matter & MET Lab',
+    relatedIds: ['transverse-momentum', 'neutrino-oscillation'],
+  },
+];
+
+const JSON_META_MAP: Record<
+  string,
+  {
+    category: Exclude<GlossaryCategory, 'All'>;
+    eli5: string;
+    cernValue: string;
+    paperLabel: string;
+    paperUrl: string;
+    simPath: string;
+    simLabel: string;
+    relatedIds: string[];
+  }
+> = {
+  luminosity: {
+    category: 'Accelerators',
+    eli5: 'Like turning up a flashlight in a dark room or aiming two water hoses tightly together—higher luminosity means way more particle collisions happen every second!',
+    cernValue: '2.14 × 10³⁴ cm⁻²s⁻¹ (Run 3)',
+    paperLabel: 'CERN-2004-003 (LHC TDR)',
+    paperUrl: 'https://cds.cern.ch/record/782076',
+    simPath: '/simulations?module=lhc',
+    simLabel: 'Open LHC Luminosity Sim',
+    relatedIds: ['magnetic-rigidity', 'five-sigma'],
+  },
+  'magnetic-rigidity': {
+    category: 'Accelerators',
+    eli5: 'Just like a fast train or motorcycle resists turning a tight corner, a super-fast proton resists bending—so CERN needs 8.33 Tesla frozen magnets to keep it on the 27 km track!',
+    cernValue: '22,682 T·m at 6.8 TeV',
+    paperLabel: 'CERN-2004-003 (Dipoles)',
+    paperUrl: 'https://cds.cern.ch/record/782076',
+    simPath: '/simulations?module=lhc',
+    simLabel: 'Open Magnetic Rigidity Sim',
+    relatedIds: ['superconductivity-quench', 'luminosity'],
+  },
+  pseudorapidity: {
+    category: 'Detectors',
+    eli5: 'Think of an angle ruler inside a giant barrel camera: 0 means flying straight sideways into the wall, while big numbers mean flying almost straight down the pipe!',
+    cernValue: '|η| < 2.5 (Tracker) · |η| < 4.9 (Calo)',
+    paperLabel: 'arXiv:1402.4770 (Higgs ML)',
+    paperUrl: 'https://arxiv.org/abs/1402.4770',
+    simPath: '/detectors',
+    simLabel: 'Open 3D Detector Twins',
+    relatedIds: ['transverse-momentum', 'invariant-mass'],
+  },
+  'transverse-momentum': {
+    category: 'Detectors',
+    eli5: 'When two cars crash head-on, pieces flying hard out to the SIDE tell you it was a violent hit! Sideways kick (pT) lets CERN ignore boring grazing hits.',
+    cernValue: 'pT > 24 GeV L1 Muon Trigger',
+    paperLabel: 'arXiv:1609.02366 (Trigger)',
+    paperUrl: 'https://arxiv.org/abs/1609.02366',
+    simPath: '/simulations?module=trigger',
+    simLabel: 'Open Trigger & DAQ Lab',
+    relatedIds: ['met', 'trigger-daq'],
+  },
+  'invariant-mass': {
+    category: 'Quantum & Higgs',
+    eli5: 'A Higgs boson vanishes instantly, so physicists weigh the two light beams flying out and work backward—like weighing a broken piñata by summing all the flying candies!',
+    cernValue: '125.25 GeV (H⁰) · 91.19 GeV (Z⁰)',
+    paperLabel: 'PDG 2024 Review / arXiv:1207.7214',
+    paperUrl: 'https://arxiv.org/abs/1207.7214',
+    simPath: '/simulations?module=discovery',
+    simLabel: 'Open 5-Sigma Mass Peak Lab',
+    relatedIds: ['higgs-boson', 'five-sigma'],
+  },
+};
+
+const ALL_GLOSSARY_ITEMS: RichGlossaryItem[] = [
+  ...glossaryData.map((g) => {
+    const meta = JSON_META_MAP[g.id] || {
+      category: 'Accelerators' as const,
+      eli5: g.beginner,
+      cernValue: 'CERN Reference',
+      paperLabel: 'CERN Document Server',
+      paperUrl: 'https://cds.cern.ch/',
+      simPath: '/simulations',
+      simLabel: 'Open Simulator',
+      relatedIds: [],
+    };
+    return {
+      ...g,
+      ...meta,
+    };
+  }),
+  ...EXTRA_GLOSSARY,
+];
+
+const CATEGORIES: GlossaryCategory[] = [
+  'All',
+  'Accelerators',
+  'Detectors',
+  'Quantum & Higgs',
+  'Nuclear & Data',
+];
+
+export const GlossaryExplorer: React.FC = () => {
+  const searchParams = useSearchParams();
+  const userLevel = useGlobalStore((s) => s.userLevel);
+  const setUserLevel = useGlobalStore((s) => s.setUserLevel);
+
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<GlossaryCategory>('All');
+  const [selectedItem, setSelectedItem] = useState<RichGlossaryItem | null>(null);
+
+  useEffect(() => {
+    const termParam = searchParams.get('term');
+    if (termParam) {
+      const match = ALL_GLOSSARY_ITEMS.find(
+        (item) => item.id === termParam || item.term.toLowerCase().includes(termParam.toLowerCase())
+      );
+      if (match) setSelectedItem(match);
+    }
+  }, [searchParams]);
+
+  const filtered = ALL_GLOSSARY_ITEMS.filter((item) => {
+    const catMatch = category === 'All' || item.category === category;
+    const q = query.trim().toLowerCase();
+    if (!q) return catMatch;
+    return (
+      catMatch &&
+      (item.term.toLowerCase().includes(q) ||
+        item.symbol.toLowerCase().includes(q) ||
+        item.eli5.toLowerCase().includes(q) ||
+        item.paperLabel.toLowerCase().includes(q) ||
+        item.cernContext.toLowerCase().includes(q))
+    );
+  });
+
+  const openPaperDirect = (url: string) => {
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <Eli5Card
+        title="Complete CERN Glossary (End-to-End Explorer)"
+        analogy="Every term below explains what it means in plain everyday words first, then shows the real math and CERN reference. Double-click any card to inspect its full end-to-end guide, or double-click any paper badge to jump straight to that research paper!"
+        keyPoints={[
+          'Single-click or double-click any glossary card to open its full End-to-End Dossier with simulator links.',
+          'Double-click any Paper Badge (e.g. arXiv:1207.7214 or CERN-2004-003) to open the primary scientific paper directly!'
+        ]}
+        whatToTry="Search 'Higgs', 'Quench', or 'Spallation', or double-click any Paper tag to jump straight to the source paper."
+        citationLabel="CERN Design Reports, PDG 2024 & arXiv Primary Literature"
+      />
+
+      {/* Search + Category + Depth Bar */}
+      <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-3">
+        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-cern-cyan absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search any term, symbol, or paper (e.g. Higgs, Luminosity, Quench, arXiv)..."
+              className="w-full pl-9 pr-3 py-2 bg-canvas-sub border-2 border-black text-xs font-mono text-white placeholder:text-text-muted focus:outline-none focus:border-cern-cyan"
+              aria-label="Search glossary terms"
+            />
+          </div>
+
+          <div className="flex items-center p-1 bg-canvas-sub border-2 border-black text-xs font-mono gap-1 self-start md:self-auto">
+            {(['BEGINNER', 'UNDERGRAD', 'RESEARCHER'] as UserLevel[]).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setUserLevel(lvl)}
+                className={`px-2.5 py-1 border border-black font-semibold cursor-pointer transition-colors duration-150 ${
+                  userLevel === lvl ? 'bg-cern-cyan text-black' : 'text-text-muted hover:text-white'
+                }`}
+              >
+                {lvl === 'BEGINNER' ? '101' : lvl === 'UNDERGRAD' ? 'BSc' : 'PhD'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`px-2.5 py-1 border border-black cursor-pointer transition-colors duration-150 ${
+                  category === cat
+                    ? 'bg-cern-cyan text-black font-semibold'
+                    : 'bg-canvas-sub text-text-secondary hover:text-white'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+          <span className="text-[11px] font-mono text-text-muted">
+            Tip: Double-click a card for full details · Double-click a <span className="text-cern-cyan">Paper</span> badge to open it
+          </span>
+        </div>
+      </div>
+
+      {/* Glossary Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {filtered.map((item) => (
+          <div
+            key={item.id}
+            onDoubleClick={() => setSelectedItem(item)}
+            className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] hover:border-cern-cyan/70 transition-colors duration-150 space-y-3 flex flex-col justify-between"
+            title="Double-click card to open full End-to-End Term Dossier"
+          >
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-[10px] font-mono text-text-muted block">{item.category}</span>
+                  <h3 className="text-base font-display font-semibold text-white">{item.term}</h3>
+                </div>
+                <span className="font-mono text-xs text-cern-cyan px-2 py-0.5 border border-black bg-canvas-sub shrink-0 tabular-nums">
+                  {item.symbol}
+                </span>
+              </div>
+
+              {/* ELI5 Plain-English Box */}
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/35 text-xs text-amber-100 font-sans leading-relaxed">
+                <strong className="text-amber-300 font-mono mr-1">ELI5:</strong>
+                {item.eli5}
+              </div>
+
+              <div className="p-2.5 bg-canvas-sub border border-black">
+                <MathFormula tex={item.equationLatex} displayMode />
+              </div>
+
+              <div className="text-xs text-text-secondary leading-relaxed font-sans">
+                {userLevel === 'BEGINNER' && <p>{item.beginner}</p>}
+                {userLevel === 'UNDERGRAD' && <p>{item.undergrad}</p>}
+                {userLevel === 'RESEARCHER' && <p>{item.researcher}</p>}
+              </div>
+            </div>
+
+            {/* Footer: Double-clickable Paper Badge + Inspect & Sim Actions */}
+            <div className="pt-3 border-t border-black flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+              <button
+                type="button"
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  openPaperDirect(item.paperUrl);
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openPaperDirect(item.paperUrl);
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 bg-canvas-sub hover:bg-black text-cern-cyan border border-black cursor-pointer transition-colors duration-150"
+                title={`Click or double-click to open primary paper: ${item.paperLabel}`}
+              >
+                <FileText className="w-3 h-3" strokeWidth={1.5} />
+                <span>{item.paperLabel}</span>
+                <ExternalLink className="w-2.5 h-2.5 opacity-80" />
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedItem(item)}
+                  className="px-2 py-1 bg-canvas-raised hover:bg-black text-white border border-black cursor-pointer"
+                >
+                  Full Info
+                </button>
+                <Link
+                  href={item.simPath}
+                  className="px-2 py-1 bg-cern-cyan hover:bg-[#5df0ff] text-black font-semibold border border-black inline-flex items-center gap-1"
+                >
+                  <Play className="w-3 h-3" strokeWidth={1.75} />
+                  <span>Sim</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* End-to-End Term Dossier Modal */}
+      {selectedItem && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`End-to-end dossier for ${selectedItem.term}`}
+          onClick={() => setSelectedItem(null)}
+        >
+          <div
+            className="w-full max-w-3xl max-h-[88vh] overflow-y-auto bg-canvas-surface border-2 border-cern-cyan shadow-[6px_6px_0px_#000] p-5 sm:p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b-2 border-black pb-3">
+              <div>
+                <span className="text-[11px] font-mono text-cern-cyan">{selectedItem.category} · End-to-End Dossier</span>
+                <h2 className="text-xl sm:text-2xl font-display font-semibold text-white">
+                  {selectedItem.term} ({selectedItem.symbol})
+                </h2>
+                <p className="text-xs font-mono text-text-muted mt-0.5 tabular-nums">
+                  CERN Baseline: {selectedItem.cernValue} · Units: {selectedItem.units}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedItem(null)}
+                className="p-1.5 bg-canvas-sub hover:bg-black text-white border border-black cursor-pointer"
+                aria-label="Close dossier"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 bg-amber-300 text-black border-2 border-black space-y-1">
+              <div className="text-[11px] font-mono font-semibold flex items-center gap-1.5">
+                <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Everyday ELI5 Picture</span>
+              </div>
+              <p className="text-xs sm:text-sm font-sans font-medium leading-relaxed">{selectedItem.eli5}</p>
+            </div>
+
+            <div className="p-3 bg-canvas-sub border-2 border-black">
+              <MathFormula tex={selectedItem.equationLatex} displayMode />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-sans">
+              <div className="p-3 bg-canvas-sub border border-black space-y-1">
+                <strong className="font-mono text-cern-cyan block text-[11px]">101 Beginner</strong>
+                <p className="text-text-secondary leading-relaxed">{selectedItem.beginner}</p>
+              </div>
+              <div className="p-3 bg-canvas-sub border border-black space-y-1">
+                <strong className="font-mono text-white block text-[11px]">BSc Undergrad</strong>
+                <p className="text-text-secondary leading-relaxed">{selectedItem.undergrad}</p>
+              </div>
+              <div className="p-3 bg-canvas-sub border border-black space-y-1">
+                <strong className="font-mono text-emerald-400 block text-[11px]">PhD Researcher</strong>
+                <p className="text-text-secondary leading-relaxed">{selectedItem.researcher}</p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-canvas-sub border border-black text-xs font-sans text-text-secondary">
+              <strong className="font-mono text-white mr-1.5">Why it matters at CERN:</strong>
+              {selectedItem.cernContext}
+            </div>
+
+            {selectedItem.relatedIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                <span className="text-text-muted">Related (double-click to jump):</span>
+                {selectedItem.relatedIds.map((rid) => {
+                  const rel = ALL_GLOSSARY_ITEMS.find((x) => x.id === rid);
+                  if (!rel) return null;
+                  return (
+                    <button
+                      key={rid}
+                      type="button"
+                      onClick={() => setSelectedItem(rel)}
+                      onDoubleClick={() => setSelectedItem(rel)}
+                      className="px-2 py-1 bg-canvas-sub hover:bg-canvas-raised text-cern-cyan border border-black cursor-pointer"
+                    >
+                      {rel.term}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="pt-3 border-t-2 border-black flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+              <a
+                href={selectedItem.paperUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-canvas-sub hover:bg-black text-cern-cyan border-2 border-black"
+              >
+                <BookOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Open Primary Paper ({selectedItem.paperLabel})</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+
+              <Link
+                href={selectedItem.simPath}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-cern-cyan hover:bg-[#5df0ff] text-black font-semibold border-2 border-black"
+              >
+                <span>{selectedItem.simLabel}</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

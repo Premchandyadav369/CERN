@@ -57,9 +57,10 @@ export const BeginnerWelcomeCard: React.FC<BeginnerWelcomeCardProps> = ({
             What is CERN &amp; PARTON in plain English?
           </h2>
           <p className="text-xs sm:text-sm text-text-secondary font-sans leading-relaxed max-w-3xl">
-            Imagine a giant 27 km underground racetrack in Switzerland. Scientists use freezing magnets to
-            speed up tiny pieces of atoms (protons) to 99.999999% the speed of light, smash them together,
-            and take 3D photos of what flies out to discover how the universe works.
+            Imagine a giant 27 km underground railway loop on the French–Swiss border—like a Vande Bharat or
+            Eurostar track shrunk down for atoms. Scientists use freezing magnets to speed up tiny pieces of
+            atoms (protons) to 99.999999% the speed of light, smash them together, and take 3D photos of what
+            flies out—no prior physics background needed!
           </p>
         </div>
 

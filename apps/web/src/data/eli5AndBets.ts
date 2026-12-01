@@ -21,7 +21,7 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
     id: 'lhc',
     headline: 'A 27 km Magnetic Circular Speedway Under Geneva',
     kidAnalogy:
-      'Think of swinging a glowing marble on a string super fast: the faster you swing it, the harder you have to pull inward so it stays in a circle. The LHC replaces the string with 1,232 freezing electromagnets pulling protons around a 27 km loop 11,245 times a second!',
+      'Think of a Vande Bharat or European TGV high-speed train on a 27 km circular track—except protons do 11,245 full laps EVERY second! Just like a biker leaning inward on a sharp mountain hairpin turn, 1,232 freezing magnets pull the protons inward so they don’t fly off the loop.',
     steps: [
       { label: 'Push', detail: 'Radio waves kick protons faster along straight RF cavities.' },
       { label: 'Bend', detail: '8.33 Tesla superconducting dipoles curve them cleanly inside the tunnel.' },
@@ -87,7 +87,7 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
     id: 'tva-intake',
     headline: 'Sorting 40 Million Collisions a Second in Real Time',
     kidAnalogy:
-      'Imagine standing in front of a waterfall spraying 40 million marbles every second, and your job is to catch ONLY the 1,000 golden ones while tossing the rest away in 25 nanoseconds!',
+      'Imagine trying to spot ONE specific friend’s face in a packed Diwali mela or a sold-out Champions League football stadium—with 40 million photos snapping every second! Your job is to keep only the 1,000 sharpest frames and toss the rest in 25 nanoseconds.',
     steps: [
       { label: '25 ns Clock', detail: 'Bunches cross every 25 nanoseconds inside ATLAS & CMS.' },
       { label: 'L1 Trigger', detail: 'Custom FPGAs keep rare leptons/photons and prune plain jets instantly.' },
@@ -291,7 +291,7 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
     id: 'trigger',
     headline: 'Throwing Away 99.997% of Data Without Losing Nobel Discoveries',
     kidAnalogy:
-      'Think of reading 10,000 books every single second while keeping only 1 bookmark per thousand shelves—using ultra-fast custom microchips that decide in microseconds!',
+      'Imagine checking 40 million festival tickets or train passes every second at a busy Mumbai/Paris junction—and only letting the 1,000 VIP golden tickets through! Custom microchips make this split-second decision in microseconds so hard drives don’t melt.',
     steps: [
       { label: 'L1 FPGA', detail: '40 MHz hardware filters down to 100 kHz in < 4 microseconds.' },
       { label: 'HLT Farm', detail: 'Thousands of CPU/GPU nodes reconstruct full tracks to select 1 kHz.' },
@@ -313,7 +313,7 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
     id: 'discovery',
     headline: 'Why Physicists Wait for 5-Sigma Before Announcing a New Particle',
     kidAnalogy:
-      'Flipping 5 heads in a row happens occasionally by pure luck. Flipping 21+ heads in a row has less than a 1-in-3.5-million chance—that’s what CERN’s famous 5σ ("five-sigma") gold standard guarantees!',
+      'Flipping a ₹10 coin or €2 coin and getting 4 heads in a row happens by pure luck. Getting 21+ heads in a row has less than a 1-in-3.5-million chance—that’s CERN’s famous 5σ ("five-sigma") rule so nobody announces a fake discovery!',
     steps: [
       { label: 'Random Noise', detail: 'Background events fluctuate randomly across mass bins like coin flips.' },
       { label: 'Sideband Fit', detail: 'Measure smooth background left & right of a candidate bump.' },

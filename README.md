@@ -77,20 +77,20 @@ flowchart LR
 | `/accelerators` | **Accelerator & Parton Complex** | Injector specs (`Linac4` through `FCC`), **LHC Dynamics**, **Courant-Snyder Beam Optics**, and **Inside-the-Proton Bjorken-$x$ PDF Explorer** |
 | `/experiments` | **Flagship & Fixed-Target Labs** | `ATLAS`, `CMS`, `ALICE`, `LHCb`, `ISOLDE`, `ALPHA`, `CAST`, `FASER`, `MoEDAL`, `AWAKE`, and `n_TOF` |
 | `/detectors` | **3D Detector Digital Twins** | Toggleable `ATLAS` / `CMS` / `ALICE` / `LHCb` subdetector layers, **Open Data 3D Handoff** (`Inspect 3D`), LEGO calorimeter towers, $\text{PbWO}_4$ & $\text{Nb}_3\text{Sn}$ 3D lattice |
-| `/simulations` | **33 Interactive Physics Labs** | Lazy code-split `tablist` across **5 domains**, **3-Step ELI5 Story + Myth-Buster**, **Interactive Physics Bet Arena (`Beam Credits`)**, `ⓘ` Technical Terms, and **`.py`/`.ipynb` Export** |
+| `/simulations` | **35 Interactive Physics Labs** | Lazy code-split `tablist` across **5 domains**, **ThresholdSlider** live limit meters, **3-Step ELI5 Story**, **Physics Bet Arena (`CR`)**, and **`.py`/`.ipynb` Export** |
 | `/engineering` | **Cryo, Vacuum & RF Twin** | 3D Dipole Cryostat, **$1.9\text{ K}$ Superfluid $\text{He-II}$ Quantized Vortex GLSL Twin**, UHV beam lifetime, and $400.79\text{ MHz}$ RF phase surfing |
 | `/computing` | **WLCG Exascale Grid Simulator** | Multi-tier Tier-0 / Tier-1 / Tier-2 discrete-event throughput, tape archival, and HL-LHC pile-up queue dynamics |
 | `/ai-lab` | **LHC-TriggerMind & Groq AI Lab** | Browser TriggerMind MLP inference, **SHAP Explainability**, and **GroqCloud `GPT-OSS 120B / 20B` Physics Copilot (`/api/groq`)** |
 | `/open-data` | **Real CERN Open Data Lab** | Authentic $Z^0 \to \mu^+\mu^-$ dimuon spectrum, live **`/api/cern-live` CERN Open Data Portal** stream + 1-click **`Inspect 3D`** detector handoff |
 | `/challenges` | **Physics Challenges & Law Limits** | **8 Interactive Parameter Challenges** (`101 / BSc / PhD`, `+Beam Credits`) + **8 Law Violation Interlocks** showing physical breakdown (ELI5 + KaTeX) |
-| `/learn` | **Subatomic Dictionary & Timeline** | 3-depth glossary (`Beginner` / `Undergrad` / `Researcher`) with KaTeX math, Standard Model 3D periodic explorer, and CERN history timeline |
+| `/learn` | **Formulas, Periodic Table & Glossary** | **6 Interactive Key Formulas**, **118-Element Periodic Table & Create New Element Lab**, **End-to-End Glossary** (double-click card/paper links), & 1954–2026+ Timeline |
 | `/methodology` | **End-to-End Methodology & Proofs** | 5-stage execution pipeline, **Live Browser Physics Verifier**, full KaTeX ledger, and interactive `data/manifest.json` inspector |
 | `/brand` | **PARTON Logo, Icons & PWA Kit** | Full collider emblem & simple app-icon previewer, 16px–512px legibility ladder, 1-click **SVG / PNG (`512px`, `192px`, Banner)** exports |
 | `/about` | **Governance & Disclaimer** | Strict No-Fake-Data charter, 3 permitted data classes, fidelity badges, and non-affiliation notice |
 
 ---
 
-## 4. All 33 Quantitative Simulators
+## 4. All 35 Quantitative Simulators
 
 Every simulator lives under [`/simulations`](apps/web/src/app/simulations/page.tsx), organized cleanly with single-click domain filters and accessible `role="tablist"` navigation:
 
@@ -251,7 +251,7 @@ $$
 │   └── benchmarks/                   # TriggerMind trained ONNX & benchmark metrics
 ├── content/                          # Sourced JSON datasets (accelerators, experiments, projects, glossary, particles)
 ├── data/                             # manifest.json provenance registry, Open Data events & HEPData overlays
-├── scripts/                          # verify_manifest.js & verify_routes.js (42-route health probe)
+├── scripts/                          # verify_manifest.js & verify_routes.js (44-route health probe)
 ├── docs/
 │   └── assets/                       # High-DPI architecture diagrams & live UI screenshots
 ├── .github/workflows/ci.yml          # Dual-job CI/CD: Web/Physics + C++17/Python verification
@@ -266,7 +266,7 @@ $$
 ## 10. Verification & Automated Checks
 
 Every commit runs dual CI jobs defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
-1. **`verify-web-and-physics`**: Validates [`data/manifest.json`](data/manifest.json), executes 29 deterministic Vitest physics assertions, compiles monorepo TypeScript (`@cern-x/content-schema` → `@cern-x/sim-core` → `@cern-x/web`), builds Next.js, starts the production server, and verifies HTTP `200` across all 42 routes including `/challenges`, `/brand`, `/api/health`, `/api/cern-live`, and `/api/groq`.
+1. **`verify-web-and-physics`**: Validates [`data/manifest.json`](data/manifest.json), executes 29 deterministic Vitest physics assertions, compiles monorepo TypeScript (`@cern-x/content-schema` → `@cern-x/sim-core` → `@cern-x/web`), builds Next.js, starts the production server, and verifies HTTP `200` across all 44 routes including `/challenges`, `/brand`, `/api/health`, `/api/cern-live`, and `/api/groq`.
 2. **`verify-cpp-and-python`**: Compiles all C++17 kernels with strict `-O2 -Wall -Wextra -Werror`, runs native assertions, and verifies Python RGE, PMNS, and FODO beam-optics scripts.
 
 ---
@@ -292,7 +292,7 @@ npm run start
 | `npm run test:physics` | Runs 29 Vitest physics unit tests in `packages/sim-core` |
 | `npm run typecheck` | Builds workspace declarations and checks strict `tsc --noEmit` across all 3 workspaces |
 | `npm run verify:manifest` | Validates `data/manifest.json` schema integrity |
-| `npm run verify:routes` | Audits HTTP `200` responses across 42 routes, `/api/health`, `/api/cern-live` & `/api/groq` |
+| `npm run verify:routes` | Audits HTTP `200` responses across 44 routes, `/api/health`, `/api/cern-live` & `/api/groq` |
 | `npm run verify:all` | Runs `verify:manifest && test:physics && typecheck && build` |
 
 ---

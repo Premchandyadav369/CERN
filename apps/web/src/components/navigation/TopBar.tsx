@@ -18,7 +18,6 @@ import {
   SlidersHorizontal,
   BookOpen,
 } from 'lucide-react';
-import { AppLogo } from '@/components/ui/AppLogo';
 import { playTemPadClick } from '@/lib/sonifier';
 
 const LEVEL_OPTIONS: { id: UserLevel; shortLabel: string; fullLabel: string }[] = [
@@ -144,11 +143,22 @@ export const TopBar: React.FC = () => {
     <header className="sticky top-0 z-40 w-full border-b-2 border-black bg-canvas/95 backdrop-blur-md shadow-[0_3px_0_0_#000]">
       {/* Primary Brand, 6-Pillar Navigation & Focused Controls */}
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 px-3 lg:px-6 h-14">
-        {/* Left: Symbolic Logo + Wordmark + LHC Status */}
+        {/* Left: Minimal Wordmark + LHC Status */}
         <div className="flex items-center gap-2.5 shrink-0">
           <Link href="/" className="flex items-center gap-2 group shrink-0">
-            <AppLogo size={30} variant="minimal" />
-            <span className="font-mono font-semibold text-sm sm:text-base tracking-wide text-white">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              className="text-cern-cyan shrink-0"
+            >
+              <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" />
+              <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+            </svg>
+            <span className="font-display font-semibold text-base tracking-tight text-white">
               PARTON
             </span>
           </Link>

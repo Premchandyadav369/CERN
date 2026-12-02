@@ -54,6 +54,8 @@ import {
   calculateGravitationalLensing,
   calculateWormholePhysics,
   calculateCosmicExpansion,
+  calculateGravitationalWaveMerger,
+  calculateNeutronStarPhysics,
 } from '../src/physics/universe.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
@@ -429,6 +431,21 @@ describe('Physics Validation Suite', () => {
       const past = calculateCosmicExpansion(0.5);
       expect(past.redshiftZ).toBeCloseTo(1.0, 4);
       expect(past.wavelengthStretchRatio).toBeCloseTo(2.0, 4);
+    });
+
+    it('computes LIGO binary chirp mass / quadrupole GW power and TOV neutron-star collapse limit', () => {
+      const gw150914 = calculateGravitationalWaveMerger(36, 29, 450);
+      expect(gw150914.chirpMassSolar).toBeCloseTo(28.1, 0);
+      expect(gw150914.frequencyHz).toBeGreaterThan(20);
+      expect(gw150914.gwLuminosityWatts).toBeGreaterThan(1e47);
+
+      const pulsar = calculateNeutronStarPhysics(1.4, 11.0, 300);
+      expect(pulsar.collapsesToBlackHole).toBe(false);
+      expect(pulsar.escapeFractionC).toBeGreaterThan(0.55);
+      expect(pulsar.teaspoonMetricTons).toBeGreaterThan(1e9);
+
+      const overTov = calculateNeutronStarPhysics(2.5, 11.0, 300);
+      expect(overTov.collapsesToBlackHole).toBe(true);
     });
   });
 });

@@ -66,8 +66,9 @@ const SEARCH_ITEMS: SearchItem[] = [
   { id: '50', title: 'Tony Stark Arc Reactor & Stark Tech Lab', category: 'SIMULATION', path: '/simulations?module=stark-arc-reactor', description: 'How the Arc Reactor, Iron Man 2 basement accelerator, Repulsor thrusters, and Nanotech heat shields work via real physics.' },
   { id: '51', title: 'Human Lift & Energy-by-kg Calculator', category: 'SIMULATION', path: '/simulations?module=stark-arc-reactor', description: 'Compute exact energy (J, kcal, kW, MW) required to lift or hover a human (20-300 kg) with live Power vs Mass curve.' },
   { id: '52', title: 'Avengers & MCU Physics Hub (Cap, Thor, Hulk, Strange, TVA)', category: 'SIMULATION', path: '/simulations?module=mcu-avengers', description: 'Unified Marvel physics hub with Cap Vibranium Shield, Thor Plasma Lightning, Hulk Gamma Pair Production, Ant-Man, Dr. Strange, Spider-Verse, TVA & Magneto.' },
-  { id: '53', title: 'Universe Laws: Black Holes, Wormholes & Why Gravity Bends Light', category: 'SIMULATION', path: '/simulations?module=universe-laws', description: 'Explore curved spacetime geodesics, Eddington 2x gravitational lensing, Schwarzschild event horizons, time dilation, traversable wormholes & Hawking radiation.' },
+  { id: '53', title: 'Space, Cosmos & Universe Hub (9 Unified Space Labs)', category: 'SIMULATION', path: '/simulations?module=universe-laws', description: 'Unified Space Hub: Why Gravity Bends Light, Black Holes, Wormholes, LIGO Gravitational Waves, Pulsars, Hawking Radiation, Big Bang & Dark Matter.' },
   { id: '54', title: 'Why Gravity Bends Light (Glossary & Proof)', category: 'LEARN', path: '/learn?tab=glossary&term=gravitational-lensing', description: 'End-to-end ELI5 + General Relativity null geodesic explanation with interactive lensing simulator and EHT/Einstein references.' },
+  { id: '55', title: 'LIGO Gravitational Waves & Pulsar Collapse (Glossary)', category: 'LEARN', path: '/learn?tab=glossary&term=gravitational-waves', description: 'End-to-end binary merger chirp mass, strain h(t), and 2.17 Solar Mass TOV Neutron Star collapse limit.' },
 ];
 
 export const CommandPalette: React.FC = () => {

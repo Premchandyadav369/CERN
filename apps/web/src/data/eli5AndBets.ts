@@ -813,16 +813,16 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
   },
   'universe-laws': {
     id: 'universe-laws',
-    headline: 'How Black Holes, Wormholes & Curved Spacetime Bend Zero-Mass Light',
+    headline: 'Space, Cosmos & Universe Laws: Black Holes, Waves, Pulsars & Why Gravity Bends Light',
     kidAnalogy:
-      'Put a heavy bowling ball or brass pot on a stretched trampoline and roll a marble past it: the marble tries to roll straight, yet curves because the fabric itself dips! Even though photons weigh nothing, stars & black holes bend spacetime so light follows curved cosmic highways—creating Einstein Rings and slow-motion clocks!',
+      'All our space & universe simulators live together here! Put a bowling ball on a trampoline to see why massless light bends around stars, watch two black holes swirl into LIGO ripples, pack Mount Everest into a teaspoon inside a Pulsar, or try holding a wormhole tunnel open!',
     steps: [
-      { label: 'Curved Light', detail: 'General Relativity bends light twice as strongly as Newton predicted (proven in the 1919 eclipse!).' },
-      { label: 'Horizons & Time', detail: 'Near a black hole horizon, time slows down by sqrt(1 - r_s/r) until clocks freeze relative to Earth.' },
-      { label: 'Wormholes & Cosmos', detail: 'Bridges require negative exotic energy to stay open, while dark energy stretches space and redshifts light!' },
+      { label: 'Curved Light & Horizons', detail: 'Gravity bends light 2x Newton (Einstein Rings) and slows horizon clocks via sqrt(1 - r_s/r).' },
+      { label: 'Waves, Pulsars & Wormholes', detail: 'Binary mergers emit LIGO chirp ripples, >2.17 M☉ neutron stars collapse, and wormholes need exotic energy.' },
+      { label: 'Big Bang & Dark Matter', detail: 'Includes our Early-Universe QGP Time Machine, Dark Matter Halos, Hawking Radiation, and Antimatter gravity!' },
     ],
-    myth: 'Gravity cannot bend light because photons have zero rest mass.',
-    reality: 'Gravity is not a ghostly string pulling on mass—it IS the curvature of spacetime itself! Anything moving at speed c (including massless light) must follow curved spacetime geodesics.',
+    myth: 'Gravity cannot bend light because photons have zero rest mass, and any giant star stays stable forever.',
+    reality: 'Curved 4D spacetime steers zero-mass photons along bent geodesics, and stars heavier than the 2.17 M☉ TOV neutron limit collapse directly into Black Holes!',
     betQuestion:
       'When Arthur Eddington photographed starlight grazing the Sun during the 1919 eclipse, how did Einstein’s General Relativity bending angle compare to Isaac Newton’s prediction?',
     options: [
@@ -833,7 +833,7 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
     correctIndex: 2,
     winExplanation:
       '1.75 arcseconds — exactly 2x Newton! Half the bending comes from slowed clocks near mass, and the other half from spatial curvature!',
-    experimentPrompt: 'Drag Photon Impact Parameter below 2.60 r_s to see light get trapped inside the black hole shadow, then toggle the Newtonian ghost ray!',
+    experimentPrompt: 'Switch between Lensing, LIGO Gravitational Waves, Pulsars (push past 2.17 M☉!), Black Holes, and Big Bang inside one Space Hub!',
   },
 };
 

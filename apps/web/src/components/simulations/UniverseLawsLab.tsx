@@ -2,12 +2,15 @@
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {
   calculateBlackHolePhysics,
   calculateGravitationalLensing,
   calculateSolarLimbDeflectionArcsec,
   calculateWormholePhysics,
   calculateCosmicExpansion,
+  calculateGravitationalWaveMerger,
+  calculateNeutronStarPhysics,
 } from '@cern-x/sim-core';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
@@ -18,7 +21,6 @@ import {
   drawAdditiveGlowDot,
   drawCernGridBackdrop,
   drawPhosphorCurve,
-  drawVectorArrow,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
 } from '@/lib/cernVisuals';
@@ -27,6 +29,11 @@ import {
   Eye,
   GitMerge,
   Sparkles,
+  Waves,
+  Radio,
+  Atom,
+  EyeOff,
+  Flame,
   Play,
   Pause,
   Crosshair,
@@ -37,13 +44,31 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-type UniverseMode = 'lensing' | 'black-hole' | 'wormhole' | 'cosmos-hawking';
+const CosmicHistoryLab = dynamic(() => import('./CosmicHistoryLab').then((m) => m.CosmicHistoryLab));
+const DarkMatterHaloscope = dynamic(() => import('./DarkMatterHaloscope').then((m) => m.DarkMatterHaloscope));
+const AntimatterSimulator = dynamic(() => import('./AntimatterSimulator').then((m) => m.AntimatterSimulator));
 
-const UNIVERSE_MODES: { id: UniverseMode; subtitle: string; label: string; icon: LucideIcon }[] = [
-  { id: 'lensing', subtitle: 'Curved Geodesics', label: 'Why Gravity Bends Light', icon: Eye },
-  { id: 'black-hole', subtitle: 'Schwarzschild & Time', label: 'Black Holes & Horizons', icon: Orbit },
-  { id: 'wormhole', subtitle: 'Morris-Thorne Bridge', label: 'Wormholes & Exotic Energy', icon: GitMerge },
-  { id: 'cosmos-hawking', subtitle: 'Hawking & Redshift', label: 'Expanding Space & Pairs', icon: Sparkles },
+type UniverseMode =
+  | 'lensing'
+  | 'black-hole'
+  | 'wormhole'
+  | 'gw-merger'
+  | 'pulsar-stars'
+  | 'cosmos-hawking'
+  | 'cosmic'
+  | 'dark-matter'
+  | 'antimatter';
+
+const UNIVERSE_MODES: { id: UniverseMode; subtitle: string; label: string; group: 'native' | 'cern-space'; icon: LucideIcon }[] = [
+  { id: 'lensing', subtitle: 'Curved Geodesics', label: 'Why Gravity Bends Light', group: 'native', icon: Eye },
+  { id: 'black-hole', subtitle: 'Schwarzschild & Time', label: 'Black Holes & Horizons', group: 'native', icon: Orbit },
+  { id: 'wormhole', subtitle: 'Morris-Thorne Bridge', label: 'Wormholes & Exotic Energy', group: 'native', icon: GitMerge },
+  { id: 'gw-merger', subtitle: 'LIGO Chirp & Ripples', label: 'Gravitational Waves', group: 'native', icon: Waves },
+  { id: 'pulsar-stars', subtitle: 'Teaspoon Density & c', label: 'Pulsars & Neutron Stars', group: 'native', icon: Radio },
+  { id: 'cosmos-hawking', subtitle: 'Hawking & Redshift', label: 'Expanding Space & Pairs', group: 'native', icon: Sparkles },
+  { id: 'cosmic', subtitle: 'Early Universe', label: 'Big Bang Time Machine', group: 'cern-space', icon: Flame },
+  { id: 'dark-matter', subtitle: 'Galactic Halos', label: 'Dark Matter & Axions', group: 'cern-space', icon: EyeOff },
+  { id: 'antimatter', subtitle: 'Space Asymmetry', label: 'Antimatter & Gravity Drop', group: 'cern-space', icon: Atom },
 ];
 
 export const UniverseLawsLab: React.FC = () => {
@@ -68,6 +93,16 @@ export const UniverseLawsLab: React.FC = () => {
   // 4. Expanding Universe & Hawking Radiation
   const [scaleFactorA, setScaleFactorA] = useState<number>(0.55);
   const [quantumBhSolarMass, setQuantumBhSolarMass] = useState<number>(1.5);
+
+  // 5. LIGO Gravitational Waves & Binary Mergers
+  const [gwMass1Solar, setGwMass1Solar] = useState<number>(36);
+  const [gwMass2Solar, setGwMass2Solar] = useState<number>(29);
+  const [gwSepKm, setGwSepKm] = useState<number>(480);
+
+  // 6. Pulsars, Neutron Stars & Relativistic Escape Velocity
+  const [pulsarMassSolar, setPulsarMassSolar] = useState<number>(1.4);
+  const [pulsarRadiusKm, setPulsarRadiusKm] = useState<number>(11.0);
+  const [pulsarSpinHz, setPulsarSpinHz] = useState<number>(180);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef<number>(0);
@@ -95,6 +130,14 @@ export const UniverseLawsLab: React.FC = () => {
   const hawkingBh = useMemo(
     () => calculateBlackHolePhysics(quantumBhSolarMass, 3.0),
     [quantumBhSolarMass]
+  );
+  const gw = useMemo(
+    () => calculateGravitationalWaveMerger(gwMass1Solar, gwMass2Solar, gwSepKm),
+    [gwMass1Solar, gwMass2Solar, gwSepKm]
+  );
+  const pulsar = useMemo(
+    () => calculateNeutronStarPhysics(pulsarMassSolar, pulsarRadiusKm, pulsarSpinHz),
+    [pulsarMassSolar, pulsarRadiusKm, pulsarSpinHz]
   );
 
   // Live Quantitative SVG Curve for Left Control Deck
@@ -155,6 +198,42 @@ export const UniverseLawsLab: React.FC = () => {
         threshLabel: 'Neck l = 0',
       };
     }
+    if (mode === 'gw-merger') {
+      for (let i = 0; i <= 30; i++) {
+        const sep = 220 + (i / 30) * 980;
+        const f = calculateGravitationalWaveMerger(gwMass1Solar, gwMass2Solar, sep).frequencyHz;
+        const x = 14 + ((sep - 220) / 980) * 252;
+        const y = 84 - Math.min(72, (f / 260) * 72);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: 'GW Chirp Frequency f_GW vs Binary Separation',
+        legend: 'Freq (Hz)',
+        path: pts.join(' '),
+        dotX: 14 + ((gwSepKm - 220) / 980) * 252,
+        dotY: 84 - Math.min(72, (gw.frequencyHz / 260) * 72),
+        threshX: 14 + ((Math.max(220, Math.min(1150, gw.iscoSeparationKm)) - 220) / 980) * 252,
+        threshLabel: 'ISCO Merge',
+      };
+    }
+    if (mode === 'pulsar-stars') {
+      for (let i = 0; i <= 30; i++) {
+        const m = 0.5 + (i / 30) * 2.3;
+        const beta = calculateNeutronStarPhysics(m, pulsarRadiusKm, pulsarSpinHz).escapeFractionC;
+        const x = 14 + ((m - 0.5) / 2.3) * 252;
+        const y = 84 - Math.min(72, beta * 72);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: `Escape Speed v_esc / c (R = ${pulsarRadiusKm} km)`,
+        legend: 'Fraction of c',
+        path: pts.join(' '),
+        dotX: 14 + ((pulsarMassSolar - 0.5) / 2.3) * 252,
+        dotY: 84 - Math.min(72, pulsar.escapeFractionC * 72),
+        threshX: 14 + ((2.17 - 0.5) / 2.3) * 252,
+        threshLabel: '2.17 M☉ TOV',
+      };
+    }
     // cosmos-hawking: H(a) evolution
     for (let i = 0; i <= 30; i++) {
       const a = 0.25 + (i / 30) * 1.45;
@@ -172,10 +251,38 @@ export const UniverseLawsLab: React.FC = () => {
       threshX: 14 + ((1.0 - 0.25) / 1.45) * 252,
       threshLabel: 'Today a=1.0',
     };
-  }, [mode, impactParamRs, lensing.deflectionDeg, observerRadiusRs, bh.timeDilationFactor, throatRadiusKm, scaleFactorA, expansion.hubbleRateKmSMpc]);
+  }, [
+    mode,
+    impactParamRs,
+    lensing.deflectionDeg,
+    observerRadiusRs,
+    bh.timeDilationFactor,
+    throatRadiusKm,
+    scaleFactorA,
+    expansion.hubbleRateKmSMpc,
+    gwMass1Solar,
+    gwMass2Solar,
+    gwSepKm,
+    gw.frequencyHz,
+    gw.iscoSeparationKm,
+    pulsarRadiusKm,
+    pulsarSpinHz,
+    pulsarMassSolar,
+    pulsar.escapeFractionC,
+  ]);
 
   // First-Grade HiDPI 60 FPS Universe Canvas using shared @/lib/cernVisuals
   useEffect(() => {
+    if (
+      mode !== 'lensing' &&
+      mode !== 'black-hole' &&
+      mode !== 'wormhole' &&
+      mode !== 'gw-merger' &&
+      mode !== 'pulsar-stars' &&
+      mode !== 'cosmos-hawking'
+    ) {
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
     let isVisible = true;
@@ -397,10 +504,14 @@ export const UniverseLawsLab: React.FC = () => {
         const probeX = cx + Math.cos(probeAng) * probeOrbitPx;
         const probeY = cy + Math.sin(probeAng) * probeOrbitPx * 0.55;
         drawAdditiveGlowDot(ctx, probeX, probeY, 12, '0, 255, 102', 0.95);
+        const lblX = Math.max(24, Math.min(w - 110, probeX >= cx ? probeX + 12 : probeX - 102));
+        const lblY = probeY >= cy ? probeY + 14 : probeY - 12;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.85)';
+        ctx.fillRect(lblX - 3, lblY - 10, 96, 14);
         ctx.fillStyle = '#00FF66';
         ctx.font = '600 9px monospace';
         ctx.textAlign = 'left';
-        ctx.fillText(`Probe (${observerRadiusRs.toFixed(2)} r_s)`, probeX + 10, probeY - 6);
+        ctx.fillText(`Probe (${observerRadiusRs.toFixed(2)} r_s)`, lblX, lblY);
 
         // 4. Dual Clocks Strip Comparing Local Horizon Time vs Earth Time
         const oscTop = h - 66;
@@ -510,7 +621,7 @@ export const UniverseLawsLab: React.FC = () => {
           24,
           stripTop + 23
         );
-      } else {
+      } else if (mode === 'cosmos-hawking') {
         // cosmos-hawking: Left = Hawking Virtual Pairs at Horizon | Right = Expanding Comoving Spacetime Grid
         const splitX = w * 0.46;
 
@@ -603,6 +714,154 @@ export const UniverseLawsLab: React.FC = () => {
           24,
           stripTop + 23
         );
+      } else if (mode === 'gw-merger') {
+        // Binary Merger Orbital Inspiral + Quadrupole Spacetime Ripples + LIGO Chirp
+        const sepPx = Math.max(16, Math.min(72, (gwSepKm / 1200) * 72));
+        const orbSpeed = 1.4 + (1200 / Math.max(220, gwSepKm)) * 1.8;
+        const orbAng = t * orbSpeed;
+
+        // Expanding Quadrupole Gravitational Wave Ripples
+        for (let rIdx = 0; rIdx < 6; rIdx++) {
+          const waveProg = ((t * 0.65 + rIdx / 6) % 1);
+          const baseR = 26 + waveProg * 155;
+          const alpha = (1 - waveProg) * 0.55;
+          const ripplePts: { x: number; y: number }[] = [];
+          for (let aIdx = 0; aIdx <= 48; aIdx++) {
+            const a = (aIdx / 48) * Math.PI * 2;
+            // Quadrupole h_+ strain distortion cos(2 * theta - phase)
+            const distort = 1 + 0.08 * Math.cos(2 * (a - orbAng + waveProg * 4));
+            ripplePts.push({
+              x: cx + Math.cos(a) * baseR * distort,
+              y: cy + Math.sin(a) * baseR * 0.68 * distort,
+            });
+          }
+          drawPhosphorCurve(ctx, ripplePts, gw.isMerging ? '#FF0055' : '#00E5FF', 1.4, alpha);
+        }
+
+        // Orbiting Compact Binaries (BH/BH or NS/NS)
+        const b1x = cx + Math.cos(orbAng) * sepPx;
+        const b1y = cy + Math.sin(orbAng) * sepPx * 0.68;
+        const b2x = cx - Math.cos(orbAng) * sepPx;
+        const b2y = cy - Math.sin(orbAng) * sepPx * 0.68;
+
+        drawAdditiveGlowDot(ctx, b1x, b1y, 16 + pulse * 6, '0, 229, 255', 0.9);
+        drawAdditiveGlowDot(ctx, b2x, b2y, 14 + pulse * 6, '255, 0, 85', 0.9);
+        ctx.fillStyle = '#000000';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(b1x, b1y, 7 + Math.min(6, gwMass1Solar / 12), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(b2x, b2y, 6 + Math.min(5, gwMass2Solar / 12), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Bottom LIGO Chirp Oscillogram (Separated header)
+        const oscTop = h - 66;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, oscTop, w - 32, 50);
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+        ctx.strokeRect(16, oscTop, w - 32, 50);
+        ctx.beginPath();
+        ctx.moveTo(16, oscTop + 16);
+        ctx.lineTo(w - 16, oscTop + 16);
+        ctx.stroke();
+
+        ctx.fillStyle = gw.isMerging ? '#FF0055' : '#00E5FF';
+        ctx.font = '600 9px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `LIGO STRAIN CHIRP h(t) · M_chirp=${gw.chirpMassSolar.toFixed(1)} M☉ · f_GW=${gw.frequencyHz.toFixed(1)} Hz · h≈${gw.strainAt100Mpc.toExponential(1)}`,
+          24,
+          oscTop + 11
+        );
+
+        const chirpPts: { x: number; y: number }[] = [];
+        for (let i = 0; i <= 90; i++) {
+          const u = i / 90;
+          const env = u < 0.78 ? 0.25 + Math.pow(u / 0.78, 2.2) * 0.75 : Math.exp(-(u - 0.78) * 14);
+          const chirpFreq = 12 + u * (gw.isMerging ? 55 : 28);
+          chirpPts.push({
+            x: 20 + u * (w - 40),
+            y: oscTop + 33 + Math.sin(u * chirpFreq - t * 9) * 11 * env,
+          });
+        }
+        drawPhosphorCurve(ctx, chirpPts, gw.isMerging ? '#FF0055' : '#00E5FF', 1.6, 0.95);
+      } else if (mode === 'pulsar-stars') {
+        // Rotating Magnetized Millisecond Pulsar OR TOV Black Hole Collapse
+        const spinAng = t * Math.min(8.5, 0.8 + pulsarSpinHz / 75);
+        const tilt = Math.sin(spinAng) * 0.85;
+        const beamAng = spinAng * 0.55;
+
+        if (pulsar.collapsesToBlackHole) {
+          drawAdditiveGlowDot(ctx, cx, cy, 42 + pulse * 14, '239, 68, 68', 0.85);
+          ctx.fillStyle = '#000000';
+          ctx.strokeStyle = '#EF4444';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Dipole Magnetic Field Loops
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+          ctx.lineWidth = 1.2;
+          for (const side of [-1, 1]) {
+            for (const rad of [42, 64]) {
+              ctx.beginPath();
+              ctx.ellipse(
+                cx + Math.cos(beamAng + Math.PI / 2) * side * (rad * 0.45),
+                cy + Math.sin(beamAng + Math.PI / 2) * side * (rad * 0.45),
+                rad * 0.6,
+                rad * 0.42,
+                beamAng,
+                0,
+                Math.PI * 2
+              );
+              ctx.stroke();
+            }
+          }
+
+          // Twin Volumetric Synchrotron Lighthouse Jets
+          for (const dir of [-1, 1]) {
+            const jetPts = Array.from({ length: 18 }, (_, i) => {
+              const dist = 16 + i * 7.5;
+              const wobble = Math.sin(t * 10 + i * 0.7) * 2.2;
+              return {
+                x: cx + Math.cos(beamAng) * dir * dist + Math.sin(beamAng) * wobble,
+                y: cy + Math.sin(beamAng) * dir * dist - Math.cos(beamAng) * wobble,
+              };
+            });
+            drawPhosphorCurve(ctx, jetPts, dir === 1 ? '#00E5FF' : '#C084FC', 2.4, 0.95);
+            const tip = jetPts[jetPts.length - 1];
+            drawAdditiveGlowDot(ctx, tip.x, tip.y, 14 + Math.abs(tilt) * 8, '0, 229, 255', 0.85);
+          }
+
+          // Super-dense Neutron Star Core
+          drawAdditiveGlowDot(ctx, cx, cy, 28, '56, 189, 248', 0.95);
+          ctx.fillStyle = '#E0F2FE';
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.max(10, pulsarRadiusKm * 1.15), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const stripTop = h - 54;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.strokeStyle = pulsar.collapsesToBlackHole ? 'rgba(239, 68, 68, 0.5)' : 'rgba(0, 229, 255, 0.35)';
+        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.fillStyle = pulsar.collapsesToBlackHole ? '#EF4444' : '#00E5FF';
+        ctx.font = '600 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          pulsar.collapsesToBlackHole
+            ? `TOV MASS LIMIT EXCEEDED (${pulsarMassSolar.toFixed(2)} > 2.17 M☉) -> COLLAPSES INTO BLACK HOLE!`
+            : `v_escape = ${(pulsar.escapeFractionC * 100).toFixed(1)}% c (${Math.round(pulsar.escapeSpeedKmS).toLocaleString()} km/s) · 1 TEASPOON = ${(pulsar.teaspoonMetricTons / 1e9).toFixed(2)} BILLION TONS`,
+          24,
+          stripTop + 23
+        );
       }
 
       // Top Left Telemetry Badge
@@ -639,31 +898,52 @@ export const UniverseLawsLab: React.FC = () => {
     quantumBhSolarMass,
     expansion,
     hawkingBh,
+    gwMass1Solar,
+    gwMass2Solar,
+    gwSepKm,
+    gw,
+    pulsarMassSolar,
+    pulsarRadiusKm,
+    pulsarSpinHz,
+    pulsar,
     reduceMotion,
   ]);
+
+  const showNativeCanvas =
+    mode === 'lensing' ||
+    mode === 'black-hole' ||
+    mode === 'wormhole' ||
+    mode === 'gw-merger' ||
+    mode === 'pulsar-stars' ||
+    mode === 'cosmos-hawking';
 
   return (
     <div className="space-y-5">
       <Eli5Card
-        title="Universe Laws Simulator: Black Holes, Wormholes & Why Gravity Bends Light"
-        analogy="Place a heavy bowling ball on a stretched trampoline or tight dhoti/bedsheet and roll a marble nearby: even though the marble wants to roll in a straight line, the curved fabric steers it! Light has zero mass, yet massless photons follow the shortest path (a geodesic) through curved 4D spacetime."
+        title="Space, Cosmos & Universe Laws Hub (All Space Physics Unified)"
+        analogy="Place a heavy bowling ball on a stretched trampoline and roll a marble nearby: massless light follows curved cosmic highways around stars & black holes! Here every space & universe law—Black Holes, Gravitational Lensing, Wormholes, LIGO Gravitational Waves, Pulsars, Dark Matter, Antimatter & the Big Bang—runs together in one calibrated hub."
         keyPoints={[
-          'Gravity bends massless light twice as much as Newton predicted because both time slows down AND space curves near massive objects!',
-          'Black holes freeze clocks toward zero at the Schwarzschild Event Horizon, while quantum virtual pairs leak out as Hawking Radiation.'
+          'Gravity bends massless light twice as strongly as Newton predicted (proven in the 1919 eclipse!), while LIGO detects ripples in spacetime itself!',
+          'Neutron stars pack Mount Everest into a teaspoon until exceeding 2.17 Solar Masses triggers collapse into a Schwarzschild Black Hole!'
         ]}
-        whatToTry="Drag Photon Impact Parameter near 2.60 r_s to see light bend into an Einstein Ring and fall into the shadow, or switch to Wormholes and cut Exotic Energy below 100%!"
-        citationLabel="Einstein General Relativity (1915), Eddington (1919), Morris-Thorne (1988) & Hawking (1974)"
+        whatToTry="Switch across all 9 Space & Cosmos modules below—try LIGO Binary Mergers, Millisecond Pulsars (push past 2.17 M☉!), Wormholes, and Gravitational Lensing!"
+        citationLabel="Einstein GR (1915), LIGO GW150914, EHT, Hawking (1974), Morris-Thorne (1988) & CERN Cosmology"
       />
 
-      {/* Mode Selector Bar */}
+      {/* Mode Selector Bar (3x3 unified grid for all 9 Space modules) */}
       <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-mono font-semibold text-white">
-            Select Universe Law &amp; Relativistic Spacetime Module
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-mono font-semibold text-white">
+              Space, Cosmos &amp; Universe Laws Selector
+            </span>
+            <span className="px-2 py-0.5 bg-canvas-sub border border-black text-[10px] font-mono text-cern-cyan">
+              6 Relativity &amp; Space Engines + 3 CERN Cosmos Labs
+            </span>
+          </div>
           <FidelityBadge type="ANALYTIC" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs font-mono">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-2 text-xs font-mono">
           {UNIVERSE_MODES.map((m) => {
             const Icon = m.icon;
             const active = mode === m.id;
@@ -678,9 +958,14 @@ export const UniverseLawsLab: React.FC = () => {
                     : 'bg-canvas-sub text-text-secondary hover:text-white hover:bg-canvas-raised'
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-[10px] opacity-85">
-                  <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                  <span>{m.subtitle}</span>
+                <div className="flex items-center justify-between gap-1.5 text-[10px] opacity-85">
+                  <span className="inline-flex items-center gap-1">
+                    <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                    <span>{m.subtitle}</span>
+                  </span>
+                  {m.group === 'native' && !active && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-cern-cyan" />
+                  )}
                 </div>
                 <span className="text-[11px] leading-tight">{m.label}</span>
               </button>
@@ -689,7 +974,8 @@ export const UniverseLawsLab: React.FC = () => {
         </div>
       </div>
 
-      {/* Main 2-Column Simulator */}
+      {/* Main 2-Column Simulator OR Embedded Space/CERN Sub-Labs */}
+      {showNativeCanvas ? (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Controls, Presets & Live Curve */}
         <div className="lg:col-span-5 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-4">
@@ -795,6 +1081,56 @@ export const UniverseLawsLab: React.FC = () => {
                     className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-amber-300 cursor-pointer"
                   >
                     Dark Energy Era
+                  </button>
+                </>
+              )}
+              {mode === 'gw-merger' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => { setGwMass1Solar(1.4); setGwMass2Solar(1.4); setGwSepKm(380); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-white cursor-pointer"
+                  >
+                    Neutron Pair
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setGwMass1Solar(36); setGwMass2Solar(29); setGwSepKm(720); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-cern-cyan cursor-pointer"
+                  >
+                    GW150914 BH
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setGwMass1Solar(36); setGwMass2Solar(29); setGwSepKm(520); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-amber-300 cursor-pointer"
+                  >
+                    Merger Chirp!
+                  </button>
+                </>
+              )}
+              {mode === 'pulsar-stars' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => { setPulsarMassSolar(1.4); setPulsarRadiusKm(11.0); setPulsarSpinHz(30); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-white cursor-pointer"
+                  >
+                    Crab Pulsar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setPulsarMassSolar(1.8); setPulsarRadiusKm(10.5); setPulsarSpinHz(716); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-cern-cyan cursor-pointer"
+                  >
+                    716 Hz Max Spin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setPulsarMassSolar(2.5); setPulsarRadiusKm(10.0); setPulsarSpinHz(180); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-amber-300 cursor-pointer"
+                  >
+                    TOV Collapse
                   </button>
                 </>
               )}
@@ -941,6 +1277,70 @@ export const UniverseLawsLab: React.FC = () => {
             </>
           )}
 
+          {mode === 'gw-merger' && (
+            <>
+              <ThresholdSlider
+                label="Primary Black Hole Mass (M₁)"
+                value={gwMass1Solar}
+                min={1.4}
+                max={60}
+                step={0.5}
+                unit="M☉"
+                onChange={setGwMass1Solar}
+                zones={[
+                  { upTo: 60, label: 'Chirp Mass', tone: 'nominal', meaning: `Binary Chirp Mass ℳ = ${gw.chirpMassSolar.toFixed(1)} M☉ sets gravitational waveform pitch!` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Binary Orbital Separation (r)"
+                value={gwSepKm}
+                min={220}
+                max={1200}
+                step={20}
+                unit="km"
+                onChange={setGwSepKm}
+                thresholdValue={Math.round(gw.iscoSeparationKm)}
+                thresholdLabel="ISCO Merger"
+                zones={[
+                  { upTo: Math.max(240, gw.iscoSeparationKm * 1.15), label: 'Coalescence!', tone: 'critical', meaning: 'Spacetime radiates ~10⁴⁹ W (outshining every star in the observable universe combined for milliseconds)!' },
+                  { upTo: 1200, label: 'Inspiral', tone: 'discovery', meaning: `Emits ${gw.frequencyHz.toFixed(1)} Hz spacetime ripples detectable on Earth by LIGO laser arms!` },
+                ]}
+              />
+            </>
+          )}
+
+          {mode === 'pulsar-stars' && (
+            <>
+              <ThresholdSlider
+                label="Star Mass (M)"
+                value={pulsarMassSolar}
+                min={0.5}
+                max={2.8}
+                step={0.05}
+                unit="M☉"
+                onChange={setPulsarMassSolar}
+                thresholdValue={2.17}
+                thresholdLabel="2.17 M☉ TOV Limit"
+                zones={[
+                  { upTo: 2.17, label: 'Neutron Star', tone: 'nominal', meaning: 'Supported by quantum neutron degeneracy pressure against gravity!' },
+                  { upTo: 2.8, label: 'BH Collapse', tone: 'critical', meaning: 'Exceeds the 2.17 M☉ TOV limit—not even nuclear repulsion stops collapse to a Black Hole!' },
+                ]}
+              />
+              <ThresholdSlider
+                label="Pulsar Spin Rate"
+                value={pulsarSpinHz}
+                min={5}
+                max={750}
+                step={15}
+                unit="Hz"
+                onChange={setPulsarSpinHz}
+                zones={[
+                  { upTo: 750, label: 'Cosmic Lighthouse', tone: 'discovery', meaning: `Sweeps twin radio beams ${pulsarSpinHz}× per second with v_esc = ${(pulsar.escapeFractionC * 100).toFixed(1)}% c!` },
+                ]}
+              />
+            </>
+          )}
+
           {/* Quantitative SVG Plot */}
           <div className="p-2.5 bg-canvas-sub border border-black space-y-1.5">
             <div className="flex items-center justify-between text-[10px] font-mono text-text-muted">
@@ -981,6 +1381,10 @@ export const UniverseLawsLab: React.FC = () => {
                   ? 'r_s = \\frac{2GM}{c^2}, \\qquad d\\tau = dt\\sqrt{1 - \\frac{r_s}{r}}'
                   : mode === 'wormhole'
                   ? 'ds^2 = -c^2 dt^2 + dl^2 + (b_0^2 + l^2)\\,d\\Omega^2'
+                  : mode === 'gw-merger'
+                  ? 'f_{\\text{GW}} = \\frac{1}{\\pi}\\sqrt{\\frac{G(M_1+M_2)}{r^3}}, \\qquad \\mathcal{M}_c = \\frac{(M_1 M_2)^{3/5}}{(M_1+M_2)^{1/5}}'
+                  : mode === 'pulsar-stars'
+                  ? 'v_{\\text{esc}} = \\sqrt{\\frac{2GM}{R}}, \\qquad M_{\\text{TOV}} \\approx 2.17\\,M_\\odot'
                   : 'T_H = \\frac{\\hbar c^3}{8\\pi G M k_B}, \\qquad 1 + z = \\frac{a_0}{a(t)}'
               }
               displayMode
@@ -996,6 +1400,8 @@ export const UniverseLawsLab: React.FC = () => {
                 {mode === 'lensing' && 'Spacetime Null-Geodesic & Gravitational Lensing Scope'}
                 {mode === 'black-hole' && 'Schwarzschild Horizon, Photon Ring & Time Dilation Twin'}
                 {mode === 'wormhole' && 'Morris-Thorne Curved Tunnel & Stress-Energy Verifier'}
+                {mode === 'gw-merger' && 'LIGO Binary Coalescence & Quadrupole Ripples'}
+                {mode === 'pulsar-stars' && 'Millisecond Pulsar & TOV Collapse Horizon'}
                 {mode === 'cosmos-hawking' && 'Horizon Quantum Pair Evaporation & Expanding Grid'}
               </span>
               <div className="flex items-center gap-1.5">
@@ -1112,17 +1518,63 @@ export const UniverseLawsLab: React.FC = () => {
                   </div>
                 </>
               )}
+              {mode === 'gw-merger' && (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Chirp Mass ℳ</span>
+                    <span className="text-cern-cyan font-semibold">{gw.chirpMassSolar.toFixed(1)} M☉</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Wave Frequency</span>
+                    <span className="text-white font-semibold">{gw.frequencyHz.toFixed(1)} Hz</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">GW Power Out</span>
+                    <span className="text-amber-300 font-semibold">{gw.gwLuminosityWatts.toExponential(1)} W</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Earth Strain (100 Mpc)</span>
+                    <span className="text-emerald-400 font-semibold">{gw.strainAt100Mpc.toExponential(1)}</span>
+                  </div>
+                </>
+              )}
+              {mode === 'pulsar-stars' && (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Escape Velocity</span>
+                    <span className="text-cern-cyan font-semibold">{(pulsar.escapeFractionC * 100).toFixed(1)}% c</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">1 Teaspoon Mass</span>
+                    <span className="text-white font-semibold">{(pulsar.teaspoonMetricTons / 1e9).toFixed(2)}B tons</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Light Cylinder</span>
+                    <span className="text-amber-300 font-semibold">{Math.round(pulsar.lightCylinderKm).toLocaleString()} km</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">TOV Stability</span>
+                    <span className={pulsar.collapsesToBlackHole ? 'text-red-400 font-semibold' : 'text-emerald-400 font-semibold'}>
+                      {pulsar.collapsesToBlackHole ? 'BLACK HOLE!' : 'STABLE NS'}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Scientific Intuition & Principle Verdict */}
             <div
               className={`p-3 border-2 border-black text-xs font-sans flex items-start gap-2 ${
-                (mode === 'lensing' && lensing.capturesPhoton) || (mode === 'wormhole' && !wormhole.stableThroat)
+                (mode === 'lensing' && lensing.capturesPhoton) ||
+                (mode === 'wormhole' && !wormhole.stableThroat) ||
+                (mode === 'pulsar-stars' && pulsar.collapsesToBlackHole)
                   ? 'bg-amber-950/85 text-amber-100'
                   : 'bg-emerald-950/85 text-emerald-100'
               }`}
             >
-              {(mode === 'lensing' && lensing.capturesPhoton) || (mode === 'wormhole' && !wormhole.stableThroat) ? (
+              {(mode === 'lensing' && lensing.capturesPhoton) ||
+              (mode === 'wormhole' && !wormhole.stableThroat) ||
+              (mode === 'pulsar-stars' && pulsar.collapsesToBlackHole) ? (
                 <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
               ) : (
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -1135,6 +1587,11 @@ export const UniverseLawsLab: React.FC = () => {
                     (wormhole.stableThroat
                       ? 'Exotic Negative Energy Keeps the Morris-Thorne Bridge Traversable'
                       : 'Positive-Energy Instability: Throat Pinches Into Black Hole')}
+                  {mode === 'gw-merger' && 'Quadrupole Spacetime Ripples Confirmed by LIGO'}
+                  {mode === 'pulsar-stars' &&
+                    (pulsar.collapsesToBlackHole
+                      ? 'TOV Mass Limit Exceeded (> 2.17 M☉): Collapses Into Black Hole!'
+                      : 'Neutron Degeneracy Supports Rapid Millisecond Pulsar')}
                   {mode === 'cosmos-hawking' && 'Quantum Vacuum Fluctuations & Expanding Metric Redshift'}
                 </strong>
                 <span>
@@ -1144,6 +1601,10 @@ export const UniverseLawsLab: React.FC = () => {
                     `At ${observerRadiusRs.toFixed(2)} r_s, 1 second on your wristwatch equals ${(1 / Math.max(0.01, bh.timeDilationFactor)).toFixed(2)} seconds back on Earth!`}
                   {mode === 'wormhole' &&
                     'General Relativity allows wormhole tunnels math-wise, yet ordinary positive energy pinches them shut before anything crosses—demanding quantum negative stress-energy (ρ + p < 0).'}
+                  {mode === 'gw-merger' &&
+                    `As two black holes spiral inward at ${gwSepKm} km, spacetime itself ripples at ${gw.frequencyHz.toFixed(1)} Hz—radiating ${gw.gwLuminosityWatts.toExponential(1)} W while stretching Earth mirrors by ΔL/L ≈ ${gw.strainAt100Mpc.toExponential(1)}.`}
+                  {mode === 'pulsar-stars' &&
+                    `Compressing ${pulsarMassSolar.toFixed(2)} Suns into ${pulsarRadiusKm} km packs ${(pulsar.teaspoonMetricTons / 1e9).toFixed(2)} billion tons per teaspoon with escape speed ${(pulsar.escapeFractionC * 100).toFixed(1)}% of c!`}
                   {mode === 'cosmos-hawking' &&
                     'Galaxies do not blast through empty space—space stretches between them, lengthening photon wavelengths into the infrared while black holes slowly evaporate via virtual pairs.'}
                 </span>
@@ -1155,13 +1616,24 @@ export const UniverseLawsLab: React.FC = () => {
             <Link href="/learn?tab=glossary&term=gravitational-lensing" className="text-cern-cyan hover:underline flex items-center gap-1">
               <BookOpen className="w-3.5 h-3.5" /> Read Full End-to-End Glossary Dossiers
             </Link>
-            <Link href="/simulations?module=cosmic" className="text-emerald-400 hover:underline flex items-center gap-1">
-              <span>Compare Early Universe Big-Bang QGP</span>
+            <button
+              type="button"
+              onClick={() => setMode('cosmic')}
+              className="text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <span>Open Early Universe Big-Bang QGP inside this Hub</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            </button>
           </div>
         </div>
       </div>
+      ) : (
+        <div>
+          {mode === 'cosmic' && <CosmicHistoryLab />}
+          {mode === 'dark-matter' && <DarkMatterHaloscope />}
+          {mode === 'antimatter' && <AntimatterSimulator />}
+        </div>
+      )}
     </div>
   );
 };

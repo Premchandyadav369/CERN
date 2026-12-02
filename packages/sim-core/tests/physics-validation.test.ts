@@ -57,6 +57,11 @@ import {
   calculateGravitationalWaveMerger,
   calculateNeutronStarPhysics,
 } from '../src/physics/universe.js';
+import {
+  ROCKET_ENGINES,
+  calculateRocketPropulsion,
+  calculateAeroAndJet,
+} from '../src/physics/aerospace.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
 describe('Physics Validation Suite', () => {
@@ -446,6 +451,29 @@ describe('Physics Validation Suite', () => {
 
       const overTov = calculateNeutronStarPhysics(2.5, 11.0, 300);
       expect(overTov.collapsesToBlackHole).toBe(true);
+    });
+
+    it('validates Tsiolkovsky rocket delta-v, Merlin/CE-20/Raptor nozzle regimes & supersonic Mach cones', () => {
+      const merlin = ROCKET_ENGINES.find((e) => e.id === 'merlin-1d')!;
+      const ce20 = ROCKET_ENGINES.find((e) => e.id === 'ce-20')!;
+      const raptor = ROCKET_ENGINES.find((e) => e.id === 'raptor-3')!;
+      expect(ROCKET_ENGINES.length).toBeGreaterThanOrEqual(8);
+      expect(raptor.chamberPressureMpa).toBeCloseTo(35.0, 1);
+
+      const merlinSl = calculateRocketPropulsion(merlin, 100, 0, 8.0, 60);
+      const merlinVac = calculateRocketPropulsion(merlin, 100, 80, 8.0, 60);
+      expect(merlinSl.expansionRegime).toBe('OVEREXPANDED');
+      expect(merlinVac.expansionRegime).toBe('UNDEREXPANDED');
+      expect(merlinVac.effectiveIspSec).toBeGreaterThan(merlinSl.effectiveIspSec);
+
+      const ce20Leo = calculateRocketPropulsion(ce20, 100, 100, 7.0, 15);
+      expect(ce20Leo.deltaVKmS).toBeGreaterThan(7.8);
+
+      const subsonic = calculateAeroAndJet(0.8, 10, 6, 40, 'turbofan');
+      const mach2 = calculateAeroAndJet(2.0, 15, 6, 40, 'afterburner');
+      expect(subsonic.machConeDeg).toBeNull();
+      expect(mach2.machConeDeg).toBeCloseTo(30.0, 1); // arcsin(1/2) = 30 deg
+      expect(mach2.stagnationTempK).toBeGreaterThan(subsonic.stagnationTempK);
     });
   });
 });

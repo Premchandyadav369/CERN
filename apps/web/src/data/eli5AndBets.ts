@@ -813,27 +813,47 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
   },
   'universe-laws': {
     id: 'universe-laws',
-    headline: 'Space, Cosmos & Universe Laws: Black Holes, Waves, Pulsars & Why Gravity Bends Light',
+    headline: 'Space, Rockets, Jets & Universe Laws Hub (All Space Physics in One Tab)',
     kidAnalogy:
-      'All our space & universe simulators live together here! Put a bowling ball on a trampoline to see why massless light bends around stars, watch two black holes swirl into LIGO ripples, pack Mount Everest into a teaspoon inside a Pulsar, or try holding a wormhole tunnel open!',
+      'Everything from firing SpaceX Merlin, Raptor 3, NASA RS-25, ISRO CE-20, ESA Vulcain, JAXA LE-9 & China YF-100 rocket engines, breaking Mach 1 in a wind tunnel, to bending starlight around black holes and riding LIGO waves lives together inside one unified Space Hub!',
     steps: [
-      { label: 'Curved Light & Horizons', detail: 'Gravity bends light 2x Newton (Einstein Rings) and slows horizon clocks via sqrt(1 - r_s/r).' },
-      { label: 'Waves, Pulsars & Wormholes', detail: 'Binary mergers emit LIGO chirp ripples, >2.17 M☉ neutron stars collapse, and wormholes need exotic energy.' },
-      { label: 'Big Bang & Dark Matter', detail: 'Includes our Early-Universe QGP Time Machine, Dark Matter Halos, Hawking Radiation, and Antimatter gravity!' },
+      { label: 'Rockets & Jets', detail: 'Jets breathe air up to Mach 6–8; Rockets carry liquid oxygen (LOX) so Newton propulsion works in vacuum.' },
+      { label: 'Aerodynamics & Gravity', detail: 'Supersonic wings form Mach cones sin μ = 1/M; black holes bend light 2x Newton and freeze horizon clocks.' },
+      { label: 'Waves, Pulsars & Cosmos', detail: 'LIGO binary mergers emit spacetime ripples, >2.17 M☉ stars collapse, plus Big Bang QGP & Dark Matter.' },
     ],
-    myth: 'Gravity cannot bend light because photons have zero rest mass, and any giant star stays stable forever.',
-    reality: 'Curved 4D spacetime steers zero-mass photons along bent geodesics, and stars heavier than the 2.17 M☉ TOV neutron limit collapse directly into Black Holes!',
+    myth: 'Rockets push against air molecules behind them, and massless light cannot bend in gravity.',
+    reality: 'Rockets accelerate propellant mass forward/backward via Newton 3rd Law (even better in vacuum!), while curved spacetime bends zero-mass photons along bent geodesics.',
     betQuestion:
-      'When Arthur Eddington photographed starlight grazing the Sun during the 1919 eclipse, how did Einstein’s General Relativity bending angle compare to Isaac Newton’s prediction?',
+      'Why does a SpaceX Merlin 1D or ISRO CE-20 engine produce MORE thrust and higher efficiency (Isp) in empty outer space than at sea level on Earth?',
     options: [
-      'Zero deflection because light is massless',
-      'Exactly the same 0.875 arcseconds as Newton',
-      'Exactly TWICE Newton (1.75 arcseconds) because both time dilation and curved space bend light!',
+      'Gravity turns off 50 km above Earth',
+      'No outside air pressure pushes back against the hot exhaust leaving the bell nozzle',
+      'Outer space adds free extra nitrogen oxygen to burn',
     ],
-    correctIndex: 2,
+    correctIndex: 1,
     winExplanation:
-      '1.75 arcseconds — exactly 2x Newton! Half the bending comes from slowed clocks near mass, and the other half from spatial curvature!',
-    experimentPrompt: 'Switch between Lensing, LIGO Gravitational Waves, Pulsars (push past 2.17 M☉!), Black Holes, and Big Bang inside one Space Hub!',
+      'Spot on! At sea level, 1 atmosphere of outside air squeezes the nozzle exit. In vacuum (p_a -> 0), the full exhaust velocity expands unobstructed!',
+    experimentPrompt: 'Pick Merlin 1D, Raptor 3, ISRO CE-20, or NASA RS-25 and drag Climb Altitude from 0 km to 100 km to watch Mach diamonds transform into a vacuum plume!',
+  },
+  'rocket-aero': {
+    id: 'rocket-aero',
+    headline: 'Rocket Engines (NASA, SpaceX, ISRO, ESA, JAXA, CNSA), Jets & Supersonic Shocks',
+    kidAnalogy:
+      'Imagine standing on a skateboard throwing heavy medicine balls backward: you roll forward fast even in an empty room! Rockets blast tons of hot gas downward every second to climb at 28,000 km/h into orbit.',
+    steps: [
+      { label: 'Chamber & Nozzle', detail: 'Pumps force fuel + LOX up to 350 bar (Raptor 3) and accelerate plasma past Mach 1 at the bell throat.' },
+      { label: 'Jet Cycles', detail: 'Turbofans cruise at Mach 0.85, Afterburners push Mach 2.5, and Scramjets burn fuel inside supersonic air!' },
+      { label: 'Sonic Booms', detail: 'Faster than sound (M > 1), pressure waves stack into a sharp cone sin μ = 1/M.' },
+    ],
+    myth: 'High-Isp Hydrolox engines like RS-25 always beat dense Kerosene/Methane boosters at liftoff.',
+    reality: 'Hydrogen is super-fluffy requiring gigantic heavy tanks—so first stages favor dense high-thrust Merlin/Raptor/YF-100, while upper stages love high-Isp CE-20 & RS-25!',
+    betQuestion:
+      'If a supersonic fighter jet doubles its speed from Mach 1.0 to Mach 2.0, what is the half-angle μ of its trailing shock cone?',
+    options: ['90 degrees (flat wall)', '30 degrees (sin μ = 1 / 2)', '15 degrees'],
+    correctIndex: 1,
+    winExplanation:
+      'Exact! Since sin μ = 1/M, at Mach 2.0 sin μ = 0.5 -> μ = 30 degrees swept neatly behind the nose!',
+    experimentPrompt: 'Switch to Aerodynamics & Shocks, push Mach past 1.0 to form the yellow shock cone, then tilt Angle of Attack past 15° to see airflow stall!',
   },
 };
 

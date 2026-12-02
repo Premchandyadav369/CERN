@@ -1,0 +1,327 @@
+export interface RocketEngineSpec {
+  id: string;
+  agency: 'SpaceX' | 'NASA' | 'ISRO' | 'ESA' | 'JAXA' | 'CNSA';
+  country: string;
+  name: string;
+  vehicle: string;
+  propellant: string;
+  cycle: string;
+  thrustSlKn: number;
+  thrustVacKn: number;
+  ispSlSec: number;
+  ispVacSec: number;
+  chamberPressureMpa: number;
+  accentHex: string;
+  highlight: string;
+}
+
+export const ROCKET_ENGINES: RocketEngineSpec[] = [
+  {
+    id: 'merlin-1d',
+    agency: 'SpaceX',
+    country: 'USA',
+    name: 'Merlin 1D+',
+    vehicle: 'Falcon 9 / Falcon Heavy',
+    propellant: 'RP-1 Kerosene / LOX',
+    cycle: 'Gas-Generator (Pintle)',
+    thrustSlKn: 845,
+    thrustVacKn: 981,
+    ispSlSec: 282,
+    ispVacSec: 311,
+    chamberPressureMpa: 9.7,
+    accentHex: '#00E5FF',
+    highlight: 'World record reusable orbital booster engine; 9 cluster powers Falcon 9.',
+  },
+  {
+    id: 'raptor-3',
+    agency: 'SpaceX',
+    country: 'USA',
+    name: 'Raptor 3',
+    vehicle: 'Starship / Super Heavy',
+    propellant: 'Liquid Methane / LOX',
+    cycle: 'Full-Flow Staged Combustion',
+    thrustSlKn: 2746,
+    thrustVacKn: 2950,
+    ispSlSec: 327,
+    ispVacSec: 350,
+    chamberPressureMpa: 35.0,
+    accentHex: '#38BDF8',
+    highlight: 'Highest chamber pressure (350 bar) operational rocket engine ever built.',
+  },
+  {
+    id: 'rs-25',
+    agency: 'NASA',
+    country: 'USA',
+    name: 'RS-25 (SSME)',
+    vehicle: 'Space Shuttle / Artemis SLS',
+    propellant: 'LH₂ / LOX',
+    cycle: 'Fuel-Rich Staged Combustion',
+    thrustSlKn: 1860,
+    thrustVacKn: 2279,
+    ispSlSec: 366,
+    ispVacSec: 452,
+    chamberPressureMpa: 20.6,
+    accentHex: '#60A5FA',
+    highlight: 'Ultra-high Hydrolox efficiency (452 s Isp) powering Artemis Moon missions.',
+  },
+  {
+    id: 'f-1',
+    agency: 'NASA',
+    country: 'USA',
+    name: 'Rocketdyne F-1',
+    vehicle: 'Saturn V Apollo',
+    propellant: 'RP-1 Kerosene / LOX',
+    cycle: 'Gas-Generator',
+    thrustSlKn: 6770,
+    thrustVacKn: 7770,
+    ispSlSec: 263,
+    ispVacSec: 304,
+    chamberPressureMpa: 7.0,
+    accentHex: '#FBBF24',
+    highlight: 'Colossal 6.77 MN single-chamber engine; 5 F-1s lifted Apollo to the Moon.',
+  },
+  {
+    id: 'ce-20',
+    agency: 'ISRO',
+    country: 'India',
+    name: 'CE-20 Cryogenic',
+    vehicle: 'LVM3 (Chandrayaan-3)',
+    propellant: 'LH₂ / LOX',
+    cycle: 'Gas-Generator Cryo',
+    thrustSlKn: 186,
+    thrustVacKn: 200,
+    ispSlSec: 340,
+    ispVacSec: 442,
+    chamberPressureMpa: 6.0,
+    accentHex: '#FF9933',
+    highlight: 'India’s indigenous high-efficiency upper stage that placed Chandrayaan-3 at the Moon.',
+  },
+  {
+    id: 'sce-200',
+    agency: 'ISRO',
+    country: 'India',
+    name: 'SCE-200 Semicryo',
+    vehicle: 'LVM3 Boosted / Next-Gen NGLV',
+    propellant: 'Isrosene (RP-1) / LOX',
+    cycle: 'Oxidizer-Rich Staged Combustion',
+    thrustSlKn: 1820,
+    thrustVacKn: 2000,
+    ispSlSec: 298,
+    ispVacSec: 335,
+    chamberPressureMpa: 21.2,
+    accentHex: '#F59E0B',
+    highlight: '2,000 kN staged-combustion booster engine upgrading India’s heavy-lift payload.',
+  },
+  {
+    id: 'vulcain-2',
+    agency: 'ESA',
+    country: 'Europe',
+    name: 'Vulcain 2.1',
+    vehicle: 'Ariane 6 Core Stage',
+    propellant: 'LH₂ / LOX',
+    cycle: 'Gas-Generator',
+    thrustSlKn: 960,
+    thrustVacKn: 1350,
+    ispSlSec: 318,
+    ispVacSec: 432,
+    chamberPressureMpa: 11.7,
+    accentHex: '#C084FC',
+    highlight: 'European heavy-lift core cryo engine built for Kourou equatorial launches.',
+  },
+  {
+    id: 'le-9',
+    agency: 'JAXA',
+    country: 'Japan',
+    name: 'LE-9',
+    vehicle: 'H3 Launch Vehicle',
+    propellant: 'LH₂ / LOX',
+    cycle: 'Expander Bleed Cycle',
+    thrustSlKn: 1220,
+    thrustVacKn: 1471,
+    ispSlSec: 335,
+    ispVacSec: 425,
+    chamberPressureMpa: 10.0,
+    accentHex: '#F43F5E',
+    highlight: 'World’s first large-thrust expander bleed cycle engine—eliminates preburner failure modes.',
+  },
+  {
+    id: 'yf-100',
+    agency: 'CNSA',
+    country: 'China',
+    name: 'YF-100',
+    vehicle: 'Long March 5 / 7 / 8',
+    propellant: 'Kerosene / LOX',
+    cycle: 'Oxidizer-Rich Staged Combustion',
+    thrustSlKn: 1200,
+    thrustVacKn: 1340,
+    ispSlSec: 300,
+    ispVacSec: 335,
+    chamberPressureMpa: 18.0,
+    accentHex: '#EF4444',
+    highlight: 'High-pressure Chinese staged-combustion workhorse lifting Tiangong space station modules.',
+  },
+];
+
+const G0_STANDARD = 9.80665;
+
+export interface RocketPropulsionResult {
+  effectiveExhaustMs: number;
+  effectiveIspSec: number;
+  effectiveThrustKn: number;
+  massFlowKgS: number;
+  deltaVKmS: number;
+  twr: number;
+  ambientPressureAtm: number;
+  expansionRegime: 'OVEREXPANDED' | 'OPTIMUM' | 'UNDEREXPANDED';
+  reachesLeo: boolean;
+}
+
+/**
+ * Evaluates rocket nozzle ambient expansion, propellant mass flow m_dot = F / (Isp * g0),
+ * thrust-to-weight ratio, and Tsiolkovsky single-stage delta-v = Isp * g0 * ln(m0 / mf).
+ */
+export function calculateRocketPropulsion(
+  engine: RocketEngineSpec,
+  throttlePct: number,
+  altitudeKm: number,
+  massRatio: number,
+  launchMassTons: number
+): RocketPropulsionResult {
+  const safeThrottle = Math.max(0.2, Math.min(1.1, throttlePct / 100));
+  const safeAlt = Math.max(0, Math.min(120, altitudeKm));
+  const safeMassRatio = Math.max(1.1, massRatio);
+
+  // Barometric scale height ~8.5 km
+  const ambientPressureAtm = Math.exp(-safeAlt / 8.5);
+  const vacuumBlend = 1 - ambientPressureAtm;
+
+  const effectiveIspSec = engine.ispSlSec + (engine.ispVacSec - engine.ispSlSec) * vacuumBlend;
+  const effectiveThrustKn = (engine.thrustSlKn + (engine.thrustVacKn - engine.thrustSlKn) * vacuumBlend) * safeThrottle;
+
+  const effectiveExhaustMs = effectiveIspSec * G0_STANDARD;
+  const massFlowKgS = (effectiveThrustKn * 1000) / effectiveExhaustMs;
+  const deltaVKmS = (effectiveExhaustMs * Math.log(safeMassRatio)) / 1000;
+  const twr = (effectiveThrustKn * 1000) / (Math.max(5, launchMassTons) * 1000 * G0_STANDARD);
+
+  const expansionRegime: RocketPropulsionResult['expansionRegime'] =
+    safeAlt < 10 ? 'OVEREXPANDED' : safeAlt < 30 ? 'OPTIMUM' : 'UNDEREXPANDED';
+
+  return {
+    effectiveExhaustMs,
+    effectiveIspSec,
+    effectiveThrustKn,
+    massFlowKgS,
+    deltaVKmS,
+    twr,
+    ambientPressureAtm,
+    expansionRegime,
+    reachesLeo: deltaVKmS >= 7.8,
+  };
+}
+
+export type JetCycleType = 'turbofan' | 'afterburner' | 'ramjet' | 'scramjet';
+
+export interface AeroAndJetResult {
+  mach: number;
+  speedOfSoundMs: number;
+  airspeedMs: number;
+  airspeedKmh: number;
+  airDensityKgM3: number;
+  dynamicPressureKpa: number;
+  machConeDeg: number | null;
+  liftKn: number;
+  dragKn: number;
+  liftToDragRatio: number;
+  stalled: boolean;
+  stagnationTempK: number;
+  jetEfficiencyPct: number;
+  jetOperationalNote: string;
+}
+
+/**
+ * Evaluates compressible aerodynamics (Mach cone, transonic wave drag rise, stall,
+ * Max-Q dynamic pressure, stagnation heating) and air-breathing jet engine envelope.
+ */
+export function calculateAeroAndJet(
+  mach: number,
+  altitudeKm: number,
+  angleOfAttackDeg: number,
+  wingAreaM2: number,
+  jetCycle: JetCycleType
+): AeroAndJetResult {
+  const safeMach = Math.max(0.15, Math.min(8.0, mach));
+  const safeAlt = Math.max(0, Math.min(35, altitudeKm));
+
+  // ISA temperature & speed of sound a = sqrt(gamma * R * T)
+  const ambientTempK = safeAlt <= 11 ? 288.15 - 6.5 * safeAlt : 216.65;
+  const speedOfSoundMs = Math.sqrt(1.4 * 287.05 * ambientTempK);
+  const airspeedMs = safeMach * speedOfSoundMs;
+  const airspeedKmh = airspeedMs * 3.6;
+
+  // Approximate ISA air density (kg/m^3)
+  const airDensityKgM3 = 1.225 * Math.exp(-safeAlt / 7.6);
+  const dynamicPressurePa = 0.5 * airDensityKgM3 * airspeedMs * airspeedMs;
+  const dynamicPressureKpa = dynamicPressurePa / 1000;
+
+  const machConeDeg = safeMach > 1.0 ? (Math.asin(1 / safeMach) * 180) / Math.PI : null;
+
+  // Lift & Drag model with stall > 15 deg and transonic drag divergence (M 0.85..1.25)
+  const alphaRad = (angleOfAttackDeg * Math.PI) / 180;
+  const stalled = Math.abs(angleOfAttackDeg) > 15;
+  const clBase = 2 * Math.PI * alphaRad;
+  const prandtlGlauertBoost =
+    safeMach < 0.88 ? 1 / Math.sqrt(1 - safeMach * safeMach) : 1 / Math.sqrt(Math.max(0.2, Math.abs(safeMach * safeMach - 1)));
+  const cl = stalled
+    ? clBase * 0.45 * Math.sign(clBase || 1)
+    : Math.min(1.65, clBase * Math.min(1.8, 0.75 + 0.25 * prandtlGlauertBoost));
+
+  const cdZero = 0.022;
+  const waveDrag =
+    safeMach >= 0.82 ? 0.085 * Math.exp(-Math.pow(safeMach - 1.12, 2) / 0.14) + 0.025 * Math.min(2, safeMach - 0.82) : 0;
+  const inducedDrag = (cl * cl) / (Math.PI * 6.5 * 0.82) + (stalled ? 0.22 : 0);
+  const cd = cdZero + waveDrag + inducedDrag;
+
+  const liftKn = (dynamicPressurePa * wingAreaM2 * cl) / 1000;
+  const dragKn = (dynamicPressurePa * wingAreaM2 * cd) / 1000;
+  const liftToDragRatio = cl / Math.max(0.01, cd);
+
+  // Stagnation aerodynamic heating T0 = T * (1 + (gamma - 1)/2 * M^2)
+  const stagnationTempK = ambientTempK * (1 + 0.2 * safeMach * safeMach);
+
+  let jetEfficiencyPct = 0;
+  let jetOperationalNote = '';
+  if (jetCycle === 'turbofan') {
+    jetEfficiencyPct = safeMach <= 1.2 ? Math.max(25, 96 - Math.abs(safeMach - 0.82) * 45) : Math.max(0, 45 - (safeMach - 1.2) * 40);
+    jetOperationalNote =
+      safeMach > 1.35 ? 'Compressor surge / supersonic shock chokes subsonic fan blades!' : 'Optimal high-bypass efficiency (B787/A350 cruise regime).';
+  } else if (jetCycle === 'afterburner') {
+    jetEfficiencyPct = safeMach <= 3.0 ? Math.max(30, 88 - Math.abs(safeMach - 1.8) * 26) : Math.max(0, 40 - (safeMach - 3.0) * 35);
+    jetOperationalNote =
+      safeMach > 3.1 ? 'Turbine blades exceed melting temperature (>1,900 K)!' : 'Afterburner reheats exhaust for supersonic fighter Mach 1.2–2.5 flight.';
+  } else if (jetCycle === 'ramjet') {
+    jetEfficiencyPct = safeMach < 1.8 ? Math.max(0, safeMach * 25) : safeMach <= 5.5 ? 92 - Math.abs(safeMach - 3.5) * 12 : Math.max(5, 65 - (safeMach - 5.5) * 25);
+    jetOperationalNote =
+      safeMach < 1.8 ? 'Cannot compress air stationary—needs booster acceleration past Mach 1.8!' : 'Moving shocks compress intake air down to subsonic burn with zero moving turbines.';
+  } else {
+    jetEfficiencyPct = safeMach < 4.5 ? Math.max(0, (safeMach / 4.5) * 35) : Math.min(95, 70 + (safeMach - 4.5) * 7);
+    jetOperationalNote =
+      safeMach < 4.5 ? 'Flameout / Unstart: air too slow for supersonic combustion!' : 'Supersonic combustion ramjet (X-43 / BrahMos-II Mach 5–8 frontier).';
+  }
+
+  return {
+    mach: safeMach,
+    speedOfSoundMs,
+    airspeedMs,
+    airspeedKmh,
+    airDensityKgM3,
+    dynamicPressureKpa,
+    machConeDeg,
+    liftKn,
+    dragKn,
+    liftToDragRatio,
+    stalled,
+    stagnationTempK,
+    jetEfficiencyPct,
+    jetOperationalNote,
+  };
+}

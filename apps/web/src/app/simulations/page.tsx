@@ -90,7 +90,7 @@ type SimCategory = 'all' | 'space' | 'marvel' | 'colliders' | 'detectors' | 'qua
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
   { id: 'all', label: 'All Labs (28)' },
-  { id: 'space', label: 'Space & Cosmos Hub (1)' },
+  { id: 'space', label: 'Space, Rockets & Universe Hub (1)' },
   { id: 'marvel', label: 'Stark & MCU Hubs (2)' },
   { id: 'colliders', label: 'Colliders & Optics (7)' },
   { id: 'detectors', label: 'Experiments & Detectors (10)' },
@@ -149,7 +149,7 @@ function SimulationsContent() {
     { id: 'feynman', category: 'quantum' as SimCategory, label: 'Feynman S-Matrix', icon: GitBranch, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'sm-3d', category: 'quantum' as SimCategory, label: '3D Standard Model', icon: Atom, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'higgs-ewsb', category: 'quantum' as SimCategory, label: 'Higgs Mexican Hat', icon: Crown, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
-    { id: 'universe-laws', category: 'space' as SimCategory, label: 'Space, Cosmos & Universe Hub', icon: Orbit, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
+    { id: 'universe-laws', category: 'space' as SimCategory, label: 'Space, Rockets & Universe Hub', icon: Orbit, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'bragg-peak', category: 'data' as SimCategory, label: 'Hadron Therapy & Bragg Peak', icon: HeartPulse, color: 'text-cern-magenta', shadow: 'shadow-[4px_4px_0px_#FF0055]' },
     { id: 'trigger', category: 'data' as SimCategory, label: 'Trigger & DAQ', icon: Gauge, color: 'text-amber-400', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'discovery', category: 'data' as SimCategory, label: '5-Sigma Discovery', icon: Radio, color: 'text-pink-400', shadow: 'shadow-[4px_4px_0px_#FF0055]' },
@@ -382,6 +382,7 @@ function SimulationsContent() {
           {activeTab === 'higgs-ewsb' && <HiggsMechanismSimulator />}
           {activeTab === 'cosmic' && <CosmicHistoryLab />}
           {activeTab === 'universe-laws' && <UniverseLawsLab />}
+          {activeTab === 'rocket-aero' && <UniverseLawsLab initialMode="rockets" />}
           {activeTab === 'dark-matter' && <DarkMatterHaloscope />}
           {activeTab === 'bragg-peak' && <BraggPeakSimulator />}
           {activeTab === 'materials' && <DetectorMaterialViewer />}

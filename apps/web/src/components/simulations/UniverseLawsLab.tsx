@@ -34,6 +34,8 @@ import {
   Atom,
   EyeOff,
   Flame,
+  Rocket,
+  Wind,
   Play,
   Pause,
   Crosshair,
@@ -47,8 +49,12 @@ import {
 const CosmicHistoryLab = dynamic(() => import('./CosmicHistoryLab').then((m) => m.CosmicHistoryLab));
 const DarkMatterHaloscope = dynamic(() => import('./DarkMatterHaloscope').then((m) => m.DarkMatterHaloscope));
 const AntimatterSimulator = dynamic(() => import('./AntimatterSimulator').then((m) => m.AntimatterSimulator));
+const RocketAeroLab = dynamic(() => import('./RocketAeroLab').then((m) => m.RocketAeroLab));
 
-type UniverseMode =
+export type UniverseMode =
+  | 'rockets'
+  | 'jets'
+  | 'aero'
   | 'lensing'
   | 'black-hole'
   | 'wormhole'
@@ -59,7 +65,10 @@ type UniverseMode =
   | 'dark-matter'
   | 'antimatter';
 
-const UNIVERSE_MODES: { id: UniverseMode; subtitle: string; label: string; group: 'native' | 'cern-space'; icon: LucideIcon }[] = [
+const UNIVERSE_MODES: { id: UniverseMode; subtitle: string; label: string; group: 'aerospace' | 'native' | 'cern-space'; icon: LucideIcon }[] = [
+  { id: 'rockets', subtitle: 'NASA · SpaceX · ISRO · ESA · JAXA · CNSA', label: 'Rocket Engines Bench', group: 'aerospace', icon: Rocket },
+  { id: 'jets', subtitle: 'Turbofan to Scramjet', label: 'Jet Propulsion Cycles', group: 'aerospace', icon: Flame },
+  { id: 'aero', subtitle: 'Wind Tunnel & Mach μ', label: 'Aerodynamics & Shocks', group: 'aerospace', icon: Wind },
   { id: 'lensing', subtitle: 'Curved Geodesics', label: 'Why Gravity Bends Light', group: 'native', icon: Eye },
   { id: 'black-hole', subtitle: 'Schwarzschild & Time', label: 'Black Holes & Horizons', group: 'native', icon: Orbit },
   { id: 'wormhole', subtitle: 'Morris-Thorne Bridge', label: 'Wormholes & Exotic Energy', group: 'native', icon: GitMerge },
@@ -71,9 +80,9 @@ const UNIVERSE_MODES: { id: UniverseMode; subtitle: string; label: string; group
   { id: 'antimatter', subtitle: 'Space Asymmetry', label: 'Antimatter & Gravity Drop', group: 'cern-space', icon: Atom },
 ];
 
-export const UniverseLawsLab: React.FC = () => {
+export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ initialMode = 'rockets' }) => {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
-  const [mode, setMode] = useState<UniverseMode>('lensing');
+  const [mode, setMode] = useState<UniverseMode>(initialMode);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
 
   // 1. Gravitational Lensing (Why gravity bends light)
@@ -920,30 +929,30 @@ export const UniverseLawsLab: React.FC = () => {
   return (
     <div className="space-y-5">
       <Eli5Card
-        title="Space, Cosmos & Universe Laws Hub (All Space Physics Unified)"
-        analogy="Place a heavy bowling ball on a stretched trampoline and roll a marble nearby: massless light follows curved cosmic highways around stars & black holes! Here every space & universe law—Black Holes, Gravitational Lensing, Wormholes, LIGO Gravitational Waves, Pulsars, Dark Matter, Antimatter & the Big Bang—runs together in one calibrated hub."
+        title="Space, Rockets, Jets & Universe Laws Hub (All Space Physics in One Tab)"
+        analogy="From testing SpaceX Merlin/Raptor, NASA RS-25/F-1, ISRO CE-20/SCE-200, ESA Vulcain, JAXA LE-9 & China YF-100 rocket engines on a supersonic flame stand, to bending starlight around black holes and riding LIGO ripples—ALL propulsion, aerodynamics, and universe physics sit together right here!"
         keyPoints={[
-          'Gravity bends massless light twice as strongly as Newton predicted (proven in the 1919 eclipse!), while LIGO detects ripples in spacetime itself!',
-          'Neutron stars pack Mount Everest into a teaspoon until exceeding 2.17 Solar Masses triggers collapse into a Schwarzschild Black Hole!'
+          'Rockets vs Jets: Jets breathe atmospheric oxygen up to Mach 6–8; Rockets carry liquid oxygen (LOX) so Newton action-reaction works in empty space!',
+          'Einstein General Relativity bends massless light 2× Newton (1.75″ at the Sun), slows horizon clocks, and radiates LIGO spacetime waves during black hole mergers.'
         ]}
-        whatToTry="Switch across all 9 Space & Cosmos modules below—try LIGO Binary Mergers, Millisecond Pulsars (push past 2.17 M☉!), Wormholes, and Gravitational Lensing!"
-        citationLabel="Einstein GR (1915), LIGO GW150914, EHT, Hawking (1974), Morris-Thorne (1988) & CERN Cosmology"
+        whatToTry="Start with Rocket Engines (switch between Merlin 1D, Raptor 3, ISRO CE-20 & NASA RS-25 and drag Altitude from 0 to 100 km!), then explore Jet Cycles, Aerodynamics, and Black Holes!"
+        citationLabel="Tsiolkovsky Rocket Equation, ISA Compressible Aero, NASA/ISRO/ESA/JAXA/CNSA Specs & Einstein GR"
       />
 
-      {/* Mode Selector Bar (3x3 unified grid for all 9 Space modules) */}
+      {/* Mode Selector Bar (Aerospace + Relativity + CERN Cosmos unified 12-module Hub) */}
       <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-mono font-semibold text-white">
-              Space, Cosmos &amp; Universe Laws Selector
+              Unified Space, Propulsion &amp; Universe Laws Selector
             </span>
             <span className="px-2 py-0.5 bg-canvas-sub border border-black text-[10px] font-mono text-cern-cyan">
-              6 Relativity &amp; Space Engines + 3 CERN Cosmos Labs
+              3 Rockets/Jets/Aero + 6 Relativity + 3 CERN Cosmos Labs
             </span>
           </div>
           <FidelityBadge type="ANALYTIC" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-2 text-xs font-mono">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs font-mono">
           {UNIVERSE_MODES.map((m) => {
             const Icon = m.icon;
             const active = mode === m.id;
@@ -1627,6 +1636,12 @@ export const UniverseLawsLab: React.FC = () => {
           </div>
         </div>
       </div>
+      ) : mode === 'rockets' || mode === 'jets' || mode === 'aero' ? (
+        <RocketAeroLab
+          embedded
+          activeSubTab={mode}
+          onSubTabChange={(t) => setMode(t)}
+        />
       ) : (
         <div>
           {mode === 'cosmic' && <CosmicHistoryLab />}

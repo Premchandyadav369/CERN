@@ -34,6 +34,7 @@ const ROUTES = [
   '/simulations?module=rich-medipix',
   '/simulations?module=cosmic',
   '/simulations?module=universe-laws',
+  '/simulations?module=rocket-aero',
   '/simulations?module=antimatter',
   '/simulations?module=bragg-peak',
   '/simulations?module=dark-matter',

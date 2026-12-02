@@ -8,4 +8,5 @@ export * from './physics/bsm.js';
 export * from './physics/nuclear.js';
 export * from './physics/parton.js';
 export * from './physics/universe.js';
+export * from './physics/aerospace.js';
 export * from './rng/prng.js';

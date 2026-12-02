@@ -211,7 +211,52 @@ export const LhcFillCockpitSimulator: React.FC = () => {
               <span className="text-[10px] text-text-muted">Cyan: Leveled Delivery · Dashed: Unlevelled Peak</span>
             </div>
 
-            <svg viewBox="0 0 560 220" className="w-full h-56 bg-[#050811] border border-black">
+            <svg viewBox="0 0 560 220" className="w-full h-56 bg-[#050811] border border-black" role="img" aria-label="12-hour LHC luminosity leveling curve">
+              <defs>
+                <linearGradient id="lumiAreaFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#00E5FF" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+
+              {/* Horizontal Gridlines & Y-Axis Ticks (10^34 cm^-2 s^-1) */}
+              {[0.5, 1.0, 1.5, 2.0, 2.5].map((val) => {
+                const y = 195 - (val / 2.6) * 165;
+                return (
+                  <g key={val}>
+                    <line x1="35" y1={y} x2="540" y2={y} stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
+                    <text x="30" y={y + 3} textAnchor="end" fill="#64748B" fontSize="9" fontFamily="monospace">
+                      {val.toFixed(1)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Vertical Gridlines & X-Axis Hour Labels */}
+              {[0, 3, 6, 9, 12].map((hr) => {
+                const x = 35 + (hr / 12) * 505;
+                return (
+                  <g key={hr}>
+                    <line x1={x} y1="18" x2={x} y2="195" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+                    <text x={x} y="210" textAnchor="middle" fill="#94A3B8" fontSize="9" fontFamily="monospace">
+                      {hr}h
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Shaded Area Under Leveled Luminosity Curve */}
+              <path
+                d={`${curveSamples
+                  .map((p, idx) => {
+                    const x = 35 + (p.h / 12) * 505;
+                    const y = 195 - (p.leveled / 2.6) * 165;
+                    return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                  })
+                  .join(' ')} L 540 195 L 35 195 Z`}
+                fill="url(#lumiAreaFill)"
+              />
+
               {/* Unlevelled Dashed Reference Curve */}
               <path
                 d={curveSamples

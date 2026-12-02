@@ -86,6 +86,7 @@ export const DiscoveryExercise: React.FC = () => {
   }, [minPt1Gev, minPt2Gev, seed, lumiFrac]);
 
   const maxBin = Math.max(...bins, 1);
+  const [hoverBinIdx, setHoverBinIdx] = useState<number | null>(null);
 
   useEffect(() => {
     if (significance >= 5.0) {
@@ -367,45 +368,115 @@ export const DiscoveryExercise: React.FC = () => {
           </span>
         </div>
 
-        {/* Invariant Mass Distribution Histogram Graphic */}
-        <div className="flex-1 flex flex-col justify-end">
-          <div className="h-64 flex items-end gap-1 px-2 border-b-2 border-l-2 border-black bg-black/20">
-            {bins.map((count, idx) => {
-              const heightPercent = (count / maxBin) * 100;
-              const massGev = 100 + idx;
-              const isHiggsWindow = massGev >= 123 && massGev <= 127;
+        {/* Publication-Grade Interactive SVG Invariant Mass Spectrum */}
+        <div className="flex-1 flex flex-col justify-end space-y-2">
+          <div className="flex items-center justify-between text-[11px] font-mono text-text-muted px-1">
+            <span>Events / 1 GeV Bin (Peak = {maxBin})</span>
+            {hoverBinIdx !== null ? (
+              <span className="text-cern-cyan font-semibold tabular-nums">
+                Bin {100 + hoverBinIdx} GeV: {bins[hoverBinIdx]} events
+              </span>
+            ) : (
+              <span>Hover any bar to inspect bin count</span>
+            )}
+          </div>
 
+          <svg
+            viewBox="0 0 600 240"
+            className="w-full h-64 bg-[#050812] border-2 border-black"
+            role="img"
+            aria-label="Diphoton invariant mass spectrum from 100 to 150 GeV"
+          >
+            {/* Horizontal Gridlines & Y Ticks */}
+            {[0.25, 0.5, 0.75, 1].map((frac) => {
+              const y = 205 - frac * 175;
               return (
-                <div
-                  key={idx}
-                  className="flex-1 flex flex-col items-center group relative cursor-pointer"
-                >
-                  {/* Tooltip on hover */}
-                  <div className="absolute bottom-full mb-1 hidden group-hover:block p-1.5 bg-black border-2 border-cern-cyan text-white text-[10px] font-mono z-30 pointer-events-none whitespace-nowrap shadow-[2px_2px_0px_#000]">
-                    {massGev} GeV: {count} events
-                  </div>
-
-                  <div
-                    className={`w-full transition-all border border-black ${
-                      isHiggsWindow
-                        ? 'bg-cern-cyan group-hover:bg-cyan-300 shadow-[2px_2px_0px_#000]'
-                        : 'bg-canvas-surface group-hover:bg-slate-700'
-                    }`}
-                    style={{ height: `${Math.max(4, heightPercent)}%` }}
-                  />
-                </div>
+                <g key={frac}>
+                  <line x1="42" y1={y} x2="585" y2={y} stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
+                  <text x="36" y={y + 3} textAnchor="end" fill="#64748B" fontSize="9" fontFamily="monospace">
+                    {Math.round(maxBin * frac)}
+                  </text>
+                </g>
               );
             })}
-          </div>
 
-          {/* X-Axis labels */}
-          <div className="flex justify-between px-2 pt-2 text-[11px] font-mono text-text-muted border-t border-black/40">
-            <span>100 GeV</span>
-            <span>110 GeV</span>
-            <span className="text-cern-cyan font-bold bg-cern-cyan/10 px-1 border border-cern-cyan/30">125 GeV (Peak)</span>
-            <span>140 GeV</span>
-            <span>150 GeV</span>
-          </div>
+            {/* 125 GeV Signal Search Band */}
+            <rect x={42 + 22 * 10.8} y="24" width={7 * 10.8} height="181" fill="rgba(0, 229, 255, 0.08)" />
+            <line
+              x1={42 + 25 * 10.8}
+              y1="20"
+              x2={42 + 25 * 10.8}
+              y2="205"
+              stroke="#00E5FF"
+              strokeWidth="1.2"
+              strokeDasharray="4 3"
+            />
+            <text x={42 + 25 * 10.8} y="15" textAnchor="middle" fill="#00E5FF" fontSize="9" fontFamily="monospace">
+              125 GeV H⁰ Window
+            </text>
+
+            {/* 50 Histogram Bars (100 - 149 GeV) */}
+            {bins.map((count, idx) => {
+              const massGev = 100 + idx;
+              const isHiggsWindow = massGev >= 122 && massGev <= 128;
+              const barH = Math.max(2, (count / maxBin) * 175);
+              const x = 44 + idx * 10.8;
+              const y = 205 - barH;
+              const isHovered = hoverBinIdx === idx;
+              return (
+                <rect
+                  key={idx}
+                  x={x}
+                  y={y}
+                  width="8.8"
+                  height={barH}
+                  fill={isHovered ? '#FFE600' : isHiggsWindow ? '#00E5FF' : '#334155'}
+                  stroke="#050812"
+                  strokeWidth="0.8"
+                  className="cursor-pointer transition-colors duration-100"
+                  onMouseEnter={() => setHoverBinIdx(idx)}
+                  onMouseLeave={() => setHoverBinIdx(null)}
+                />
+              );
+            })}
+
+            {/* Smooth Exponential Background Curve Overlay */}
+            <path
+              d={bins
+                .map((_, idx) => {
+                  const leftBg = bins[10] || maxBin * 0.65;
+                  const est = leftBg * Math.exp(-(idx - 10) / 30);
+                  const x = 44 + idx * 10.8 + 4.4;
+                  const y = Math.max(25, Math.min(205, 205 - (est / maxBin) * 175));
+                  return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                })
+                .join(' ')}
+              fill="none"
+              stroke="#FF0055"
+              strokeWidth="2"
+              strokeDasharray="5 3"
+            />
+
+            {/* X-Axis */}
+            <line x1="42" y1="205" x2="585" y2="205" stroke="#475569" strokeWidth="1.5" />
+            {[100, 110, 120, 125, 130, 140, 150].map((gev) => {
+              const x = 44 + (gev - 100) * 10.8;
+              return (
+                <text
+                  key={gev}
+                  x={x}
+                  y="224"
+                  textAnchor="middle"
+                  fill={gev === 125 ? '#00E5FF' : '#94A3B8'}
+                  fontSize="10"
+                  fontFamily="monospace"
+                  fontWeight={gev === 125 ? '700' : '400'}
+                >
+                  {gev} GeV
+                </text>
+              );
+            })}
+          </svg>
         </div>
 
         {/* Revealed Truth Explanation Drawer */}

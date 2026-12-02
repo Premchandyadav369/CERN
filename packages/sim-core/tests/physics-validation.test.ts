@@ -48,6 +48,13 @@ import {
   evaluateProtonPdf,
   evaluateLhcPartonLuminosity,
 } from '../src/physics/parton.js';
+import {
+  calculateBlackHolePhysics,
+  calculateSolarLimbDeflectionArcsec,
+  calculateGravitationalLensing,
+  calculateWormholePhysics,
+  calculateCosmicExpansion,
+} from '../src/physics/universe.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
 describe('Physics Validation Suite', () => {
@@ -388,6 +395,40 @@ describe('Physics Validation Suite', () => {
       const higgsMix = evaluateLhcPartonLuminosity(125.25, 13.6);
       expect(higgsMix.typicalX).toBeCloseTo(125.25 / 13600, 4);
       expect(higgsMix.ggChannelShare).toBeGreaterThan(0.8);
+    });
+  });
+
+  describe('Universe Laws: General Relativity, Black Holes, Wormholes & Cosmic Expansion', () => {
+    it('computes ~2.95 km solar Schwarzschild radius, photon sphere = 1.5 r_s, and horizon time dilation', () => {
+      const sunBh = calculateBlackHolePhysics(1.0, 2.0);
+      expect(sunBh.schwarzschildRadiusKm).toBeCloseTo(2.953, 2);
+      expect(sunBh.photonSphereKm).toBeCloseTo(sunBh.schwarzschildRadiusKm * 1.5, 4);
+      expect(sunBh.timeDilationFactor).toBeCloseTo(Math.SQRT1_2, 4); // sqrt(1 - 1/2) = 1/sqrt(2)
+      expect(sunBh.hawkingTempK).toBeGreaterThan(1e-8);
+      expect(sunBh.hawkingTempK).toBeLessThan(1e-6);
+    });
+
+    it('reproduces Eddington 1.75 arcsec solar-limb bending (2x Newtonian) and 2.598 r_s capture shadow', () => {
+      const sunDeflection = calculateSolarLimbDeflectionArcsec(1.0, 1.0);
+      expect(sunDeflection).toBeCloseTo(1.75, 1);
+
+      const captured = calculateGravitationalLensing(2.2);
+      const escaped = calculateGravitationalLensing(3.5);
+      expect(captured.capturesPhoton).toBe(true);
+      expect(escaped.capturesPhoton).toBe(false);
+      expect(escaped.deflectionArcsec).toBeCloseTo(escaped.newtonianArcsec * 2, 4);
+    });
+
+    it('enforces Morris-Thorne wormhole exotic stabilization threshold and Friedmann redshift 1+z = 1/a', () => {
+      const unstable = calculateWormholePhysics(1.0, 1000, 60);
+      const stable = calculateWormholePhysics(1.0, 1000, 100);
+      expect(unstable.stableThroat).toBe(false);
+      expect(stable.stableThroat).toBe(true);
+      expect(stable.exoticEnergyDensityJm3).toBeGreaterThan(1e35);
+
+      const past = calculateCosmicExpansion(0.5);
+      expect(past.redshiftZ).toBeCloseTo(1.0, 4);
+      expect(past.wavelengthStretchRatio).toBeCloseTo(2.0, 4);
     });
   });
 });

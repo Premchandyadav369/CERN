@@ -811,6 +811,30 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
       'By Einstein’s E = mc^2, creating one electron (0.511 MeV) and one positron (0.511 MeV) out of a gamma photon requires at least 2 x 0.511 = 1.022 MeV near a nucleus to conserve momentum!',
     experimentPrompt: 'Try Cap Vibranium Shield bounce, Thor Lightning breakdown, and Hulk Gamma Pair Production above 1.022 MeV!',
   },
+  'universe-laws': {
+    id: 'universe-laws',
+    headline: 'How Black Holes, Wormholes & Curved Spacetime Bend Zero-Mass Light',
+    kidAnalogy:
+      'Put a heavy bowling ball or brass pot on a stretched trampoline and roll a marble past it: the marble tries to roll straight, yet curves because the fabric itself dips! Even though photons weigh nothing, stars & black holes bend spacetime so light follows curved cosmic highways—creating Einstein Rings and slow-motion clocks!',
+    steps: [
+      { label: 'Curved Light', detail: 'General Relativity bends light twice as strongly as Newton predicted (proven in the 1919 eclipse!).' },
+      { label: 'Horizons & Time', detail: 'Near a black hole horizon, time slows down by sqrt(1 - r_s/r) until clocks freeze relative to Earth.' },
+      { label: 'Wormholes & Cosmos', detail: 'Bridges require negative exotic energy to stay open, while dark energy stretches space and redshifts light!' },
+    ],
+    myth: 'Gravity cannot bend light because photons have zero rest mass.',
+    reality: 'Gravity is not a ghostly string pulling on mass—it IS the curvature of spacetime itself! Anything moving at speed c (including massless light) must follow curved spacetime geodesics.',
+    betQuestion:
+      'When Arthur Eddington photographed starlight grazing the Sun during the 1919 eclipse, how did Einstein’s General Relativity bending angle compare to Isaac Newton’s prediction?',
+    options: [
+      'Zero deflection because light is massless',
+      'Exactly the same 0.875 arcseconds as Newton',
+      'Exactly TWICE Newton (1.75 arcseconds) because both time dilation and curved space bend light!',
+    ],
+    correctIndex: 2,
+    winExplanation:
+      '1.75 arcseconds — exactly 2x Newton! Half the bending comes from slowed clocks near mass, and the other half from spatial curvature!',
+    experimentPrompt: 'Drag Photon Impact Parameter below 2.60 r_s to see light get trapped inside the black hole shadow, then toggle the Newtonian ghost ray!',
+  },
 };
 
 

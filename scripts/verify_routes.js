@@ -33,6 +33,7 @@ const ROUTES = [
   '/simulations?module=isolde',
   '/simulations?module=rich-medipix',
   '/simulations?module=cosmic',
+  '/simulations?module=universe-laws',
   '/simulations?module=antimatter',
   '/simulations?module=bragg-peak',
   '/simulations?module=dark-matter',

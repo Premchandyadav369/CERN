@@ -83,16 +83,17 @@ const BifrostHeavyIonSimulator = dynamic(() => import('@/components/simulations/
 const DetectorMaterialViewer = dynamic(() => import('@/components/detectors/DetectorMaterialViewer').then((m) => m.DetectorMaterialViewer), { loading: SimLoading });
 const PeriodicTableLab = dynamic(() => import('@/components/simulations/PeriodicTableLab').then((m) => m.PeriodicTableLab), { loading: SimLoading });
 const CreateNewElementLab = dynamic(() => import('@/components/simulations/CreateNewElementLab').then((m) => m.CreateNewElementLab), { loading: SimLoading });
+const UniverseLawsLab = dynamic(() => import('@/components/simulations/UniverseLawsLab').then((m) => m.UniverseLawsLab), { loading: SimLoading });
 const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/ScienceLiteratureBridge').then((m) => m.ScienceLiteratureBridge), { loading: SimLoading });
 
 type SimCategory = 'all' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (29)' },
+  { id: 'all', label: 'All Labs (30)' },
   { id: 'marvel', label: 'Stark & MCU Hubs (2)' },
   { id: 'colliders', label: 'Colliders & Optics (7)' },
   { id: 'detectors', label: 'Experiments & Detectors (10)' },
-  { id: 'quantum', label: 'Quantum, Neutrinos & BSM (6)' },
+  { id: 'quantum', label: 'Quantum, Cosmos & BSM (7)' },
   { id: 'data', label: 'Trigger, Medical & AI (4)' },
 ];
 
@@ -148,6 +149,7 @@ function SimulationsContent() {
     { id: 'sm-3d', category: 'quantum' as SimCategory, label: '3D Standard Model', icon: Atom, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'higgs-ewsb', category: 'quantum' as SimCategory, label: 'Higgs Mexican Hat', icon: Crown, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'cosmic', category: 'quantum' as SimCategory, label: 'Cosmic Time Machine', icon: Sparkles, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
+    { id: 'universe-laws', category: 'quantum' as SimCategory, label: 'Universe Laws: Black Holes & Lensing', icon: Orbit, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'dark-matter', category: 'quantum' as SimCategory, label: 'Dark Matter CAST & MET', icon: EyeOff, color: 'text-purple-400', shadow: 'shadow-[4px_4px_0px_#C084FC]' },
     { id: 'bragg-peak', category: 'data' as SimCategory, label: 'Hadron Therapy & Bragg Peak', icon: HeartPulse, color: 'text-cern-magenta', shadow: 'shadow-[4px_4px_0px_#FF0055]' },
     { id: 'trigger', category: 'data' as SimCategory, label: 'Trigger & DAQ', icon: Gauge, color: 'text-amber-400', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
@@ -380,6 +382,7 @@ function SimulationsContent() {
           {activeTab === 'cloud-chamber' && <CloudChamberSimulator />}
           {activeTab === 'higgs-ewsb' && <HiggsMechanismSimulator />}
           {activeTab === 'cosmic' && <CosmicHistoryLab />}
+          {activeTab === 'universe-laws' && <UniverseLawsLab />}
           {activeTab === 'dark-matter' && <DarkMatterHaloscope />}
           {activeTab === 'bragg-peak' && <BraggPeakSimulator />}
           {activeTab === 'materials' && <DetectorMaterialViewer />}

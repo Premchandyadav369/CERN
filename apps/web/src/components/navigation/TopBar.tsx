@@ -70,7 +70,7 @@ const NAV_GROUPS: NavGroup[] = [
     href: '/simulations',
     matches: ['/simulations', '/ai-lab', '/computing'],
     subLinks: [
-      { href: '/simulations', label: '33 Interactive Physics Labs' },
+      { href: '/simulations', label: '35 Interactive Physics Labs' },
       { href: '/ai-lab', label: 'AI TriggerMind & Copilot' },
       { href: '/computing', label: 'WLCG Computing Grid' },
     ],

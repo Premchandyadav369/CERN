@@ -18,6 +18,7 @@ const ROUTES = [
   '/simulations?module=tva-timeline',
   '/simulations?module=tva-intake',
   '/simulations?module=arc-magnet',
+  '/simulations?module=stark-arc-reactor',
   '/simulations?module=quantum-zoom',
   '/simulations?module=mirror-dimensions',
   '/simulations?module=displaced-vertex',

@@ -73,6 +73,7 @@ const LhcFillCockpitSimulator = dynamic(() => import('@/components/simulations/L
 const TvaTimelineSimulator = dynamic(() => import('@/components/simulations/TvaTimelineSimulator').then((m) => m.TvaTimelineSimulator), { loading: SimLoading });
 const TvaIntakeDeskSimulator = dynamic(() => import('@/components/simulations/TvaIntakeDeskSimulator').then((m) => m.TvaIntakeDeskSimulator), { loading: SimLoading });
 const ArcMagnetSimulator = dynamic(() => import('@/components/simulations/ArcMagnetSimulator').then((m) => m.ArcMagnetSimulator), { loading: SimLoading });
+const StarkArcReactorLab = dynamic(() => import('@/components/simulations/StarkArcReactorLab').then((m) => m.StarkArcReactorLab), { loading: SimLoading });
 const QuantumScaleZoomSimulator = dynamic(() => import('@/components/simulations/QuantumScaleZoomSimulator').then((m) => m.QuantumScaleZoomSimulator), { loading: SimLoading });
 const MirrorDimensionLab = dynamic(() => import('@/components/simulations/MirrorDimensionLab').then((m) => m.MirrorDimensionLab), { loading: SimLoading });
 const SpiderVertexLab = dynamic(() => import('@/components/simulations/SpiderVertexLab').then((m) => m.SpiderVertexLab), { loading: SimLoading });
@@ -86,8 +87,8 @@ const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/Sci
 type SimCategory = 'all' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (35)' },
-  { id: 'marvel', label: 'TVA & Marvel Labs (8)' },
+  { id: 'all', label: 'All Labs (36)' },
+  { id: 'marvel', label: 'TVA & Marvel Labs (9)' },
   { id: 'colliders', label: 'Colliders & Optics (7)' },
   { id: 'detectors', label: 'Experiments & Detectors (10)' },
   { id: 'quantum', label: 'Quantum, Neutrinos & BSM (6)' },
@@ -142,6 +143,7 @@ function SimulationsContent() {
     { id: 'tva-timeline', category: 'marvel' as SimCategory, label: 'TVA Sacred Timeline', icon: Clock, color: 'text-[#FFB000]', shadow: 'shadow-[4px_4px_0px_#FFB000]' },
     { id: 'tva-intake', category: 'marvel' as SimCategory, label: 'TVA 40MHz Intake Desk', icon: Scissors, color: 'text-[#FF334B]', shadow: 'shadow-[4px_4px_0px_#FF334B]' },
     { id: 'arc-magnet', category: 'marvel' as SimCategory, label: 'Arc Cryo Magnet HUD', icon: Zap, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
+    { id: 'stark-arc-reactor', category: 'marvel' as SimCategory, label: 'Tony Stark Arc Reactor & Tech', icon: Zap, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'quantum-zoom', category: 'marvel' as SimCategory, label: 'Quantum Realm Zoom', icon: ZoomIn, color: 'text-purple-400', shadow: 'shadow-[4px_4px_0px_#C084FC]' },
     { id: 'mirror-dimensions', category: 'marvel' as SimCategory, label: 'Mirror Extra Dimensions', icon: Orbit, color: 'text-amber-400', shadow: 'shadow-[4px_4px_0px_#FFB000]' },
     { id: 'displaced-vertex', category: 'marvel' as SimCategory, label: 'Spider-Glitch Displaced LLP', icon: Activity, color: 'text-cern-magenta', shadow: 'shadow-[4px_4px_0px_#FF0055]' },
@@ -369,6 +371,7 @@ function SimulationsContent() {
           {activeTab === 'tva-timeline' && <TvaTimelineSimulator />}
           {activeTab === 'tva-intake' && <TvaIntakeDeskSimulator />}
           {activeTab === 'arc-magnet' && <ArcMagnetSimulator />}
+          {activeTab === 'stark-arc-reactor' && <StarkArcReactorLab />}
           {activeTab === 'quantum-zoom' && <QuantumScaleZoomSimulator />}
           {activeTab === 'mirror-dimensions' && <MirrorDimensionLab />}
           {activeTab === 'displaced-vertex' && <SpiderVertexLab />}

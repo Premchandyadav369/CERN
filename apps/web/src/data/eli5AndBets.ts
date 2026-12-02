@@ -769,6 +769,28 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
     winExplanation: 'Spot on! You have to clear the Coulomb barrier without overheating the compound nucleus!',
     experimentPrompt: 'Select Z=119 Ununennium, tune Collision Speed into the green Fusion Window, name your element, and press Fire Beam!',
   },
+  'stark-arc-reactor': {
+    id: 'stark-arc-reactor',
+    headline: 'How Tony Stark’s Arc Reactor & Stark Tech Work in Real Physics',
+    kidAnalogy:
+      'Think of Tony Stark’s chest Arc Reactor as a shrunk-down fusion power plant trapped inside a magnetic donut! Ten superconducting coils bottle ultra-hot plasma like ITER and CERN, powering flight thrusters and lasers—until you hit real heat limits.',
+    steps: [
+      { label: 'Magnetic Bottle', detail: 'Superconducting coils confine charged plasma at 8–16 Tesla without melting the chest plate.' },
+      { label: 'Basement Beam', detail: 'Just like CERN ISOLDE, Stark’s basement accelerator fuses targets inside a vacuum pipe.' },
+      { label: 'Flight & Heat', detail: 'Repulsors shoot fast plasma for Newton lift, while T⁴ radiation dumps absorbed missile heat.' },
+    ],
+    myth: 'A 3 Gigawatt reactor in your chest can run silently without cooling.',
+    reality: 'Even 1% waste heat from 3 GW equals 30 Megawatts—enough to boil water in seconds unless direct energy conversion is near 100%!',
+    betQuestion: 'In Iron Man 2, what real CERN engineering component would Tony’s basement particle accelerator urgently need inside its pipe so the beam doesn’t immediately scatter?',
+    options: [
+      'Ultra-High Vacuum (UHV) pumps so beam particles don’t hit air molecules',
+      'Regular tap water inside the beam pipe',
+      'Plastic kitchen wrap over the target',
+    ],
+    correctIndex: 0,
+    winExplanation: 'Spot on! Both the 27 km LHC and any basement particle accelerator need Ultra-High Vacuum so particles fly unobstructed!',
+    experimentPrompt: 'Switch between the 4 Stark Tech tabs—especially Basement Accelerator Vacuum Purity and Repulsor Thrusters!',
+  },
 };
 
 

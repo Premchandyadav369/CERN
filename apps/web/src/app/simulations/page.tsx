@@ -74,6 +74,7 @@ const TvaTimelineSimulator = dynamic(() => import('@/components/simulations/TvaT
 const TvaIntakeDeskSimulator = dynamic(() => import('@/components/simulations/TvaIntakeDeskSimulator').then((m) => m.TvaIntakeDeskSimulator), { loading: SimLoading });
 const ArcMagnetSimulator = dynamic(() => import('@/components/simulations/ArcMagnetSimulator').then((m) => m.ArcMagnetSimulator), { loading: SimLoading });
 const StarkArcReactorLab = dynamic(() => import('@/components/simulations/StarkArcReactorLab').then((m) => m.StarkArcReactorLab), { loading: SimLoading });
+const AvengersMcuHub = dynamic(() => import('@/components/simulations/AvengersMcuHub').then((m) => m.AvengersMcuHub), { loading: SimLoading });
 const QuantumScaleZoomSimulator = dynamic(() => import('@/components/simulations/QuantumScaleZoomSimulator').then((m) => m.QuantumScaleZoomSimulator), { loading: SimLoading });
 const MirrorDimensionLab = dynamic(() => import('@/components/simulations/MirrorDimensionLab').then((m) => m.MirrorDimensionLab), { loading: SimLoading });
 const SpiderVertexLab = dynamic(() => import('@/components/simulations/SpiderVertexLab').then((m) => m.SpiderVertexLab), { loading: SimLoading });
@@ -87,8 +88,8 @@ const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/Sci
 type SimCategory = 'all' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (36)' },
-  { id: 'marvel', label: 'TVA & Marvel Labs (9)' },
+  { id: 'all', label: 'All Labs (29)' },
+  { id: 'marvel', label: 'Stark & MCU Hubs (2)' },
   { id: 'colliders', label: 'Colliders & Optics (7)' },
   { id: 'detectors', label: 'Experiments & Detectors (10)' },
   { id: 'quantum', label: 'Quantum, Neutrinos & BSM (6)' },
@@ -140,15 +141,8 @@ function SimulationsContent() {
     { id: 'materials', category: 'detectors' as SimCategory, label: '3D Detector Crystals & Nb₃Sn', icon: Box, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'periodic-table', category: 'detectors' as SimCategory, label: 'Periodic Table & Synthesis', icon: Layers, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'create-element', category: 'detectors' as SimCategory, label: 'Create New Element Lab', icon: Atom, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
-    { id: 'tva-timeline', category: 'marvel' as SimCategory, label: 'TVA Sacred Timeline', icon: Clock, color: 'text-[#FFB000]', shadow: 'shadow-[4px_4px_0px_#FFB000]' },
-    { id: 'tva-intake', category: 'marvel' as SimCategory, label: 'TVA 40MHz Intake Desk', icon: Scissors, color: 'text-[#FF334B]', shadow: 'shadow-[4px_4px_0px_#FF334B]' },
-    { id: 'arc-magnet', category: 'marvel' as SimCategory, label: 'Arc Cryo Magnet HUD', icon: Zap, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
-    { id: 'stark-arc-reactor', category: 'marvel' as SimCategory, label: 'Tony Stark Arc Reactor & Tech', icon: Zap, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
-    { id: 'quantum-zoom', category: 'marvel' as SimCategory, label: 'Quantum Realm Zoom', icon: ZoomIn, color: 'text-purple-400', shadow: 'shadow-[4px_4px_0px_#C084FC]' },
-    { id: 'mirror-dimensions', category: 'marvel' as SimCategory, label: 'Mirror Extra Dimensions', icon: Orbit, color: 'text-amber-400', shadow: 'shadow-[4px_4px_0px_#FFB000]' },
-    { id: 'displaced-vertex', category: 'marvel' as SimCategory, label: 'Spider-Glitch Displaced LLP', icon: Activity, color: 'text-cern-magenta', shadow: 'shadow-[4px_4px_0px_#FF0055]' },
-    { id: 'monopole-arena', category: 'marvel' as SimCategory, label: 'Magneto Monopole Arena', icon: Magnet, color: 'text-sky-400', shadow: 'shadow-[4px_4px_0px_#38BDF8]' },
-    { id: 'bifrost-rays', category: 'marvel' as SimCategory, label: 'Bifrost Heavy-Ion Shower', icon: Sparkles, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
+    { id: 'stark-arc-reactor', category: 'marvel' as SimCategory, label: 'Stark Industries Lab', icon: Zap, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
+    { id: 'mcu-avengers', category: 'marvel' as SimCategory, label: 'Avengers & MCU Physics Hub', icon: Sparkles, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'neutrinos', category: 'quantum' as SimCategory, label: 'PMNS Neutrinos', icon: Waves, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'feynman', category: 'quantum' as SimCategory, label: 'Feynman S-Matrix', icon: GitBranch, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'sm-3d', category: 'quantum' as SimCategory, label: '3D Standard Model', icon: Atom, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
@@ -372,6 +366,7 @@ function SimulationsContent() {
           {activeTab === 'tva-intake' && <TvaIntakeDeskSimulator />}
           {activeTab === 'arc-magnet' && <ArcMagnetSimulator />}
           {activeTab === 'stark-arc-reactor' && <StarkArcReactorLab />}
+          {activeTab === 'mcu-avengers' && <AvengersMcuHub />}
           {activeTab === 'quantum-zoom' && <QuantumScaleZoomSimulator />}
           {activeTab === 'mirror-dimensions' && <MirrorDimensionLab />}
           {activeTab === 'displaced-vertex' && <SpiderVertexLab />}
@@ -413,9 +408,13 @@ function SimulationsContent() {
             </button>
 
             <div className="flex items-center justify-center gap-3 text-text-muted tabular-nums">
-              <span>
-                Lab <strong className="text-white">{idx + 1}</strong> of {tabs.length}
-              </span>
+              {idx >= 0 ? (
+                <span>
+                  Lab <strong className="text-white">{idx + 1}</strong> of {tabs.length}
+                </span>
+              ) : (
+                <span className="text-cern-cyan">MCU Sub-Module Deep Link</span>
+              )}
               <Link
                 href="/challenges"
                 className="px-2.5 py-1 bg-amber-300 hover:bg-amber-400 text-black font-semibold border border-black transition-colors duration-150"

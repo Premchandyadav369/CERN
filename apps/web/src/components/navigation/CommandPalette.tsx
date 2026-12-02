@@ -65,6 +65,7 @@ const SEARCH_ITEMS: SearchItem[] = [
   { id: '49', title: 'Create New Element Lab (Z=114–120)', category: 'SIMULATION', path: '/simulations?module=create-element', description: 'Fuse bullet + target nuclei across the Coulomb barrier, explore the Island of Stability, and name your element.' },
   { id: '50', title: 'Tony Stark Arc Reactor & Stark Tech Lab', category: 'SIMULATION', path: '/simulations?module=stark-arc-reactor', description: 'How the Arc Reactor, Iron Man 2 basement accelerator, Repulsor thrusters, and Nanotech heat shields work via real physics.' },
   { id: '51', title: 'Human Lift & Energy-by-kg Calculator', category: 'SIMULATION', path: '/simulations?module=stark-arc-reactor', description: 'Compute exact energy (J, kcal, kW, MW) required to lift or hover a human (20-300 kg) with live Power vs Mass curve.' },
+  { id: '52', title: 'Avengers & MCU Physics Hub (Cap, Thor, Hulk, Strange, TVA)', category: 'SIMULATION', path: '/simulations?module=mcu-avengers', description: 'Unified Marvel physics hub with Cap Vibranium Shield, Thor Plasma Lightning, Hulk Gamma Pair Production, Ant-Man, Dr. Strange, Spider-Verse, TVA & Magneto.' },
 ];
 
 export const CommandPalette: React.FC = () => {

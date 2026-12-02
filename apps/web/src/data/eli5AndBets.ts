@@ -789,7 +789,27 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
     ],
     correctIndex: 0,
     winExplanation: 'Spot on! Both the 27 km LHC and any basement particle accelerator need Ultra-High Vacuum so particles fly unobstructed!',
-    experimentPrompt: 'Switch between the 4 Stark Tech tabs—especially Basement Accelerator Vacuum Purity and Repulsor Thrusters!',
+    experimentPrompt: 'Switch between the 5 Stark Tech tabs—especially Human Lift Energy-by-kg and Basement Accelerator Vacuum Purity!',
+  },
+  'mcu-avengers': {
+    id: 'mcu-avengers',
+    headline: 'Avengers & MCU Powers Decoded Through Real CERN Physics',
+    kidAnalogy:
+      'Think of the Avengers’ iconic powers as movie metaphors for real physics: Cap’s shield is like an ideal lossless cricket-ball bounce, Thor’s lightning needs 30,000 V/cm air breakdown like a Mumbai or London thunderstorm, and Hulk’s gamma burst turns pure light into real electrons and antimatter above 1.022 MeV!',
+    steps: [
+      { label: 'Shield & Lightning', detail: 'Cap explores elastic momentum reflection vs e=1 limits; Thor models air dielectric breakdown into plasma.' },
+      { label: 'Gamma & Quantum', detail: 'Hulk turns >1.022 MeV gamma rays into e-e+ pairs; Ant-Man zooms from humans down to quarks and Planck scale.' },
+      { label: 'Multiverse & TVA', detail: 'Dr. Strange ADD extra dimensions, Spider-Verse displaced vertices, Magneto monopoles, and TVA 40 MHz triggers.' },
+    ],
+    myth: 'Vibranium can delete kinetic energy completely with zero heat or recoil, and any X-ray makes antimatter.',
+    reality: 'Energy and momentum conservation are unbreakable laws: absorbed recoil becomes internal lattice vibration or heat, and pair production strictly requires E_gamma >= 1.022 MeV near a nucleus!',
+    betQuestion:
+      "For Hulk's gamma photon to convert pure light into real matter and antimatter (an electron + positron pair) inside a CERN detector, what minimum photon energy is strictly required?",
+    options: ['0.100 MeV (dental X-ray)', '1.022 MeV (twice electron mass 2m_e c^2)', '13.6 eV (hydrogen ionization)'],
+    correctIndex: 1,
+    winExplanation:
+      'By Einstein’s E = mc^2, creating one electron (0.511 MeV) and one positron (0.511 MeV) out of a gamma photon requires at least 2 x 0.511 = 1.022 MeV near a nucleus to conserve momentum!',
+    experimentPrompt: 'Try Cap Vibranium Shield bounce, Thor Lightning breakdown, and Hulk Gamma Pair Production above 1.022 MeV!',
   },
 };
 

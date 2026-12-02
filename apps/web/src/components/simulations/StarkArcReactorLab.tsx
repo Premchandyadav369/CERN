@@ -8,6 +8,14 @@ import { MathFormula } from '@/components/ui/MathFormula';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
 import {
+  drawAdditiveGlowDot,
+  drawCernGridBackdrop,
+  drawPhosphorCurve,
+  drawVectorArrow,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
+import {
   Zap,
   Atom,
   Flame,
@@ -16,6 +24,8 @@ import {
   ArrowRight,
   Cpu,
   Play,
+  Pause,
+  Crosshair,
   ArrowUp,
 } from 'lucide-react';
 
@@ -25,6 +35,7 @@ type CoreFuel = 'palladium' | 'new-element' | 'dt-tokamak';
 export const StarkArcReactorLab: React.FC = () => {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const [mode, setMode] = useState<StarkMode>('reactor');
+  const [isPlaying, setIsPlaying] = useState<boolean>(true);
 
   // Mode 1: Arc Reactor Core
   const [fuel, setFuel] = useState<CoreFuel>('new-element');
@@ -48,6 +59,12 @@ export const StarkArcReactorLab: React.FC = () => {
   const [liftHeightM, setLiftHeightM] = useState<number>(30);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phaseRef = useRef<number>(0);
+  const pulseRef = useRef<number>(1);
+
+  const triggerStarkPulse = () => {
+    pulseRef.current = 1.0;
+  };
 
   // Human Lift Calculations
   const gravityG = 9.80665;
@@ -74,50 +91,46 @@ export const StarkArcReactorLab: React.FC = () => {
   const sigmaSB = 5.67e-8;
   const radiatedKw = (0.85 * sigmaSB * 2.1 * Math.pow(radiatorTempK, 4)) / 1000;
 
-  // HiDPI 60 FPS Stark Holographic Canvas
+  // First-Grade HiDPI 60 FPS Stark CAD Canvas using shared @/lib/cernVisuals
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-    const w = 600;
-    const h = 300;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    ctx.scale(dpr, dpr);
+    let isVisible = true;
+    const cleanupVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
 
     let raf = 0;
-    let t = 0;
 
     const draw = () => {
-      t += reduceMotion ? 0 : 0.032;
-      ctx.fillStyle = '#040812';
-      ctx.fillRect(0, 0, w, h);
+      if (isPlaying && !reduceMotion && isVisible) {
+        phaseRef.current += 0.032;
+        pulseRef.current = Math.max(0.15, pulseRef.current * 0.972);
+      }
 
-      // Stark Hologram Grid
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.05)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 30) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, h);
-        ctx.stroke();
-      }
-      for (let gy = 0; gy < h; gy += 30) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(w, gy);
-        ctx.stroke();
-      }
+      const vp = setupHiDpiCanvas(canvas, 620, 320);
+      if (!vp) return;
+      const { ctx, width: w, height: h } = vp;
+      const t = phaseRef.current;
+      const pulse = pulseRef.current;
+
+      drawCernGridBackdrop(ctx, w, h, {
+        accentColor:
+          overheated || palladiumToxicityPct > 60
+            ? 'rgba(239, 68, 68, 0.09)'
+            : 'rgba(0, 229, 255, 0.08)',
+        bgInner: overheated || palladiumToxicityPct > 60 ? '#24080C' : '#08172B',
+        bgOuter: '#03060D',
+        gridStep: 26,
+        showScanlines: true,
+        showCrosshair: false,
+      });
 
       const cx = w * 0.5;
-      const cy = h * 0.52;
+      const cy = h * 0.46;
 
       if (mode === 'reactor') {
-        // Core Glow
-        const coreColor =
+        const coreTuple =
           overheated || palladiumToxicityPct > 60
             ? '239, 68, 68'
             : fuel === 'new-element'
@@ -125,69 +138,107 @@ export const StarkArcReactorLab: React.FC = () => {
             : fuel === 'palladium'
             ? '56, 189, 248'
             : '0, 255, 102';
+        const coreHex =
+          overheated || palladiumToxicityPct > 60
+            ? '#EF4444'
+            : fuel === 'new-element'
+            ? '#00E5FF'
+            : fuel === 'palladium'
+            ? '#38BDF8'
+            : '#00FF66';
 
-        const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, 115);
-        glow.addColorStop(0, `rgba(${coreColor}, ${0.35 + (powerDrawGw / 5) * 0.25})`);
-        glow.addColorStop(1, `rgba(${coreColor}, 0)`);
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 115, 0, Math.PI * 2);
-        ctx.fill();
+        // Volumetric Core Halo + Outer Steel Yoke Housing
+        drawAdditiveGlowDot(ctx, cx, cy, 128, coreTuple, 0.42 + (powerDrawGw / 5) * 0.32);
 
-        // Outer Torus Housing
-        ctx.strokeStyle = `rgb(${coreColor})`;
-        ctx.lineWidth = 2.5;
+        const casingGrad = ctx.createRadialGradient(cx, cy, 56, cx, cy, 106);
+        casingGrad.addColorStop(0, '#09111F');
+        casingGrad.addColorStop(0.7, '#1E293B');
+        casingGrad.addColorStop(1, '#0F172A');
+        ctx.strokeStyle = coreHex;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.arc(cx, cy, 98, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 102, 0, Math.PI * 2);
         ctx.stroke();
 
-        // 10 Superconducting Winding Coils around the Arc Reactor Torus
+        // Phosphor Helical Magnetic Containment Loops
+        const torusPts: { x: number; y: number }[] = [];
+        for (let i = 0; i <= 64; i++) {
+          const a = (i / 64) * Math.PI * 2;
+          const ripple = Math.sin(a * 10 - t * 3) * (plasmaContained ? 2.5 : 8);
+          torusPts.push({
+            x: cx + Math.cos(a) * (62 + ripple),
+            y: cy + Math.sin(a) * (62 + ripple),
+          });
+        }
+        drawPhosphorCurve(ctx, torusPts, coreHex, 2.0, 0.85);
+
+        // 10 Machined Superconducting Winding Coils with Copper Busbars
         for (let i = 0; i < 10; i++) {
-          const ang = (i / 10) * Math.PI * 2 + t * 0.25;
+          const ang = (i / 10) * Math.PI * 2 + t * 0.22;
+          const kx = cx + Math.cos(ang) * 84;
+          const ky = cy + Math.sin(ang) * 84;
+          drawAdditiveGlowDot(ctx, kx, ky, 14, coreTuple, 0.55);
           ctx.save();
-          ctx.translate(cx + Math.cos(ang) * 80, cy + Math.sin(ang) * 80);
+          ctx.translate(kx, ky);
           ctx.rotate(ang);
-          ctx.fillStyle = '#0D172B';
-          ctx.strokeStyle = overheated ? '#EF4444' : '#00E5FF';
-          ctx.lineWidth = 2;
-          ctx.fillRect(-10, -14, 20, 28);
-          ctx.strokeRect(-10, -14, 20, 28);
+          const coilGrad = ctx.createLinearGradient(-10, -14, 10, 14);
+          coilGrad.addColorStop(0, '#D97706');
+          coilGrad.addColorStop(0.5, '#F59E0B');
+          coilGrad.addColorStop(1, '#78350F');
+          ctx.fillStyle = coilGrad;
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 1.4;
+          ctx.fillRect(-9, -13, 18, 26);
+          ctx.strokeRect(-9, -13, 18, 26);
           ctx.restore();
         }
 
-        // Mark VI Triangular Inner Resonator vs Mark II Circular Core
+        // Radial Magnetic Pressure Vectors pushing plasma inward
+        for (let v = 0; v < 4; v++) {
+          const a = (v * Math.PI) / 2 + Math.PI / 4;
+          drawVectorArrow(
+            ctx,
+            cx + Math.cos(a) * 114,
+            cy + Math.sin(a) * 114,
+            cx + Math.cos(a) * 90,
+            cy + Math.sin(a) * 90,
+            '#FFE600',
+            1.5,
+            5
+          );
+        }
+
+        // Mark VI Phosphor Triangular Core vs Circular Core
         if (fuel === 'new-element') {
-          ctx.save();
-          ctx.translate(cx, cy);
-          ctx.rotate(Math.sin(t * 0.5) * 0.04);
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(0, -44);
-          ctx.lineTo(42, 30);
-          ctx.lineTo(-42, 30);
-          ctx.closePath();
-          ctx.stroke();
-          ctx.restore();
+          const rot = Math.sin(t * 0.5) * 0.04;
+          const tri = [
+            { x: cx + Math.cos(rot - Math.PI / 2) * 44, y: cy + Math.sin(rot - Math.PI / 2) * 44 },
+            { x: cx + Math.cos(rot + Math.PI / 6) * 44, y: cy + Math.sin(rot + Math.PI / 6) * 44 },
+            { x: cx + Math.cos(rot + (5 * Math.PI) / 6) * 44, y: cy + Math.sin(rot + (5 * Math.PI) / 6) * 44 },
+            { x: cx + Math.cos(rot - Math.PI / 2) * 44, y: cy + Math.sin(rot - Math.PI / 2) * 44 },
+          ];
+          drawPhosphorCurve(ctx, tri, '#FFFFFF', 2.4, 0.95);
         } else {
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 40, 0, Math.PI * 2);
-          ctx.stroke();
+          const ringPts = Array.from({ length: 37 }, (_, i) => {
+            const a = (i / 36) * Math.PI * 2;
+            return { x: cx + Math.cos(a) * 38, y: cy + Math.sin(a) * 38 };
+          });
+          drawPhosphorCurve(ctx, ringPts, coreHex, 2.2, 0.9);
         }
 
-        // Orbiting Plasma Ions inside Torus
-        const ionSpeed = 1.2 + (confinementT / 16) * 2.5;
-        for (let p = 0; p < 18; p++) {
-          const a = (p / 18) * Math.PI * 2 + t * ionSpeed;
+        // Volumetric Orbiting Plasma Ions
+        const ionSpeed = 1.4 + (confinementT / 16) * 2.6;
+        for (let p = 0; p < 16; p++) {
+          const a = (p / 16) * Math.PI * 2 + t * ionSpeed;
           const jitter = plasmaContained ? 0 : Math.sin(t * 9 + p) * 14;
-          const ix = cx + Math.cos(a) * (62 + jitter);
-          const iy = cy + Math.sin(a) * (62 + jitter);
-          ctx.fillStyle = p % 2 === 0 ? '#00E5FF' : '#FFFFFF';
-          ctx.beginPath();
-          ctx.arc(ix, iy, 2.8, 0, Math.PI * 2);
-          ctx.fill();
+          drawAdditiveGlowDot(
+            ctx,
+            cx + Math.cos(a) * (62 + jitter),
+            cy + Math.sin(a) * (62 + jitter),
+            8 + pulse * 4,
+            coreTuple,
+            0.9
+          );
         }
 
         ctx.fillStyle = '#FFFFFF';
@@ -195,188 +246,255 @@ export const StarkArcReactorLab: React.FC = () => {
         ctx.textAlign = 'center';
         ctx.fillText(`${powerDrawGw.toFixed(1)} GW`, cx, cy + 5);
       } else if (mode === 'accelerator') {
-        // Iron Man 2 Basement Copper/Beam Pipe + Prism Target
         const pipeY = cy;
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 18;
-        ctx.beginPath();
-        ctx.moveTo(30, pipeY);
-        ctx.lineTo(w - 130, pipeY);
-        ctx.stroke();
+        const targetX = w - 115;
 
-        // Beam Pulses (scatter if vacuum is poor!)
-        const beamAlpha = vacuumQuality / 100;
-        const speed = 120 + beamEnergyGev * 40;
-        for (let i = 0; i < 10; i++) {
-          const bx = 30 + ((t * speed + i * 44) % (w - 165));
-          const scatter = ((100 - vacuumQuality) / 100) * Math.sin(t * 7 + i * 2) * 22;
-          ctx.fillStyle = `rgba(0, 229, 255, ${0.35 + beamAlpha * 0.65})`;
-          ctx.beginPath();
-          ctx.arc(bx, pipeY + scatter, 3.5, 0, Math.PI * 2);
-          ctx.fill();
+        // 1. Machined Stainless UHV Pipe + Copper RF Focusing Collars
+        const pipeGrad = ctx.createLinearGradient(0, pipeY - 12, 0, pipeY + 12);
+        pipeGrad.addColorStop(0, '#475569');
+        pipeGrad.addColorStop(0.5, '#1E293B');
+        pipeGrad.addColorStop(1, '#0F172A');
+        ctx.fillStyle = pipeGrad;
+        ctx.fillRect(28, pipeY - 11, targetX - 42, 22);
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(28, pipeY - 11, targetX - 42, 22);
+
+        // Steering Quadrupole Magnet Collars along pipe
+        for (let mx = 80; mx < targetX - 60; mx += 72) {
+          ctx.fillStyle = '#D97706';
+          ctx.fillRect(mx - 6, pipeY - 18, 12, 36);
+          ctx.strokeStyle = '#F8FAFC';
+          ctx.strokeRect(mx - 6, pipeY - 18, 12, 36);
         }
 
-        // Triangular Vibranium/New-Element Synthesis Prism
-        const tx = w - 120;
-        ctx.strokeStyle = '#FFE600';
-        ctx.fillStyle = 'rgba(255, 230, 0, 0.16)';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(tx, pipeY - 34);
-        ctx.lineTo(tx + 34, pipeY + 28);
-        ctx.lineTo(tx - 34, pipeY + 28);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        // 2. Volumetric Phosphor Relativistic Beam + Air Scatter Physics
+        const speed = 130 + beamEnergyGev * 45;
+        const scatterAmp = ((100 - vacuumQuality) / 100) * 26;
+        const beamPts: { x: number; y: number }[] = [];
+        for (let x = 32; x <= targetX - 18; x += 6) {
+          const scatter = Math.sin(x * 0.14 - t * 8) * scatterAmp;
+          beamPts.push({ x, y: pipeY + scatter });
+        }
+        drawPhosphorCurve(ctx, beamPts, vacuumQuality > 80 ? '#00E5FF' : '#FFB020', 2.2, 0.9);
 
-        ctx.fillStyle = '#00FF66';
-        ctx.font = '600 11px monospace';
+        for (let i = 0; i < 8; i++) {
+          const bx = 32 + ((t * speed + i * 48) % (targetX - 52));
+          const sy = pipeY + Math.sin(bx * 0.14 - t * 8) * scatterAmp;
+          drawAdditiveGlowDot(ctx, bx, sy, 11 + pulse * 4, vacuumQuality > 80 ? '0, 229, 255' : '255, 176, 32', 0.95);
+        }
+
+        // 3. New-Element Triangular Vibranium Prism Target + Shockwave
+        const triPts = [
+          { x: targetX, y: pipeY - 36 },
+          { x: targetX + 36, y: pipeY + 30 },
+          { x: targetX - 36, y: pipeY + 30 },
+          { x: targetX, y: pipeY - 36 },
+        ];
+        drawAdditiveGlowDot(ctx, targetX, pipeY, 32 + pulse * 18, vacuumQuality > 80 ? '255, 230, 0' : '239, 68, 68', 0.75);
+        drawPhosphorCurve(ctx, triPts, '#FFE600', 2.4, 0.95);
+
+        ctx.fillStyle = vacuumQuality > 80 ? '#00FF66' : '#FFB020';
+        ctx.font = '600 10px monospace';
         ctx.textAlign = 'center';
         ctx.fillText(
-          vacuumQuality > 80 ? 'RESONANCE LOCKED' : 'BEAM SCATTERED BY AIR',
-          tx,
+          vacuumQuality > 80 ? 'UHV RESONANCE LOCKED · SYNTHESIZING' : 'AIR SCATTER · PUMP TO UHV!',
+          targetX - 10,
           pipeY + 52
         );
       } else if (mode === 'repulsor') {
-        // Gauntlet Palm Emitter + Collimated Ion Plasma Plume
-        const gx = 135;
+        const gx = 128;
         const gy = cy;
-        ctx.fillStyle = '#1E293B';
+
+        // Articulated Titanium-Gold Gauntlet Emitter Nozzle
+        const nozzleGrad = ctx.createRadialGradient(gx - 6, gy - 6, 4, gx, gy, 36);
+        nozzleGrad.addColorStop(0, '#E2E8F0');
+        nozzleGrad.addColorStop(0.55, '#475569');
+        nozzleGrad.addColorStop(1, '#0F172A');
+        ctx.fillStyle = nozzleGrad;
         ctx.strokeStyle = '#00E5FF';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.arc(gx, gy, 34, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        drawAdditiveGlowDot(ctx, gx, gy, 24 + pulse * 10, '0, 229, 255', 0.95);
 
-        // Plasma Exhaust Plume
-        const plumeLen = Math.min(390, 90 + (thrustNewtons / 3000) * 280);
-        const plumeGrad = ctx.createLinearGradient(gx + 34, gy, gx + 34 + plumeLen, gy);
-        plumeGrad.addColorStop(0, 'rgba(0, 229, 255, 0.9)');
-        plumeGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.45)');
-        plumeGrad.addColorStop(1, 'rgba(0, 229, 255, 0)');
-        ctx.fillStyle = plumeGrad;
-        ctx.beginPath();
-        ctx.moveTo(gx + 30, gy - 12);
-        ctx.lineTo(gx + 34 + plumeLen, gy - 32);
-        ctx.lineTo(gx + 34 + plumeLen, gy + 32);
-        ctx.lineTo(gx + 30, gy + 12);
-        ctx.closePath();
-        ctx.fill();
+        // Supersonic Ion Exhaust Plume with Mach Shock Diamonds
+        const plumeLen = Math.min(395, 95 + (thrustNewtons / 3000) * 270);
+        const topEdge = Array.from({ length: 18 }, (_, i) => {
+          const u = i / 17;
+          return { x: gx + 28 + u * plumeLen, y: gy - 12 - u * 22 + Math.sin(u * 16 - t * 14) * 3 };
+        });
+        const botEdge = Array.from({ length: 18 }, (_, i) => {
+          const u = i / 17;
+          return { x: gx + 28 + u * plumeLen, y: gy + 12 + u * 22 - Math.sin(u * 16 - t * 14) * 3 };
+        });
+        drawPhosphorCurve(ctx, topEdge, '#00E5FF', 1.8, 0.85);
+        drawPhosphorCurve(ctx, botEdge, '#00E5FF', 1.8, 0.85);
 
-        // Streaming plasma ions
-        for (let i = 0; i < 16; i++) {
-          const ix = gx + 34 + ((t * (120 + ionExhaustKms) + i * 24) % plumeLen);
-          const iy = gy + Math.sin(t * 6 + i) * 14;
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath();
-          ctx.arc(ix, iy, 2.4, 0, Math.PI * 2);
-          ctx.fill();
+        // Mach shock diamond hotspots along jet axis
+        for (let d = 1; d <= 5; d++) {
+          const dx = gx + 38 + (d / 5.5) * plumeLen;
+          drawAdditiveGlowDot(ctx, dx, gy, Math.max(8, 22 - d * 3), '0, 229, 255', 0.85);
         }
 
-        ctx.fillStyle = canHover ? '#00FF66' : '#FFB020';
-        ctx.font = '600 12px monospace';
+        // Reaction Force Thrust Vector vs Weight Force
+        drawVectorArrow(ctx, gx - 42, gy, gx - 98, gy, '#00FF66', 2.4, 7);
+        ctx.fillStyle = '#00FF66';
+        ctx.font = '600 10px monospace';
         ctx.textAlign = 'center';
+        ctx.fillText('THRUST F', gx - 70, gy - 12);
+
+        ctx.fillStyle = canHover ? '#00FF66' : '#FFB020';
+        ctx.font = '600 11px monospace';
         ctx.fillText(
-          `${Math.round(thrustNewtons).toLocaleString()} N THRUST (${canHover ? 'FLIGHT READY' : 'BELOW SUIT WEIGHT'})`,
-          w * 0.56,
-          gy - 58
+          `${Math.round(thrustNewtons).toLocaleString()} N · ${canHover ? 'HOVER READY' : 'BELOW 1,765 N SUIT WEIGHT'}`,
+          w * 0.58,
+          gy - 54
         );
       } else if (mode === 'human-lift') {
-        // Animated Human / Suit Levitation Rig + Energy Vector Gauge
-        const padY = h - 42;
+        const padY = h - 46;
         const liftFrac = Math.min(1, liftHeightM / 500);
-        const bob = reduceMotion ? 0 : Math.sin(t * 2.4) * 4;
-        const figY = padY - 36 - liftFrac * 155 + bob;
+        const bob = reduceMotion || !isPlaying ? 0 : Math.sin(t * 2.4) * 4;
+        const figY = padY - 40 - liftFrac * 145 + bob;
 
-        // Launchpad base
-        ctx.fillStyle = '#1E293B';
-        ctx.fillRect(cx - 70, padY, 140, 10);
-        ctx.strokeStyle = '#00E5FF';
-        ctx.strokeRect(cx - 70, padY, 140, 10);
-
-        // Downward Plasma Thruster Plume proportional to weight
-        const plumeGrad = ctx.createLinearGradient(cx, figY + 14, cx, padY);
-        plumeGrad.addColorStop(0, 'rgba(0, 229, 255, 0.85)');
-        plumeGrad.addColorStop(1, 'rgba(0, 229, 255, 0.03)');
-        ctx.fillStyle = plumeGrad;
+        // Elevation Gantry Scale on Left (0m -> 500m)
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(cx - 10, figY + 14);
-        ctx.lineTo(cx + 10, figY + 14);
-        ctx.lineTo(cx + 22 + (humanMassKg / 300) * 20, padY);
-        ctx.lineTo(cx - 22 - (humanMassKg / 300) * 20, padY);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(46, 36);
+        ctx.lineTo(46, padY);
+        ctx.stroke();
+        for (let m = 0; m <= 500; m += 100) {
+          const my = padY - (m / 500) * 185;
+          ctx.beginPath();
+          ctx.moveTo(40, my);
+          ctx.lineTo(52, my);
+          ctx.stroke();
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '9px monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${m}m`, 37, my + 3);
+        }
 
-        // Human / Suit Silhouette
+        // Metallic Launchpad
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(cx - 82, padY, 164, 12);
+        ctx.strokeStyle = '#00E5FF';
+        ctx.strokeRect(cx - 82, padY, 164, 12);
+
+        // Dual Boot Volumetric Plasma Plumes
+        const leftJet = Array.from({ length: 12 }, (_, i) => ({
+          x: cx - 8 + Math.sin(t * 14 + i) * 1.5,
+          y: figY + 20 + (i / 11) * Math.max(20, padY - (figY + 20)),
+        }));
+        const rightJet = Array.from({ length: 12 }, (_, i) => ({
+          x: cx + 8 + Math.sin(t * 14 + i + 2) * 1.5,
+          y: figY + 20 + (i / 11) * Math.max(20, padY - (figY + 20)),
+        }));
+        drawPhosphorCurve(ctx, leftJet, '#00E5FF', 2.2, 0.9);
+        drawPhosphorCurve(ctx, rightJet, '#00E5FF', 2.2, 0.9);
+        drawAdditiveGlowDot(ctx, cx, padY, 26 + (humanMassKg / 300) * 18, '0, 229, 255', 0.75);
+
+        // Articulated Flight-Rig Suit Silhouette
         ctx.fillStyle = '#0D172B';
-        ctx.strokeStyle = '#FFFFFF';
+        ctx.strokeStyle = '#E2E8F0';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(cx, figY - 18, 9, 0, Math.PI * 2); // head
+        ctx.arc(cx, figY - 18, 9, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.strokeRect(cx - 10, figY - 8, 20, 24); // torso
-        ctx.fillStyle = '#00E5FF';
-        ctx.beginPath();
-        ctx.arc(cx, figY + 2, 3.5, 0, Math.PI * 2); // chest arc reactor!
-        ctx.fill();
+        ctx.fillRect(cx - 11, figY - 8, 22, 26);
+        ctx.strokeRect(cx - 11, figY - 8, 22, 26);
+        drawAdditiveGlowDot(ctx, cx, figY + 2, 10, '0, 229, 255', 1.0);
 
-        // Height ruler line
-        ctx.strokeStyle = 'rgba(255, 230, 0, 0.5)';
+        // Upward F_lift vs Downward mg Vector Arrows
+        const vecLen = 20 + (humanMassKg / 300) * 32;
+        drawVectorArrow(ctx, cx - 44, figY + 6, cx - 44, figY + 6 - vecLen, '#00FF66', 2.0, 6);
+        drawVectorArrow(ctx, cx - 26, figY + 6, cx - 26, figY + 6 + vecLen, '#EF4444', 2.0, 6);
+        ctx.fillStyle = '#00FF66';
+        ctx.font = '600 9px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('F_lift', cx - 50, figY - 4);
+        ctx.fillStyle = '#EF4444';
+        ctx.fillText('mg', cx - 32, figY + 22);
+
+        // Altitude Ruler Line & Readout
+        ctx.strokeStyle = 'rgba(255, 230, 0, 0.55)';
         ctx.setLineDash([4, 3]);
         ctx.beginPath();
-        ctx.moveTo(cx + 55, figY);
-        ctx.lineTo(cx + 55, padY);
+        ctx.moveTo(cx + 42, figY);
+        ctx.lineTo(cx + 42, padY);
         ctx.stroke();
         ctx.setLineDash([]);
 
         ctx.fillStyle = '#FFE600';
-        ctx.font = '600 11px monospace';
+        ctx.font = '600 10px monospace';
         ctx.textAlign = 'left';
-        ctx.fillText(`h = ${liftHeightM} m`, cx + 64, (figY + padY) / 2);
-        ctx.fillText(`m = ${humanMassKg} kg (${Math.round(humanWeightN)} N)`, cx + 64, figY + 4);
+        ctx.fillText(`h = ${liftHeightM} m`, cx + 50, (figY + padY) / 2);
+        ctx.fillText(`m = ${humanMassKg} kg (${Math.round(humanWeightN)} N)`, cx + 50, figY + 2);
       } else {
-        // Nanotech Shield + Stefan-Boltzmann Heat Radiators
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.strokeStyle = '#00E5FF';
-        ctx.lineWidth = 2;
-        for (let ring = 0; ring < 3; ring++) {
-          ctx.beginPath();
-          ctx.arc(0, 0, 42 + ring * 26, t * (ring % 2 === 0 ? 0.5 : -0.5), t * (ring % 2 === 0 ? 0.5 : -0.5) + 4.4);
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        // Thermal Wave Rings
+        // Nanotech Armor Shield + Stefan-Boltzmann T⁴ Thermal Corona
         const heatRatio = Math.min(1, radiatorTempK / 1800);
-        ctx.fillStyle = `rgba(255, ${Math.round(200 - heatRatio * 140)}, 40, 0.25)`;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 42, 0, Math.PI * 2);
-        ctx.fill();
+        const rgbTuple = heatRatio > 0.65 ? '255, 110, 40' : heatRatio > 0.35 ? '251, 191, 36' : '0, 229, 255';
+        const hexCol = heatRatio > 0.65 ? '#FB923C' : heatRatio > 0.35 ? '#FBBF24' : '#00E5FF';
+
+        drawAdditiveGlowDot(ctx, cx, cy, 85 + heatRatio * 45 + pulse * 14, rgbTuple, 0.65 + heatRatio * 0.3);
+
+        // Spinning Segmented Nanotech Concentric Lattice Rings
+        for (let ring = 0; ring < 3; ring++) {
+          const r = 42 + ring * 26;
+          const pts: { x: number; y: number }[] = [];
+          const base = t * (ring % 2 === 0 ? 0.55 : -0.55);
+          for (let i = 0; i <= 28; i++) {
+            const a = base + (i / 28) * Math.PI * 1.45;
+            pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+          }
+          drawPhosphorCurve(ctx, pts, hexCol, 2.0, 0.85);
+        }
+
+        // Outward Thermal Radiation Vectors T^4
+        for (let aIdx = 0; aIdx < 6; aIdx++) {
+          const a = (aIdx / 6) * Math.PI * 2 + t * 0.3;
+          const len = 18 + heatRatio * 34;
+          drawVectorArrow(
+            ctx,
+            cx + Math.cos(a) * 54,
+            cy + Math.sin(a) * 54,
+            cx + Math.cos(a) * (54 + len),
+            cy + Math.sin(a) * (54 + len),
+            hexCol,
+            1.6,
+            5
+          );
+        }
+
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '600 12px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`${radiatedKw.toFixed(1)} kW Radiated`, cx, cy + 4);
+        ctx.fillText(`${radiatedKw.toFixed(1)} kW T⁴ Radiated`, cx, cy + 4);
       }
 
-      // Stark HUD Border & Telemetry Labels
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(10, 10, w - 20, h - 20);
+      // Top Left Watermark
       ctx.fillStyle = '#00E5FF';
       ctx.font = '600 10px monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(`STARK INDUSTRIES × CERN PHYSICS // MODULE: ${mode.toUpperCase()}`, 20, 28);
+      ctx.fillText(`STARK INDUSTRIES × CERN CAD // MODULE: ${mode.toUpperCase()}`, 18, 22);
 
-      if (!reduceMotion) raf = requestAnimationFrame(draw);
+      if (isPlaying && !reduceMotion && isVisible) {
+        raf = requestAnimationFrame(draw);
+      }
     };
 
     draw();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      cleanupVis();
+    };
   }, [
     mode,
+    isPlaying,
     fuel,
     confinementT,
     powerDrawGw,
@@ -406,7 +524,7 @@ export const StarkArcReactorLab: React.FC = () => {
           'Arc Reactor = A magnetic tokamak ring (like ITER & CERN) converting fusion energy into 3 Gigawatts of electricity—enough to power an entire city!',
           'In Iron Man 2, Tony literally builds a CERN-style particle accelerator in his basement to smash atoms and synthesize a brand-new stable element!'
         ]}
-        whatToTry="Switch between the 4 Stark Tech tabs below: Arc Reactor Core, Basement Accelerator, Repulsor Thrusters, and Nanotech Shield!"
+        whatToTry="Switch between all 5 Stark Tech tabs below: Arc Reactor Core, Basement Accelerator, Repulsor Thrusters, Nanotech Shield, and Lift Human (Energy / kg)!"
         citationLabel="Magnetic Confinement, Relativistic Propulsion & Stefan-Boltzmann Thermal Physics"
       />
 
@@ -721,8 +839,36 @@ export const StarkArcReactorLab: React.FC = () => {
         {/* Right: Live Holographic Viewport + Movie vs Physics Verifier */}
         <div className="lg:col-span-7 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-4 flex flex-col justify-between">
           <div className="space-y-4">
-            <div className="border-2 border-black bg-[#040812] overflow-hidden">
-              <canvas ref={canvasRef} className="w-full h-[300px] block" />
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black text-xs font-mono">
+              <span className="text-white font-semibold">
+                {mode === 'reactor' && 'Arc Reactor Toroidal Magnetic Confinement Chamber'}
+                {mode === 'accelerator' && 'Basement Heavy-Ion Synthesis Beamline (UHV)'}
+                {mode === 'repulsor' && 'Ionized Plasma Thruster & Mach Shock Chamber'}
+                {mode === 'nanotech' && 'Nanotech Lattice & Stefan-Boltzmann Radiator'}
+                {mode === 'human-lift' && 'Calibrated Vertical Propulsion & Energy-by-kg Rig'}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={triggerStarkPulse}
+                  className="px-2.5 py-1 bg-cern-cyan hover:bg-sky-300 text-black font-semibold border border-black cursor-pointer inline-flex items-center gap-1"
+                >
+                  <Crosshair className="w-3.5 h-3.5" />
+                  <span>Pulse System</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying((p) => !p)}
+                  className="px-2.5 py-1 bg-canvas-sub hover:bg-canvas-raised text-white border border-black cursor-pointer inline-flex items-center gap-1"
+                >
+                  {isPlaying ? <Pause className="w-3.5 h-3.5 text-amber-300" /> : <Play className="w-3.5 h-3.5 text-emerald-400" />}
+                  <span>{isPlaying ? 'Pause' : 'Play'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="border-2 border-black bg-[#03060D] overflow-hidden">
+              <canvas ref={canvasRef} className="w-full h-[320px] block" />
             </div>
 
             {/* Live Status & Metrics Grid */}

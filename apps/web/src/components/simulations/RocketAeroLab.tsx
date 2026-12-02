@@ -4,10 +4,14 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import {
   ROCKET_ENGINES,
+  PAYLOAD_CATALOG,
+  ORBIT_TARGETS,
   calculateRocketPropulsion,
+  calculateRocketMissionPayload,
   calculateAeroAndJet,
   type JetCycleType,
 } from '@cern-x/sim-core';
+import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
@@ -24,9 +28,10 @@ import {
   Rocket,
   Flame,
   Wind,
+  Package,
   Play,
   Pause,
-  Crosshair,
+  RotateCcw,
   ShieldCheck,
   AlertTriangle,
   BookOpen,
@@ -39,6 +44,42 @@ interface RocketAeroLabProps {
   onSubTabChange?: (tab: AeroSubTab) => void;
   embedded?: boolean;
 }
+
+const ELI5_BY_AERO_TAB: Record<
+  AeroSubTab,
+  { title: string; analogy: string; points: [string, string]; prompt: string }
+> = {
+  rockets: {
+    title: 'ELI5: Rocket Centre & Payload Centre (Why Space Needs Huge Fuel Tanks)',
+    analogy:
+      'Think of a Diwali sky-rocket or letting go of a blown-up balloon: hot gas shoots DOWN at extreme speed, pushing the rocket UP even in empty space where there is zero air! Look at our Payload Centre: ~85% of a rocket at liftoff is pure liquid fuel & oxygen, just to put a tiny 2–4% satellite or crew capsule into orbit!',
+    points: [
+      'Mach Shock Diamonds form when Earth’s air pressure squeezes the supersonic exhaust beam into criss-cross light pulses—then vanish in vacuum!',
+      'Staging (dropping heavy empty tanks) + Fairing release (shedding nose shells in space) lets light upper stages reach 28,000 km/h orbital speed.',
+    ],
+    prompt: 'Pick Merlin 1D (9x Falcon 9), Raptor 3, or ISRO CE-20, select a Payload + Orbit target, and press Launch Mission Sequence!',
+  },
+  jets: {
+    title: 'ELI5: Jet Engines (Breathing Free Air vs Carrying Heavy Oxygen)',
+    analogy:
+      'Unlike rockets that haul heavy oxygen tanks, passenger jets act like giant vacuum-cleaner leaf-blowers: spinning front blades scoop free oxygen right out of the sky, squeeze it tight, burn fuel inside, and blast fast hot air backward!',
+    points: [
+      'Turbofans spin huge front fans quietly at ~900 km/h (Mach 0.85); Afterburners dump extra fuel behind turbines to break Mach 2!',
+      'Past Mach 3, spinning metal fan blades would melt—so Ramjets & Scramjets ditch ALL moving blades and use shock waves alone to squeeze air!',
+    ],
+    prompt: 'Switch between Turbofan, Afterburner, Ramjet & Scramjet cycles and push Mach from 0.85 up to 6.0!',
+  },
+  aero: {
+    title: 'ELI5: Supersonic Aerodynamics, Lift, Stall & Sonic Booms',
+    analogy:
+      'Stick your hand flat out of a fast car or train window and tilt it slightly upward: rushing air gets pushed downward, which pushes your hand UP (Lift)! Tilt too steeply (>15°), air tumbles behind your hand (Stall!), and fly faster than sound (Mach 1), air cannot move aside fast enough—stacking into a V-shaped sonic boom cone!',
+    points: [
+      'Subsonic airplanes create gentle ripples ahead of their nose; above Mach 1.0, pressure waves stack into a sharp yellow Mach shock cone sin μ = 1/M.',
+      'Hypersonic speed (>Mach 3) squeezes air molecules so fiercely at the nose that air itself glows like plasma (>1,000 K)!',
+    ],
+    prompt: 'Push Flight Speed past Mach 1.0 to see the V-shaped shock cone snap back, then raise Wing Angle past 15° to watch Stall eddies!',
+  },
+};
 
 export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
   activeSubTab,
@@ -55,28 +96,53 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
 
-  // Rocket Engine Bench State
+  // Rocket Centre State
   const [engineId, setEngineId] = useState<string>('merlin-1d');
+  const [clusterCount, setClusterCount] = useState<number>(9);
+  const [propellantTons, setPropellantTons] = useState<number>(505);
   const [throttlePct, setThrottlePct] = useState<number>(100);
-  const [altitudeKm, setAltitudeKm] = useState<number>(0);
-  const [massRatio, setMassRatio] = useState<number>(10.0);
-  const [launchMassTons, setLaunchMassTons] = useState<number>(60);
+  const [altitudeKm, setAltitudeKm] = useState<number>(12);
+
+  // Payload Centre State
+  const [payloadId, setPayloadId] = useState<string>('starlink-batch');
+  const [payloadTons, setPayloadTons] = useState<number>(16.5);
+  const [orbitId, setOrbitId] = useState<'leo' | 'gto' | 'lunar' | 'mars'>('leo');
 
   // Jet & Aerodynamics State
   const [jetCycle, setJetCycle] = useState<JetCycleType>('afterburner');
   const [mach, setMach] = useState<number>(1.85);
   const [jetAltKm, setJetAltKm] = useState<number>(12);
   const [aoaDeg, setAoaDeg] = useState<number>(6);
-  const [wingAreaM2, setWingAreaM2] = useState<number>(42);
+  const [wingAreaM2] = useState<number>(42);
 
   const selectedEngine = useMemo(
     () => ROCKET_ENGINES.find((e) => e.id === engineId) ?? ROCKET_ENGINES[0],
     [engineId]
   );
+  const selectedPayload = useMemo(
+    () => PAYLOAD_CATALOG.find((p) => p.id === payloadId) ?? PAYLOAD_CATALOG[0],
+    [payloadId]
+  );
+  const selectedOrbit = useMemo(
+    () => ORBIT_TARGETS.find((o) => o.id === orbitId) ?? ORBIT_TARGETS[0],
+    [orbitId]
+  );
+
+  const mission = useMemo(
+    () => calculateRocketMissionPayload(selectedEngine, clusterCount, propellantTons, payloadTons, selectedOrbit),
+    [selectedEngine, clusterCount, propellantTons, payloadTons, selectedOrbit]
+  );
 
   const rocket = useMemo(
-    () => calculateRocketPropulsion(selectedEngine, throttlePct, altitudeKm, massRatio, launchMassTons),
-    [selectedEngine, throttlePct, altitudeKm, massRatio, launchMassTons]
+    () =>
+      calculateRocketPropulsion(
+        selectedEngine,
+        throttlePct,
+        altitudeKm,
+        mission.padTotalMassTons / Math.max(2, mission.padTotalMassTons - propellantTons),
+        mission.padTotalMassTons
+      ),
+    [selectedEngine, throttlePct, altitudeKm, mission.padTotalMassTons, propellantTons]
   );
 
   const aero = useMemo(
@@ -86,32 +152,33 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef<number>(0);
-  const pulseRef = useRef<number>(1);
+  const launchProgressRef = useRef<number>(0.18); // 0 -> 1 orbital mission sequence
 
-  const triggerIgnition = () => {
-    pulseRef.current = 1.0;
+  const triggerLaunchSequence = () => {
+    launchProgressRef.current = 0.02;
+    setIsPlaying(true);
   };
 
-  // Quantitative Live SVG Plot
+  // Live Quantitative SVG Plot
   const curveSvg = useMemo(() => {
     const pts: string[] = [];
     if (subTab === 'rockets') {
+      // Plot 2-stage Delta-v vs Payload Mass (1t..100t)
       for (let i = 0; i <= 28; i++) {
-        const mr = 1.5 + (i / 28) * 18.5;
-        const dv = (rocket.effectiveExhaustMs * Math.log(mr)) / 1000;
-        const x = 14 + ((mr - 1.5) / 18.5) * 252;
-        const y = 84 - Math.min(72, (dv / 14) * 72);
+        const pTons = 1 + (i / 28) * 99;
+        const dv = calculateRocketMissionPayload(selectedEngine, clusterCount, propellantTons, pTons, selectedOrbit).twoStageDeltaVKmS;
+        const x = 14 + ((pTons - 1) / 99) * 252;
+        const y = 84 - Math.min(72, (dv / 18) * 72);
         pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
       }
-      const curDv = rocket.deltaVKmS;
       return {
-        title: `Tsiolkovsky Δv vs Mass Ratio (${selectedEngine.agency} ${selectedEngine.name})`,
-        legend: `LEO 7.8 km/s`,
+        title: `2-Stage Δv vs Payload Mass (${clusterCount}× ${selectedEngine.name})`,
+        legend: `Req ${selectedOrbit.requiredDeltaVKmS} km/s`,
         path: pts.join(' '),
-        dotX: 14 + ((massRatio - 1.5) / 18.5) * 252,
-        dotY: 84 - Math.min(72, (curDv / 14) * 72),
-        threshY: 84 - Math.min(72, (7.8 / 14) * 72),
-        threshLabel: 'LEO 7.8 km/s',
+        dotX: 14 + ((Math.min(100, payloadTons) - 1) / 99) * 252,
+        dotY: 84 - Math.min(72, (mission.twoStageDeltaVKmS / 18) * 72),
+        threshY: 84 - Math.min(72, (selectedOrbit.requiredDeltaVKmS / 18) * 72),
+        threshLabel: `${selectedOrbit.id.toUpperCase()} ${selectedOrbit.requiredDeltaVKmS} km/s`,
       };
     }
     if (subTab === 'jets') {
@@ -132,7 +199,6 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         threshLabel: '',
       };
     }
-    // aero: L/D vs Mach showing Transonic Sound Barrier drop
     for (let i = 0; i <= 30; i++) {
       const m = 0.3 + (i / 30) * 4.7;
       const ld = calculateAeroAndJet(m, jetAltKm, aoaDeg, wingAreaM2, jetCycle).liftToDragRatio;
@@ -147,11 +213,11 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       dotX: 14 + ((Math.min(5.0, mach) - 0.3) / 4.7) * 252,
       dotY: 84 - Math.min(72, (aero.liftToDragRatio / 22) * 72),
       threshY: null as number | null,
-      threshLabel: 'Mach 1.0',
+      threshLabel: '',
     };
-  }, [subTab, rocket, selectedEngine, massRatio, jetAltKm, aoaDeg, wingAreaM2, jetCycle, mach, aero]);
+  }, [subTab, selectedEngine, clusterCount, propellantTons, selectedOrbit, payloadTons, mission.twoStageDeltaVKmS, jetAltKm, aoaDeg, wingAreaM2, jetCycle, mach, aero]);
 
-  // First-Grade HiDPI 60 FPS Aerospace CAD Canvas
+  // Cinema-Grade HiDPI 60 FPS Aerospace & Launch Pad Mission Canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -164,223 +230,393 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
 
     const render = () => {
       if (isPlaying && !reduceMotion && isVisible) {
-        phaseRef.current += 0.036;
-        pulseRef.current = Math.max(0.15, pulseRef.current * 0.97);
+        phaseRef.current += 0.04;
+        // Loop launch progress smoothly through staging & payload release
+        launchProgressRef.current += 0.0022;
+        if (launchProgressRef.current > 1.05) launchProgressRef.current = 0.0;
       }
 
-      const vp = setupHiDpiCanvas(canvas, 620, 340);
+      const vp = setupHiDpiCanvas(canvas, 640, 390);
       if (!vp) return;
       const { ctx, width: w, height: h } = vp;
       const t = phaseRef.current;
-      const pulse = pulseRef.current;
+      const lp = Math.min(1, launchProgressRef.current);
 
       drawCernGridBackdrop(ctx, w, h, {
         accentColor: subTab === 'aero' ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255, 176, 32, 0.075)',
-        bgInner: subTab === 'aero' ? '#07152B' : '#140F1C',
+        bgInner: subTab === 'aero' ? '#07152B' : '#120D1B',
         bgOuter: '#03060D',
         gridStep: 26,
         showScanlines: true,
         showCrosshair: false,
       });
 
-      const cy = h * 0.45;
-
       if (subTab === 'rockets') {
-        const bellStartX = 110;
-        const nozzleExitX = 188;
-        const thrustScale = Math.min(1, rocket.effectiveThrustKn / 2800);
-        const vacExpand = 1 - rocket.ambientPressureAtm; // 0 = sea level, 1 = vacuum
+        const splitX = w * 0.42;
 
-        // 1. Machined Turbomachinery Dome + Preburner + Copper/Inconel Bell Nozzle
-        const chamberGrad = ctx.createLinearGradient(50, cy - 36, nozzleExitX, cy + 36);
-        chamberGrad.addColorStop(0, '#334155');
-        chamberGrad.addColorStop(0.5, '#64748B');
-        chamberGrad.addColorStop(1, '#1E293B');
-        ctx.fillStyle = chamberGrad;
+        // Vertical separator between Launch/Payload Pad & Engine Cutaway
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(splitX, 34);
+        ctx.lineTo(splitX, h - 58);
+        ctx.stroke();
+
+        // === LEFT PANE: ROCKET LAUNCH STACK & PAYLOAD DEPLOYMENT CENTRE ===
+        const rx = splitX * 0.5;
+        const groundY = h - 78;
+        const padLift = mission.canLiftoffPad ? lp * 175 : Math.sin(t * 14) * 1.2;
+        const baseY = groundY - padLift;
+
+        // Atmospheric bands (Sea Level blue -> Stratosphere indigo -> Space black stars)
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+        for (let s = 0; s < 18; s++) {
+          ctx.fillRect(((s * 67 + 19) % (splitX - 24)) + 12, ((s * 41 + 36) % (h - 140)), 1.5, 1.5);
+        }
+
+        // Launch Tower + Concrete Flame Trench
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(20, groundY + 6, splitX - 36, 10);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5;
+        // Umbilical Gantry Mast
+        ctx.strokeRect(rx - 44, groundY - 120, 12, 126);
+        for (let gy = groundY - 110; gy < groundY; gy += 18) {
+          ctx.beginPath();
+          ctx.moveTo(rx - 44, gy);
+          ctx.lineTo(rx - 32, gy + 12);
+          ctx.stroke();
+        }
+
+        // Pad Steam & Ignition Exhaust Billows when near pad (lp < 0.35)
+        if (lp < 0.35) {
+          const steamAlpha = Math.max(0.15, 1 - lp / 0.35);
+          for (let sm = -3; sm <= 3; sm++) {
+            const puffX = rx + sm * 18 + Math.sin(t * 7 + sm) * 6;
+            drawAdditiveGlowDot(ctx, puffX, groundY + 2, 18 * steamAlpha, '255, 180, 90', 0.55 * steamAlpha);
+          }
+        }
+
+        // Stage Separation offsets
+        const s1Sep = lp > 0.52 ? (lp - 0.52) * 120 : 0;
+        const fairingOpen = lp > 0.68 ? Math.min(28, (lp - 0.68) * 95) : 0;
+        const payloadPop = lp > 0.78 ? Math.min(34, (lp - 0.78) * 165) : 0;
+
+        // Stage 1 Booster (Drops away after MECO at lp=0.52!)
+        ctx.save();
+        ctx.globalAlpha = lp > 0.52 ? Math.max(0.2, 1 - (lp - 0.52) * 2.2) : 1;
+        ctx.fillStyle = '#E2E8F0';
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(rx - 9, baseY - 56 + s1Sep, 18, 52);
+        ctx.strokeRect(rx - 9, baseY - 56 + s1Sep, 18, 52);
+        // Agency accent stripe
+        ctx.fillStyle = selectedEngine.accentHex;
+        ctx.fillRect(rx - 9, baseY - 20 + s1Sep, 18, 6);
+        // Stage 1 Engine Flame
+        if (lp <= 0.52 && mission.canLiftoffPad) {
+          drawAdditiveGlowDot(ctx, rx, baseY + 4, 18 + Math.sin(t * 25) * 4, '255, 180, 40', 0.95);
+        }
+        ctx.restore();
+
+        // Stage 2 Upper Tank + Vacuum Engine
+        const s2Y = baseY - 88;
+        ctx.fillStyle = '#CBD5E1';
+        ctx.strokeStyle = '#0F172A';
+        ctx.fillRect(rx - 8, s2Y, 16, 28);
+        ctx.strokeRect(rx - 8, s2Y, 16, 28);
+        if (lp > 0.52) {
+          drawAdditiveGlowDot(ctx, rx, s2Y + 32, 14 + Math.sin(t * 18) * 3, '0, 229, 255', 0.9);
+        }
+
+        // Max-Q Transonic Vapor Cone flashing between lp 0.22..0.40
+        if (lp > 0.22 && lp < 0.42 && mission.canLiftoffPad) {
+          drawPhosphorCurve(
+            ctx,
+            [
+              { x: rx - 28, y: s2Y + 6 },
+              { x: rx, y: s2Y - 12 },
+              { x: rx + 28, y: s2Y + 6 },
+            ],
+            '#FFFFFF',
+            1.6,
+            0.75
+          );
+        }
+
+        // Payload Satellite / Capsule inside Fairing Bay
+        const payY = s2Y - 18 - payloadPop;
+        drawAdditiveGlowDot(ctx, rx, payY, 12, '0, 255, 102', lp > 0.72 ? 0.9 : 0.45);
+        ctx.fillStyle = '#FFE600';
+        ctx.fillRect(rx - 5, payY - 5, 10, 10);
+        if (lp > 0.78) {
+          // Unfolded Solar Arrays!
+          ctx.fillStyle = '#00E5FF';
+          ctx.fillRect(rx - 22, payY - 3, 15, 6);
+          ctx.fillRect(rx + 7, payY - 3, 15, 6);
+        }
+
+        // Fairing Clam-Shell Halves opening at lp > 0.68
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(rx + side * fairingOpen, s2Y - 2);
+          ctx.rotate(side * (fairingOpen / 28) * 0.45);
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(side * 10, 0);
+          ctx.quadraticCurveTo(side * 9, -22, 0, -32);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Orbital Trajectory Arc on Payload Deployment
+        if (lp > 0.75 && mission.payloadDelivered) {
+          const arcPts = Array.from({ length: 18 }, (_, i) => ({
+            x: rx + i * 7,
+            y: payY - Math.sin((i / 17) * 1.4) * 26,
+          }));
+          drawPhosphorCurve(ctx, arcPts, '#00FF66', 1.4, 0.75);
+        }
+
+        // Left Pane Phase Label
+        const phaseTxt = !mission.canLiftoffPad
+          ? `TWR ${mission.liftoffTwr.toFixed(2)} < 1.15 · TOO HEAVY TO LIFTOFF!`
+          : lp < 0.22
+          ? 'STAGE 1 LIFTOFF · PAD CLAMP RELEASE'
+          : lp < 0.52
+          ? 'MAX-Q SUPERSONIC CLIMB'
+          : lp < 0.68
+          ? 'MECO & STAGE 2 IGNITION'
+          : lp < 0.82
+          ? 'FAIRING JETTISON · PAYLOAD EXPOSED'
+          : mission.payloadDelivered
+          ? `PAYLOAD IN ${selectedOrbit.id.toUpperCase()} ORBIT!`
+          : `FUEL EXHAUSTED (${mission.twoStageDeltaVKmS.toFixed(1)}/${selectedOrbit.requiredDeltaVKmS} km/s)`;
+
+        ctx.fillStyle = mission.payloadDelivered || lp < 0.75 ? '#00E5FF' : '#FFB020';
+        ctx.font = '600 8.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(phaseTxt, rx, 44);
+
+        // === RIGHT PANE: CUTAWAY ENGINE NOZZLE, TURBOPUMP & MACH DIAMONDS ===
+        const rCy = h * 0.43;
+        const engLeft = splitX + 26;
+        const throatX = engLeft + 62;
+        const exitX = throatX + 76;
+        const thrustNorm = Math.min(1, rocket.effectiveThrustKn / 2800);
+        const vacExpand = 1 - rocket.ambientPressureAtm;
+
+        // Animated LOX (cyan) + Fuel (amber) feed pipes + flowing droplets
+        drawPhosphorCurve(ctx, [{ x: engLeft - 8, y: rCy - 46 }, { x: engLeft + 18, y: rCy - 20 }], '#00E5FF', 2.0, 0.8);
+        drawPhosphorCurve(ctx, [{ x: engLeft - 8, y: rCy + 46 }, { x: engLeft + 18, y: rCy + 20 }], '#FBBF24', 2.0, 0.8);
+        const dropProg = (t * 1.8) % 1;
+        drawAdditiveGlowDot(ctx, engLeft - 8 + dropProg * 26, rCy - 46 + dropProg * 26, 7, '0, 229, 255', 0.9);
+        drawAdditiveGlowDot(ctx, engLeft - 8 + dropProg * 26, rCy + 46 - dropProg * 26, 7, '251, 191, 36', 0.9);
+
+        // Chamber & De Laval Regenerative Cooling Bell Profile
+        const bellGrad = ctx.createLinearGradient(engLeft, rCy - 40, exitX, rCy + 40);
+        bellGrad.addColorStop(0, '#475569');
+        bellGrad.addColorStop(0.5, '#1E293B');
+        bellGrad.addColorStop(1, '#334155');
+        ctx.fillStyle = bellGrad;
         ctx.strokeStyle = selectedEngine.accentHex;
         ctx.lineWidth = 1.8;
+        ctx.fillRect(engLeft + 12, rCy - 26, 36, 52);
+        ctx.strokeRect(engLeft + 12, rCy - 26, 36, 52);
 
-        // Injector Manifold & Chamber
-        ctx.fillRect(54, cy - 28, 42, 56);
-        ctx.strokeRect(54, cy - 28, 42, 56);
+        // Spinning Turbopump Impeller inside Preburner Dome
+        const pumpX = engLeft + 26;
+        for (let b = 0; b < 4; b++) {
+          const a = t * 14 + (b * Math.PI) / 2;
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(pumpX, rCy);
+          ctx.lineTo(pumpX + Math.cos(a) * 11, rCy + Math.sin(a) * 11);
+          ctx.stroke();
+        }
 
-        // Convergent-Divergent De Laval Bell Profile
+        // Nozzle Skirt
         ctx.beginPath();
-        ctx.moveTo(96, cy - 24);
-        ctx.lineTo(bellStartX, cy - 13);
-        ctx.quadraticCurveTo(bellStartX + 36, cy - 34, nozzleExitX, cy - 42);
-        ctx.lineTo(nozzleExitX, cy + 42);
-        ctx.quadraticCurveTo(bellStartX + 36, cy + 34, bellStartX, cy + 13);
-        ctx.lineTo(96, cy + 24);
+        ctx.moveTo(engLeft + 48, rCy - 22);
+        ctx.lineTo(throatX, rCy - 12);
+        ctx.quadraticCurveTo(throatX + 34, rCy - 32, exitX, rCy - 40);
+        ctx.lineTo(exitX, rCy + 40);
+        ctx.quadraticCurveTo(throatX + 34, rCy + 32, throatX, rCy + 12);
+        ctx.lineTo(engLeft + 48, rCy + 22);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Chamber Throat Glowing Hotspot
         const isMethalox = selectedEngine.propellant.includes('Methane');
         const isHydrolox = selectedEngine.propellant.includes('LH');
-        const flameTuple = isMethalox ? '168, 85, 247' : isHydrolox ? '0, 229, 255' : '255, 160, 40';
-        const flameHex = isMethalox ? '#C084FC' : isHydrolox ? '#38BDF8' : '#FBBF24';
+        const fTuple = isMethalox ? '168, 85, 247' : isHydrolox ? '0, 229, 255' : '255, 160, 40';
+        const fHex = isMethalox ? '#C084FC' : isHydrolox ? '#38BDF8' : '#FBBF24';
 
-        drawAdditiveGlowDot(ctx, bellStartX, cy, 26 + pulse * 12, flameTuple, 0.95);
+        drawAdditiveGlowDot(ctx, throatX, rCy, 24 + (throttlePct / 100) * 10, fTuple, 0.95);
 
-        // 2. Supersonic Exhaust Plume: Sea-Level Mach Shock Diamonds vs Vacuum Bell Flare
-        const plumeLen = Math.min(w - nozzleExitX - 24, 150 + thrustScale * 220 + vacExpand * 60);
-        const exitHalfH = 40;
-        const flareHalfH = exitHalfH * (1 - (1 - vacExpand) * 0.15 + vacExpand * 1.45);
-
-        const topEdge: { x: number; y: number }[] = [];
-        const botEdge: { x: number; y: number }[] = [];
-        for (let i = 0; i <= 24; i++) {
-          const u = i / 24;
-          const x = nozzleExitX + u * plumeLen;
-          // At sea level, pressure pinches beam into periodic Mach shock wave pinches!
-          const pinchWave = (1 - vacExpand) * Math.sin(u * 18 - t * 14) * 7 * (1 - u * 0.4);
-          const radiusY = exitHalfH + (flareHalfH - exitHalfH) * Math.pow(u, 0.72) + pinchWave;
-          topEdge.push({ x, y: cy - radiusY });
-          botEdge.push({ x, y: cy + radiusY });
+        // Dynamic Supersonic Exhaust Beam + Crisp Mach Shock-Diamond Lattice
+        const plumeLen = Math.min(w - exitX - 18, 115 + thrustNorm * 110 + vacExpand * 35);
+        const flareR = 38 * (1 - (1 - vacExpand) * 0.14 + vacExpand * 1.35);
+        const topE: { x: number; y: number }[] = [];
+        const botE: { x: number; y: number }[] = [];
+        for (let i = 0; i <= 20; i++) {
+          const u = i / 20;
+          const pinch = (1 - vacExpand) * Math.sin(u * 18 - t * 16) * 6 * (1 - u * 0.35);
+          const ry = 38 + (flareR - 38) * Math.pow(u, 0.72) + pinch;
+          topE.push({ x: exitX + u * plumeLen, y: rCy - ry });
+          botE.push({ x: exitX + u * plumeLen, y: rCy + ry });
         }
-        drawPhosphorCurve(ctx, topEdge, flameHex, 1.9, 0.9);
-        drawPhosphorCurve(ctx, botEdge, flameHex, 1.9, 0.9);
+        drawPhosphorCurve(ctx, topE, fHex, 1.8, 0.9);
+        drawPhosphorCurve(ctx, botE, fHex, 1.8, 0.9);
 
-        // Glowing Mach Shock Diamonds (visible when atmospheric pressure compresses plume!)
-        const diamondCount = Math.max(1, Math.round(7 * (1 - vacExpand * 0.75)));
-        for (let d = 1; d <= diamondCount; d++) {
-          const du = d / (diamondCount + 0.6);
-          const dx = nozzleExitX + du * plumeLen;
-          const fade = Math.max(0.15, (1 - du * 0.75) * (1 - vacExpand * 0.65));
-          drawAdditiveGlowDot(ctx, dx, cy, 18 * fade + pulse * 6, flameTuple, fade);
-          if (vacExpand < 0.7) {
-            drawPhosphorCurve(
-              ctx,
-              [
-                { x: dx - 18, y: cy - 18 * (1 - du * 0.3) },
-                { x: dx, y: cy },
-                { x: dx - 18, y: cy + 18 * (1 - du * 0.3) },
-              ],
-              '#FFFFFF',
-              1.1,
-              fade * 0.65
-            );
-          }
+        const dCount = Math.max(1, Math.round(6 * (1 - vacExpand * 0.75)));
+        for (let d = 1; d <= dCount; d++) {
+          const du = d / (dCount + 0.5);
+          const dx = exitX + du * plumeLen;
+          const fade = Math.max(0.2, (1 - du * 0.7) * (1 - vacExpand * 0.6));
+          drawAdditiveGlowDot(ctx, dx, rCy, 15 * fade, fTuple, fade);
         }
 
-        // Thrust Vector Arrow
-        drawVectorArrow(ctx, 50, cy, 16, cy, '#00FF66', 2.4, 7);
-        ctx.fillStyle = '#00FF66';
+        ctx.fillStyle = '#CBD5E1';
         ctx.font = '600 9px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('THRUST', 32, cy - 12);
+        ctx.fillText(`${selectedEngine.agency} ${selectedEngine.name} CUTAWAY (${rocket.expansionRegime})`, splitX + (w - splitX) / 2, 44);
 
-        // Bottom Engine Readout Strip
-        const stripTop = h - 54;
+        // Bottom Global Mission Telemetry Bar
+        const stripTop = h - 50;
         ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
-        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.fillRect(16, stripTop, w - 32, 34);
         ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
-        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.strokeRect(16, stripTop, w - 32, 34);
         ctx.fillStyle = selectedEngine.accentHex;
         ctx.font = '600 9.5px monospace';
         ctx.textAlign = 'left';
         ctx.fillText(
-          `${selectedEngine.agency} ${selectedEngine.name} · NOZZLE: ${rocket.expansionRegime} · F=${Math.round(rocket.effectiveThrustKn).toLocaleString()} kN · ṁ=${Math.round(rocket.massFlowKgS)} kg/s`,
+          `${clusterCount}× ${selectedEngine.name} · LIFTOFF THRUST ${Math.round(mission.clusterThrustSlKn).toLocaleString()} kN · PAYLOAD: ${payloadTons.toFixed(1)}t (${mission.payloadFractionPct.toFixed(1)}% OF ROCKET MASS)`,
           24,
-          stripTop + 23
+          stripTop + 21
         );
       } else if (subTab === 'jets') {
-        // Air-Breathing Jet Engine Cross-Section (Intake -> Fan/Compressor -> Combustor -> Exhaust)
+        const cy = h * 0.45;
         const inX = 95;
-        const combX = 275;
-        const nozX = 370;
+        const compEnd = 225;
+        const combX = 315;
+        const nozX = 415;
 
         // Cowl Nacelle Profile
         ctx.strokeStyle = '#94A3B8';
-        ctx.fillStyle = 'rgba(30, 41, 59, 0.72)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(inX, cy - 48);
-        ctx.lineTo(combX, cy - 40);
+        ctx.moveTo(inX, cy - 52);
+        ctx.lineTo(compEnd, cy - 38);
+        ctx.lineTo(combX, cy - 44);
         ctx.lineTo(nozX, cy - 28);
         ctx.lineTo(nozX, cy + 28);
-        ctx.lineTo(combX, cy + 40);
-        ctx.lineTo(inX, cy + 48);
+        ctx.lineTo(combX, cy + 44);
+        ctx.lineTo(compEnd, cy + 38);
+        ctx.lineTo(inX, cy + 52);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Spinning Fan & Compressor Blades (hidden/fixed for Ramjet/Scramjet)
+        // Station Labels neatly above casing
+        const stations = [
+          { x: inX, lbl: 'INTAKE' },
+          { x: (inX + compEnd) / 2, lbl: 'COMPRESS' },
+          { x: combX - 25, lbl: 'COMBUSTOR' },
+          { x: nozX, lbl: 'NOZZLE' },
+        ];
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '600 8.5px monospace';
+        ctx.textAlign = 'center';
+        for (const st of stations) ctx.fillText(st.lbl, st.x, cy - 62);
+
+        // Spinning Multi-Stage Axial Fan + Compressor Blades
         if (jetCycle === 'turbofan' || jetCycle === 'afterburner') {
-          for (let stage = 0; stage < 4; stage++) {
-            const sx = inX + 26 + stage * 24;
-            const bladeH = 42 - stage * 4;
-            ctx.strokeStyle = '#00E5FF';
-            ctx.lineWidth = 2;
-            const spinMod = Math.sin(t * 14 + stage * 1.1);
-            ctx.beginPath();
-            ctx.moveTo(sx, cy - bladeH * Math.abs(spinMod));
-            ctx.lineTo(sx, cy + bladeH * Math.abs(spinMod));
-            ctx.stroke();
+          for (let stage = 0; stage < 5; stage++) {
+            const sx = inX + 20 + stage * 24;
+            const bladeH = 44 - stage * 3.5;
+            const rotPhase = t * (16 - stage * 1.5);
+            ctx.strokeStyle = stage === 0 ? '#00E5FF' : '#38BDF8';
+            ctx.lineWidth = stage === 0 ? 2.6 : 1.8;
+            for (let b = -1; b <= 1; b += 2) {
+              const tipY = Math.sin(rotPhase + stage * 0.8 + b) * bladeH;
+              ctx.beginPath();
+              ctx.moveTo(sx, cy);
+              ctx.lineTo(sx, cy + tipY);
+              ctx.stroke();
+            }
           }
         } else {
-          // Supersonic Oblique Intake Shock Cone Wedge for Ramjet / Scramjet
+          // Supersonic Oblique Shock Spike for Ramjet / Scramjet
           drawPhosphorCurve(
             ctx,
             [
-              { x: inX - 38, y: cy },
-              { x: inX + 18, y: cy - 38 },
-              { x: inX + 18, y: cy + 38 },
-              { x: inX - 38, y: cy },
+              { x: inX - 42, y: cy },
+              { x: inX + 30, y: cy - 38 },
+              { x: inX + 30, y: cy + 38 },
+              { x: inX - 42, y: cy },
             ],
             '#38BDF8',
-            1.8,
-            0.85
+            2.0,
+            0.9
           );
         }
 
-        // Incoming Airflow Streamlines
-        for (let r = -1; r <= 1; r++) {
-          const ay = cy + r * 20;
-          drawVectorArrow(ctx, 26, ay, inX - 8, ay, '#38BDF8', 1.4, 5);
+        // Animated Swirling Compressed Air Particles flowing through stages
+        for (let p = 0; p < 18; p++) {
+          const u = ((t * (0.45 + mach * 0.14) + p / 18) % 1);
+          const px = 28 + u * (w - 56);
+          const isHot = px > combX - 30;
+          const tuple = !isHot ? '56, 189, 248' : aero.jetEfficiencyPct > 25 ? '251, 146, 60' : '239, 68, 68';
+          const spread = px < inX ? 28 : px < compEnd ? 18 : isHot ? 14 : 22;
+          const py = cy + Math.sin(p * 2.3 + t * 5) * spread;
+          drawAdditiveGlowDot(ctx, px, py, isHot ? 8 : 6, tuple, 0.85);
         }
 
-        // Combustor Flameholder + Afterburner / Scramjet Plume
+        // Combustor & Afterburner Core
         const flameOk = aero.jetEfficiencyPct > 25;
-        drawAdditiveGlowDot(
-          ctx,
-          combX,
-          cy,
-          24 + (aero.jetEfficiencyPct / 100) * 14,
-          flameOk ? '255, 160, 40' : '239, 68, 68',
-          flameOk ? 0.95 : 0.45
-        );
+        drawAdditiveGlowDot(ctx, combX, cy, 26 + (aero.jetEfficiencyPct / 100) * 16, flameOk ? '255, 150, 35' : '239, 68, 68', flameOk ? 0.95 : 0.45);
 
-        const exhaustPts = Array.from({ length: 16 }, (_, i) => {
-          const u = i / 15;
-          return {
-            x: nozX + u * (w - nozX - 28),
-            y: cy + Math.sin(u * 20 - t * 15) * (flameOk ? 10 : 3) * (1 - u * 0.4),
-          };
+        // Exhaust Flame Shock Diamonds
+        const exhaustTop = Array.from({ length: 18 }, (_, i) => {
+          const u = i / 17;
+          return { x: nozX + u * (w - nozX - 24), y: cy - 22 + Math.sin(u * 18 - t * 18) * (flameOk ? 6 : 2) };
         });
-        drawPhosphorCurve(ctx, exhaustPts, flameOk ? '#FB923C' : '#EF4444', flameOk ? 2.4 : 1.2, flameOk ? 0.9 : 0.45);
+        const exhaustBot = Array.from({ length: 18 }, (_, i) => {
+          const u = i / 17;
+          return { x: nozX + u * (w - nozX - 24), y: cy + 22 - Math.sin(u * 18 - t * 18) * (flameOk ? 6 : 2) };
+        });
+        drawPhosphorCurve(ctx, exhaustTop, flameOk ? '#FB923C' : '#EF4444', 2.0, flameOk ? 0.9 : 0.45);
+        drawPhosphorCurve(ctx, exhaustBot, flameOk ? '#FB923C' : '#EF4444', 2.0, flameOk ? 0.9 : 0.45);
 
-        const stripTop = h - 54;
+        const stripTop = h - 50;
         ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
-        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.fillRect(16, stripTop, w - 32, 34);
         ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
-        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.strokeRect(16, stripTop, w - 32, 34);
         ctx.fillStyle = flameOk ? '#00FF66' : '#EF4444';
         ctx.font = '600 9.5px monospace';
         ctx.textAlign = 'left';
         ctx.fillText(
           `CYCLE: ${jetCycle.toUpperCase()} · MACH ${mach.toFixed(2)} (${Math.round(aero.airspeedKmh).toLocaleString()} km/h) · EFFICIENCY: ${Math.round(aero.jetEfficiencyPct)}% · T_stag = ${Math.round(aero.stagnationTempK)} K`,
           24,
-          stripTop + 23
+          stripTop + 21
         );
       } else {
-        // Supersonic Aerodynamics Wind Tunnel & Mach Shock Cone
-        const wingCx = w * 0.48;
+        // === SUPERSONIC AERODYNAMICS WIND TUNNEL ===
+        const cy = h * 0.45;
+        const wingCx = w * 0.47;
         const radAoa = (-aoaDeg * Math.PI) / 180;
 
-        // 1. Incoming Laminar Wind Tunnel Streamlines deflecting over Cambered Foil
+        // 1. Continuous Streamlines + Flowing Animated Air Tracer Droplets
         for (let s = -4; s <= 4; s++) {
           const baseY = cy + s * 22;
           const pts: { x: number; y: number }[] = [];
@@ -389,37 +625,49 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             const dx = x - wingCx;
             const distSq = dx * dx + (baseY - cy) * (baseY - cy);
             const foilBump = Math.exp(-distSq / 4200);
-            const upwash = s <= 0 ? -18 * foilBump * (1 + aoaDeg / 18) : 10 * foilBump;
-            const wakeTurb = aero.stalled && x > wingCx + 35 && Math.abs(s) <= 2 ? Math.sin(x * 0.25 - t * 12 + s) * 11 : 0;
+            const upwash = s <= 0 ? -20 * foilBump * (1 + aoaDeg / 18) : 11 * foilBump;
+            const wakeTurb =
+              aero.stalled && x > wingCx + 32 && Math.abs(s) <= 2 ? Math.sin(x * 0.25 - t * 14 + s) * 14 : 0;
             pts.push({ x, y: baseY + upwash + wakeTurb });
           }
-          drawPhosphorCurve(ctx, pts, aero.stalled && Math.abs(s) <= 2 ? '#EF4444' : '#38BDF8', 1.3, 0.65);
+          drawPhosphorCurve(ctx, pts, aero.stalled && Math.abs(s) <= 2 ? '#EF4444' : '#38BDF8', 1.25, 0.58);
+
+          // Tracer particle sliding along this exact streamline proportional to flight speed!
+          const pFrac = ((t * (0.35 + mach * 0.22) + (s + 4) * 0.11) % 1);
+          const pt = pts[Math.min(pts.length - 1, Math.floor(pFrac * pts.length))];
+          drawAdditiveGlowDot(
+            ctx,
+            pt.x,
+            pt.y,
+            7,
+            aero.stalled && Math.abs(s) <= 2 ? '239, 68, 68' : s <= 0 ? '0, 229, 255' : '148, 163, 184',
+            0.85
+          );
         }
 
-        // 2. Supersonic Prandtl-Meyer / Mach Shock Cone when Mach > 1.0
+        // 2. Twin Bow & Tail Mach Shock Cones when Mach > 1.0
         if (aero.machConeDeg !== null) {
-          const noseX = wingCx - 64;
+          const noseX = wingCx - 66;
           const muRad = (aero.machConeDeg * Math.PI) / 180;
-          const coneSpanX = 240;
-          const coneRiseY = Math.tan(muRad) * coneSpanX;
+          const spanX = 250;
+          const riseY = Math.tan(muRad) * spanX;
           drawPhosphorCurve(
             ctx,
             [
-              { x: noseX + coneSpanX, y: cy - coneRiseY },
+              { x: noseX + spanX, y: cy - riseY },
               { x: noseX, y: cy },
-              { x: noseX + coneSpanX, y: cy + coneRiseY },
+              { x: noseX + spanX, y: cy + riseY },
             ],
             '#FFE600',
-            2.2,
+            2.3,
             0.95
           );
-          // Stagnation thermal plasma on leading edge at hypersonic Mach > 2.5
           if (mach > 2.4) {
-            drawAdditiveGlowDot(ctx, noseX, cy, 18 + (mach - 2.4) * 5, '255, 110, 40', 0.9);
+            drawAdditiveGlowDot(ctx, noseX, cy, 20 + (mach - 2.4) * 6, '255, 110, 40', 0.92);
           }
         }
 
-        // 3. Airfoil / Delta Wing Cross-Section rotated by Angle of Attack
+        // 3. Machined Wing Airfoil Cross-Section rotated cleanly by AoA
         ctx.save();
         ctx.translate(wingCx, cy);
         ctx.rotate(radAoa);
@@ -431,17 +679,17 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         ctx.strokeStyle = '#00E5FF';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(-64, 0);
-        ctx.quadraticCurveTo(-18, -20, 68, 2);
-        ctx.quadraticCurveTo(0, 8, -64, 0);
+        ctx.moveTo(-66, 0);
+        ctx.quadraticCurveTo(-18, -21, 70, 2);
+        ctx.quadraticCurveTo(0, 9, -66, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
         ctx.restore();
 
-        // 4. Lift & Drag Vector Arrows
-        const liftPx = Math.min(72, 18 + Math.abs(aero.liftKn) * 0.08);
-        const dragPx = Math.min(72, 14 + aero.dragKn * 0.25);
+        // 4. Lift & Drag Force Vector Arrows
+        const liftPx = Math.min(76, 18 + Math.abs(aero.liftKn) * 0.08);
+        const dragPx = Math.min(76, 14 + aero.dragKn * 0.25);
         drawVectorArrow(ctx, wingCx, cy, wingCx, cy - liftPx, aero.stalled ? '#EF4444' : '#00FF66', 2.4, 7);
         drawVectorArrow(ctx, wingCx, cy, wingCx + dragPx, cy, '#FBBF24', 2.2, 6);
         ctx.fillStyle = aero.stalled ? '#EF4444' : '#00FF66';
@@ -451,20 +699,20 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         ctx.fillStyle = '#FBBF24';
         ctx.fillText(`DRAG ${Math.round(aero.dragKn)} kN`, wingCx + dragPx + 6, cy + 4);
 
-        const stripTop = h - 54;
+        const stripTop = h - 50;
         ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
-        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.fillRect(16, stripTop, w - 32, 34);
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.strokeRect(16, stripTop, w - 32, 34);
         ctx.fillStyle = '#00E5FF';
         ctx.font = '600 9.5px monospace';
         ctx.textAlign = 'left';
         ctx.fillText(
           aero.machConeDeg !== null
             ? `SUPERSONIC MACH ${mach.toFixed(2)} · SHOCK CONE μ = ${aero.machConeDeg.toFixed(1)}° · MAX-Q = ${aero.dynamicPressureKpa.toFixed(1)} kPa · L/D = ${aero.liftToDragRatio.toFixed(1)}`
-            : `SUBSONIC MACH ${mach.toFixed(2)} · NO SHOCK WAVE · MAX-Q = ${aero.dynamicPressureKpa.toFixed(1)} kPa · L/D = ${aero.liftToDragRatio.toFixed(1)}`,
+            : `SUBSONIC MACH ${mach.toFixed(2)} · CLEAN LAMINAR FLOW · MAX-Q = ${aero.dynamicPressureKpa.toFixed(1)} kPa · L/D = ${aero.liftToDragRatio.toFixed(1)}`,
           24,
-          stripTop + 23
+          stripTop + 21
         );
       }
 
@@ -472,7 +720,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       ctx.fillStyle = '#00E5FF';
       ctx.font = '600 10px monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(`PARTON × AEROSPACE CAD // MODULE: ${subTab.toUpperCase()}`, 18, 22);
+      ctx.fillText(`PARTON × AEROSPACE CAD // ${subTab.toUpperCase()}`, 18, 22);
 
       if (isPlaying && !reduceMotion && isVisible) {
         raf = requestAnimationFrame(render);
@@ -484,16 +732,27 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       cancelAnimationFrame(raf);
       cleanupVis();
     };
-  }, [subTab, isPlaying, selectedEngine, rocket, aero, mach, aoaDeg, jetCycle, reduceMotion]);
+  }, [subTab, isPlaying, selectedEngine, clusterCount, throttlePct, rocket, mission, aero, mach, aoaDeg, jetCycle, payloadTons, selectedOrbit, reduceMotion]);
+
+  const eli5 = ELI5_BY_AERO_TAB[subTab];
 
   return (
     <div className="space-y-5">
-      {/* Standalone Top Switcher if NOT embedded inside UniverseLawsLab */}
+      {/* Focused Per-Mode Everyday ELI5 Card (Always Visible!) */}
+      <Eli5Card
+        title={eli5.title}
+        analogy={eli5.analogy}
+        keyPoints={eli5.points}
+        whatToTry={eli5.prompt}
+        citationLabel="NASA SP-125, Tsiolkovsky Equation, ISA Compressible Aero & Global Spaceflight Specs"
+      />
+
+      {/* Standalone Switcher if NOT embedded inside UniverseLawsLab */}
       {!embedded && (
         <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             {[
-              { id: 'rockets' as const, label: 'Global Rocket Engines (Merlin, Raptor, CE-20, RS-25, YF-100)', icon: Rocket },
+              { id: 'rockets' as const, label: 'Rocket & Payload Centre (Merlin, Raptor, CE-20, RS-25, LE-9, YF-100)', icon: Rocket },
               { id: 'jets' as const, label: 'Jet Engines (Turbofan to Scramjet)', icon: Flame },
               { id: 'aero' as const, label: 'Supersonic Aerodynamics & Shock Waves', icon: Wind },
             ].map((t) => {
@@ -518,83 +777,140 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         </div>
       )}
 
-      {/* Global Space Agency Engine Matrix when in Rockets mode */}
+      {/* Global Rocket Centre + Payload Centre Selection Matrix */}
       {subTab === 'rockets' && (
-        <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-            <span className="text-white font-semibold">
-              Select Flight-Proven Rocket Engine (USA · India · Europe · Japan · China)
-            </span>
-            <span className="text-text-muted text-[10px]">
-              Real sea-level &amp; vacuum thrust / Isp · Tsiolkovsky single-stage simulation
-            </span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Engine Picker (7 cols) */}
+          <div className="lg:col-span-7 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <span className="text-white font-semibold flex items-center gap-1.5">
+                <Rocket className="w-3.5 h-3.5 text-cern-cyan" />
+                <span>Rocket Centre — Global Engine Catalog (USA · India · Europe · Japan · China)</span>
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
+              {ROCKET_ENGINES.map((eng) => {
+                const active = eng.id === engineId;
+                return (
+                  <button
+                    key={eng.id}
+                    type="button"
+                    onClick={() => {
+                      setEngineId(eng.id);
+                      if (eng.id === 'merlin-1d') { setClusterCount(9); setPropellantTons(505); }
+                      else if (eng.id === 'raptor-3') { setClusterCount(9); setPropellantTons(1200); }
+                      else if (eng.id === 'f-1') { setClusterCount(5); setPropellantTons(2150); }
+                      else if (eng.id === 'ce-20') { setClusterCount(2); setPropellantTons(180); }
+                      else if (eng.id === 'sce-200') { setClusterCount(3); setPropellantTons(560); }
+                      else { setClusterCount(4); setPropellantTons(450); }
+                      triggerLaunchSequence();
+                    }}
+                    className={`p-2 border-2 border-black text-left cursor-pointer transition-colors duration-150 ${
+                      active
+                        ? 'bg-cern-cyan text-black font-semibold shadow-[2px_2px_0px_#000]'
+                        : 'bg-canvas-sub text-text-secondary hover:text-white hover:bg-canvas-raised'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-[10px] opacity-85">
+                      <span>{eng.agency} · {eng.country}</span>
+                      <span>{eng.chamberPressureMpa} MPa</span>
+                    </div>
+                    <div className="text-xs font-bold mt-0.5">{eng.name}</div>
+                    <div className="text-[10px] opacity-80 truncate">{eng.vehicle}</div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-2 text-xs font-mono">
-            {ROCKET_ENGINES.map((eng) => {
-              const active = eng.id === engineId;
-              return (
+
+          {/* Payload Centre Picker (5 cols) */}
+          <div className="lg:col-span-5 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <span className="text-white font-semibold flex items-center gap-1.5">
+                <Package className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Payload Centre &amp; Target Orbit</span>
+              </span>
+              <span className="text-[10px] text-emerald-400">{payloadTons.toFixed(1)}t Payload</span>
+            </div>
+            <div className="grid grid-cols-1 gap-1.5 text-[11px] font-mono">
+              {PAYLOAD_CATALOG.map((p) => {
+                const active = p.id === payloadId;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setPayloadId(p.id);
+                      setPayloadTons(p.massTons);
+                      if (p.id === 'chandrayaan-3') setOrbitId('lunar');
+                      else if (p.id === 'jwst') setOrbitId('gto');
+                      else setOrbitId('leo');
+                      triggerLaunchSequence();
+                    }}
+                    className={`px-2.5 py-1.5 border border-black text-left cursor-pointer flex items-center justify-between ${
+                      active ? 'bg-emerald-400 text-black font-semibold' : 'bg-canvas-sub text-text-secondary hover:text-white'
+                    }`}
+                  >
+                    <span className="truncate pr-2">{p.name}</span>
+                    <span className="shrink-0 font-bold">{p.massTons} t</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 pt-1 text-[10px] font-mono">
+              {ORBIT_TARGETS.map((o) => (
                 <button
-                  key={eng.id}
+                  key={o.id}
                   type="button"
-                  onClick={() => {
-                    setEngineId(eng.id);
-                    if (eng.id === 'ce-20') {
-                      setLaunchMassTons(14);
-                      setAltitudeKm(65);
-                    } else if (eng.id === 'f-1') {
-                      setLaunchMassTons(350);
-                      setAltitudeKm(0);
-                    } else {
-                      setLaunchMassTons(60);
-                    }
-                    triggerIgnition();
-                  }}
-                  className={`p-2.5 border-2 border-black text-left cursor-pointer transition-colors duration-150 ${
-                    active
-                      ? 'bg-cern-cyan text-black font-semibold shadow-[2px_2px_0px_#000]'
-                      : 'bg-canvas-sub text-text-secondary hover:text-white hover:bg-canvas-raised'
+                  onClick={() => setOrbitId(o.id)}
+                  className={`py-1.5 px-1 border border-black uppercase cursor-pointer ${
+                    orbitId === o.id ? 'bg-[#FFE600] text-black font-bold' : 'bg-canvas-sub text-white'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[10px] opacity-85">
-                    <span>
-                      {eng.agency} · {eng.country}
-                    </span>
-                    <span>{eng.chamberPressureMpa} MPa</span>
-                  </div>
-                  <div className="text-xs font-bold mt-0.5">{eng.name}</div>
-                  <div className="text-[10px] opacity-80 truncate">
-                    {eng.vehicle} · {eng.propellant}
-                  </div>
+                  {o.id} ({o.requiredDeltaVKmS})
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Main 2-Column Interactive Simulator */}
+      {/* Main 2-Column Interactive Aerospace Simulator */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left Controls, Presets & SVG Chart */}
+        {/* Left Sliders, Controls & Quantitative Chart */}
         <div className="lg:col-span-5 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-4">
           {subTab === 'rockets' && (
             <>
               <ThresholdSlider
-                label="Throttle Level"
-                value={throttlePct}
-                min={30}
-                max={109}
-                step={2}
-                unit="%"
-                onChange={setThrottlePct}
-                thresholdValue={100}
-                thresholdLabel="100% Rated"
+                label="Booster Engine Cluster Count"
+                value={clusterCount}
+                min={1}
+                max={33}
+                step={1}
+                unit="×"
+                onChange={setClusterCount}
                 zones={[
-                  { upTo: 70, label: 'Deep Throttle', tone: 'discovery', meaning: 'Merlin & Raptor throttle deep for Max-Q passage and propulsive vertical landing.' },
-                  { upTo: 109, label: 'Full Burn', tone: 'nominal', meaning: `Firing at ${Math.round(rocket.effectiveThrustKn).toLocaleString()} kN thrust (RS-25 flights up to 109%).` },
+                  { upTo: 3, label: 'Upper / Small', tone: 'discovery', meaning: `Cluster thrust = ${Math.round(mission.clusterThrustSlKn).toLocaleString()} kN.` },
+                  { upTo: 33, label: 'Heavy Lifter', tone: 'nominal', meaning: `Pad TWR = ${mission.liftoffTwr.toFixed(2)}× (Falcon 9 uses 9×; Super Heavy uses 33×!).` },
                 ]}
               />
               <ThresholdSlider
-                label="Climb Altitude (Expansion Regime)"
+                label="Custom Payload Mass (Fairing)"
+                value={payloadTons}
+                min={0.5}
+                max={120}
+                step={0.5}
+                unit="t"
+                onChange={setPayloadTons}
+                thresholdValue={Math.max(1, Math.round(mission.maxRecommendedPayloadTons))}
+                thresholdLabel="Max Orbit Cap"
+                zones={[
+                  { upTo: Math.max(1, mission.maxRecommendedPayloadTons), label: 'Orbit Ready', tone: 'nominal', meaning: `Leaves ${mission.payloadFractionPct.toFixed(1)}% payload fraction cleanly below limit.` },
+                  { upTo: 120, label: 'Overweight!', tone: 'critical', meaning: 'Payload exceeds rocket Δv or TWR budget—add more engines/fuel!' },
+                ]}
+              />
+              <ThresholdSlider
+                label="Nozzle Altitude (Expansion Check)"
                 value={altitudeKm}
                 min={0}
                 max={100}
@@ -604,23 +920,20 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                 thresholdValue={25}
                 thresholdLabel="Upper Air"
                 zones={[
-                  { upTo: 9, label: 'Sea Level', tone: 'caution', meaning: 'Dense air squeezes the plume into tight supersonic Mach shock diamonds!' },
-                  { upTo: 100, label: 'Vacuum Flare', tone: 'nominal', meaning: `Near vacuum expands Isp to ${Math.round(rocket.effectiveIspSec)} s (${rocket.expansionRegime}).` },
+                  { upTo: 9, label: 'Sea Level', tone: 'caution', meaning: 'Dense air squeezes plume into visible Mach shock diamonds!' },
+                  { upTo: 100, label: 'Vacuum Flare', tone: 'nominal', meaning: `Isp improves to ${Math.round(rocket.effectiveIspSec)} s in vacuum!` },
                 ]}
               />
               <ThresholdSlider
-                label="Stage Mass Ratio (m₀ / mf)"
-                value={massRatio}
-                min={1.5}
-                max={20.0}
-                step={0.5}
-                unit="×"
-                onChange={setMassRatio}
-                thresholdValue={8.0}
-                thresholdLabel="Orbital Fuel"
+                label="Engine Throttle"
+                value={throttlePct}
+                min={30}
+                max={109}
+                step={2}
+                unit="%"
+                onChange={setThrottlePct}
                 zones={[
-                  { upTo: 5.5, label: 'Suborbital', tone: 'caution', meaning: `Single-stage Δv = ${rocket.deltaVKmS.toFixed(2)} km/s (needs 7.8 km/s for Low Earth Orbit).` },
-                  { upTo: 20.0, label: 'Orbit / Escape', tone: 'nominal', meaning: `Tsiolkovsky Δv reaches ${rocket.deltaVKmS.toFixed(2)} km/s!` },
+                  { upTo: 109, label: 'Throttle Active', tone: 'nominal', meaning: `Chamber runs at ${Math.round(rocket.massFlowKgS)} kg/s mass flow.` },
                 ]}
               />
             </>
@@ -662,9 +975,9 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                 thresholdValue={1.0}
                 thresholdLabel="Mach 1.0 Sound"
                 zones={[
-                  { upTo: 0.99, label: 'Subsonic', tone: 'nominal', meaning: 'Air adjusts ahead of the nose cleanly; no shock cone forms.' },
+                  { upTo: 0.99, label: 'Subsonic', tone: 'nominal', meaning: 'Clean flow ahead of wings; zero sonic shock wave.' },
                   { upTo: 5.0, label: 'Supersonic', tone: 'discovery', meaning: `Breaks sound barrier with shock cone half-angle μ = ${aero.machConeDeg?.toFixed(1) ?? '--'}°.` },
-                  { upTo: 7.5, label: 'Hypersonic', tone: 'critical', meaning: `Extreme stagnation air heating to ${Math.round(aero.stagnationTempK)} K!` },
+                  { upTo: 7.5, label: 'Hypersonic', tone: 'critical', meaning: `Stagnation heating spikes nose temperature to ${Math.round(aero.stagnationTempK)} K!` },
                 ]}
               />
 
@@ -679,8 +992,8 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                 thresholdValue={15}
                 thresholdLabel="15° Stall!"
                 zones={[
-                  { upTo: 15, label: 'Attached Lift', tone: 'nominal', meaning: `Smooth airflow creates ${Math.round(aero.liftKn)} kN lift (L/D = ${aero.liftToDragRatio.toFixed(1)}).` },
-                  { upTo: 22, label: 'Aerodynamic Stall', tone: 'critical', meaning: 'Air detaches off the upper wing surface—lift collapses while drag spikes!' },
+                  { upTo: 15, label: 'Attached Lift', tone: 'nominal', meaning: `Smooth airflow generates ${Math.round(aero.liftKn)} kN lift.` },
+                  { upTo: 22, label: 'Aerodynamic Stall', tone: 'critical', meaning: 'Air separates violently off the wing—lift collapses!' },
                 ]}
               />
 
@@ -693,14 +1006,14 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                 unit="km"
                 onChange={setJetAltKm}
                 zones={[
-                  { upTo: 12, label: 'Dense Air / Max-Q', tone: 'caution', meaning: `High dynamic pressure ${aero.dynamicPressureKpa.toFixed(1)} kPa stresses wings.` },
-                  { upTo: 32, label: 'Stratosphere', tone: 'nominal', meaning: 'Thin air cuts drag steeply—why jets cruise high up!' },
+                  { upTo: 12, label: 'Dense Max-Q', tone: 'caution', meaning: `Dynamic air pressure = ${aero.dynamicPressureKpa.toFixed(1)} kPa.` },
+                  { upTo: 32, label: 'Thin Stratosphere', tone: 'nominal', meaning: 'Thin air cuts drag steeply for efficient high-speed cruise!' },
                 ]}
               />
             </>
           )}
 
-          {/* Quantitative SVG Plot */}
+          {/* Quantitative SVG Curve */}
           <div className="p-2.5 bg-canvas-sub border border-black space-y-1.5">
             <div className="flex items-center justify-between text-[10px] font-mono text-text-muted">
               <span>{curveSvg.title}</span>
@@ -732,7 +1045,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             <MathFormula
               tex={
                 subTab === 'rockets'
-                  ? '\\Delta v = I_{\\text{sp}}\\,g_0\\,\\ln\\left(\\frac{m_0}{m_f}\\right), \\qquad F = \\dot{m}\\,v_e + (p_e - p_a)A_e'
+                  ? '\\Delta v = I_{\\text{sp}}\\,g_0\\,\\ln\\left(\\frac{m_{\\text{wet}}}{m_{\\text{dry}}}\\right), \\qquad \\text{TWR} = \\frac{F_{\\text{cluster}}}{m_{\\text{pad}}\\,g_0}'
                   : subTab === 'jets'
                   ? 'T_0 = T_a\\left(1 + \\frac{\\gamma - 1}{2}M^2\\right), \\qquad F = \\dot{m}(v_j - V)'
                   : '\\sin\\mu = \\frac{1}{M}, \\qquad L = \\tfrac{1}{2}\\rho V^2 A\\,C_L'
@@ -742,24 +1055,26 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
           </div>
         </div>
 
-        {/* Right CAD Viewport + Telemetry Strip */}
+        {/* Right Dual-Pane Mission Canvas & Telemetry */}
         <div className="lg:col-span-7 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-4 flex flex-col justify-between">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black text-xs font-mono">
               <span className="text-white font-semibold">
-                {subTab === 'rockets' && `${selectedEngine.agency} ${selectedEngine.name} (${selectedEngine.vehicle})`}
+                {subTab === 'rockets' && `Mission Control: ${clusterCount}× ${selectedEngine.name} -> ${selectedPayload.name}`}
                 {subTab === 'jets' && `Compressible Air-Breathing Cycle (${jetCycle.toUpperCase()})`}
                 {subTab === 'aero' && 'Supersonic Wind Tunnel & Shock Cone Analyzer'}
               </span>
               <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={triggerIgnition}
-                  className="px-2.5 py-1 bg-cern-cyan hover:bg-sky-300 text-black font-semibold border border-black cursor-pointer inline-flex items-center gap-1"
-                >
-                  <Crosshair className="w-3.5 h-3.5" />
-                  <span>{subTab === 'rockets' ? 'Ignite Test Fire' : 'Pulse Airflow'}</span>
-                </button>
+                {subTab === 'rockets' && (
+                  <button
+                    type="button"
+                    onClick={triggerLaunchSequence}
+                    className="px-2.5 py-1 bg-cern-cyan hover:bg-sky-300 text-black font-semibold border border-black cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Launch Mission Sequence</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setIsPlaying((p) => !p)}
@@ -772,29 +1087,31 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             </div>
 
             <div className="border-2 border-black bg-[#03060D] overflow-hidden">
-              <canvas ref={canvasRef} className="w-full h-[340px] block" />
+              <canvas ref={canvasRef} className="w-full h-[390px] block" />
             </div>
 
-            {/* 4 Telemetry Readout Cards */}
+            {/* 4 Telemetry Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono tabular-nums">
               {subTab === 'rockets' ? (
                 <>
                   <div className="p-2.5 bg-canvas-sub border border-black">
-                    <span className="text-text-muted block text-[10px]">Effective Thrust</span>
-                    <span className="text-cern-cyan font-semibold">{Math.round(rocket.effectiveThrustKn).toLocaleString()} kN</span>
+                    <span className="text-text-muted block text-[10px]">Liftoff TWR ({Math.round(mission.padTotalMassTons)}t)</span>
+                    <span className={mission.canLiftoffPad ? 'text-emerald-400 font-semibold' : 'text-red-400 font-semibold'}>
+                      {mission.liftoffTwr.toFixed(2)}× {mission.canLiftoffPad ? 'CLIMB' : 'NO LIFT'}
+                    </span>
                   </div>
                   <div className="p-2.5 bg-canvas-sub border border-black">
-                    <span className="text-text-muted block text-[10px]">Specific Impulse</span>
-                    <span className="text-white font-semibold">{Math.round(rocket.effectiveIspSec)} s</span>
+                    <span className="text-text-muted block text-[10px]">2-Stage Δv</span>
+                    <span className="text-cern-cyan font-semibold">{mission.twoStageDeltaVKmS.toFixed(2)} km/s</span>
                   </div>
                   <div className="p-2.5 bg-canvas-sub border border-black">
-                    <span className="text-text-muted block text-[10px]">Tsiolkovsky Δv</span>
-                    <span className="text-amber-300 font-semibold">{rocket.deltaVKmS.toFixed(2)} km/s</span>
+                    <span className="text-text-muted block text-[10px]">Payload / Pad Mass</span>
+                    <span className="text-white font-semibold">{mission.payloadFractionPct.toFixed(2)}%</span>
                   </div>
                   <div className="p-2.5 bg-canvas-sub border border-black">
-                    <span className="text-text-muted block text-[10px]">Stage TWR ({launchMassTons}t)</span>
-                    <span className={rocket.twr >= 1.0 ? 'text-emerald-400 font-semibold' : 'text-amber-300 font-semibold'}>
-                      {rocket.twr.toFixed(2)}× {rocket.twr >= 1.0 ? 'LIFTOFF' : 'UPPER STG'}
+                    <span className="text-text-muted block text-[10px]">Mission Verdict</span>
+                    <span className={mission.payloadDelivered ? 'text-emerald-400 font-semibold' : 'text-amber-300 font-semibold'}>
+                      {mission.payloadDelivered ? 'IN ORBIT' : 'NEED MORE Δv'}
                     </span>
                   </div>
                 </>
@@ -822,30 +1139,38 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
               )}
             </div>
 
-            {/* Aerospace Engineering Verdict */}
+            {/* Aerospace Mission Verdict */}
             <div
               className={`p-3 border-2 border-black text-xs font-sans flex items-start gap-2 ${
-                (subTab === 'aero' && aero.stalled) || (subTab === 'jets' && aero.jetEfficiencyPct < 30)
+                (subTab === 'rockets' && !mission.payloadDelivered) ||
+                (subTab === 'aero' && aero.stalled) ||
+                (subTab === 'jets' && aero.jetEfficiencyPct < 30)
                   ? 'bg-amber-950/85 text-amber-100'
                   : 'bg-emerald-950/85 text-emerald-100'
               }`}
             >
-              {(subTab === 'aero' && aero.stalled) || (subTab === 'jets' && aero.jetEfficiencyPct < 30) ? (
+              {(subTab === 'rockets' && !mission.payloadDelivered) ||
+              (subTab === 'aero' && aero.stalled) ||
+              (subTab === 'jets' && aero.jetEfficiencyPct < 30) ? (
                 <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
               ) : (
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               )}
               <div>
                 <strong className="font-mono block mb-0.5">
-                  {subTab === 'rockets' && `${selectedEngine.agency} ${selectedEngine.name} · ${selectedEngine.cycle}`}
+                  {subTab === 'rockets' &&
+                    (mission.payloadDelivered
+                      ? `Orbit Achieved: ${payloadTons.toFixed(1)}t Payload Deployed to ${selectedOrbit.label}!`
+                      : `Payload Margin Short: Needs ${selectedOrbit.requiredDeltaVKmS} km/s (Current ${mission.twoStageDeltaVKmS.toFixed(1)} km/s)`)}
                   {subTab === 'jets' && `${jetCycle.toUpperCase()} Regime Analysis`}
                   {subTab === 'aero' && (aero.stalled ? 'Wing Stall Warning (>15° AoA)' : 'Compressible Flow & Sonic Shock Check')}
                 </strong>
                 <span>
-                  {subTab === 'rockets' && selectedEngine.highlight}
+                  {subTab === 'rockets' &&
+                    `${selectedEngine.agency} ${selectedEngine.name}: ${selectedPayload.summary} Payload accounts for just ${mission.payloadFractionPct.toFixed(2)}% of the ${Math.round(mission.padTotalMassTons)}t total pad stack!`}
                   {subTab === 'jets' && aero.jetOperationalNote}
                   {subTab === 'aero' &&
-                    `At Mach ${mach.toFixed(2)} and ${jetAltKm} km altitude, ambient speed of sound is ${Math.round(aero.speedOfSoundMs)} m/s and dynamic Max-Q pressure is ${aero.dynamicPressureKpa.toFixed(1)} kPa.`}
+                    `At Mach ${mach.toFixed(2)} and ${jetAltKm} km altitude, dynamic Max-Q pressure is ${aero.dynamicPressureKpa.toFixed(1)} kPa and stagnation temp reaches ${Math.round(aero.stagnationTempK)} K.`}
                 </span>
               </div>
             </div>
@@ -855,7 +1180,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             <Link href="/learn?tab=glossary&term=tsiolkovsky-rocket" className="text-cern-cyan hover:underline flex items-center gap-1">
               <BookOpen className="w-3.5 h-3.5" /> Open Rocketry &amp; Aerodynamics Glossary
             </Link>
-            <span>Propellant flow &amp; exhaust velocity computed live in @cern-x/sim-core</span>
+            <span>2-Stage Rocket Equation &amp; Payload Centre live in @cern-x/sim-core</span>
           </div>
         </div>
       </div>

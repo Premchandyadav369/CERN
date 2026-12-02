@@ -343,11 +343,11 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         const shadowPx = rsPx * 2.598; // ~41.5 px critical shadow
         const massGlowR = shadowPx * 1.45;
 
-        // 1. Curved Spacetime Grid Lattice Warped Toward Central Gravity Well
+        // 1. Curved 2D Spacetime Coordinate Lattice (Horizontal + Vertical gravitational well warp)
         ctx.save();
         ctx.strokeStyle = 'rgba(0, 229, 255, 0.22)';
         ctx.lineWidth = 1;
-        const wellStrength = 28 + Math.min(34, (lensMassSolar / 50) * 28);
+        const wellStrength = 30 + Math.min(36, (lensMassSolar / 50) * 30);
         for (let row = -4; row <= 4; row++) {
           const baseY = cy + row * 26;
           ctx.beginPath();
@@ -355,17 +355,31 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             const dx = x - cx;
             const dy = baseY - cy;
             const dist = Math.hypot(dx, dy);
-            const warp = (wellStrength * 45) / (dist * dist + 900);
-            const wy = baseY + warp * (row === 0 ? 0.2 : -Math.sign(row) * 0.85) + (dy === 0 ? 0 : 0);
+            const warp = (wellStrength * 48) / (dist * dist + 860);
+            const wy = baseY + warp * (row === 0 ? 0.15 : -Math.sign(row) * 0.9);
             if (x === 24) ctx.moveTo(x, wy);
             else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+        }
+        for (let col = -6; col <= 6; col++) {
+          const baseX = cx + col * 36;
+          ctx.beginPath();
+          for (let y = 32; y <= h - 68; y += 10) {
+            const dx = baseX - cx;
+            const dy = y - cy;
+            const dist = Math.hypot(dx, dy);
+            const warp = (wellStrength * 34) / (dist * dist + 860);
+            const wx = baseX + warp * (col === 0 ? 0.1 : -Math.sign(col) * 0.75);
+            if (y === 32) ctx.moveTo(wx, y);
+            else ctx.lineTo(wx, y);
           }
           ctx.stroke();
         }
         ctx.restore();
 
         // 2. Central Gravity Mass & Critical Photon-Capture Shadow (2.598 r_s)
-        drawAdditiveGlowDot(ctx, cx, cy, massGlowR, '255, 190, 60', 0.48);
+        drawAdditiveGlowDot(ctx, cx, cy, massGlowR, '255, 190, 60', 0.56);
         ctx.fillStyle = '#020408';
         ctx.strokeStyle = '#F59E0B';
         ctx.lineWidth = 1.8;
@@ -374,38 +388,35 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         ctx.fill();
         ctx.stroke();
 
-        // Critical Capture Shadow dashed perimeter
+        // Critical Capture Shadow dashed perimeter + outer Einstein halo shimmer
         ctx.save();
         ctx.setLineDash([4, 3]);
-        ctx.strokeStyle = 'rgba(255, 0, 85, 0.72)';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = 'rgba(255, 0, 85, 0.78)';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(cx, cy, shadowPx, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
 
-        // 3. Incoming Null-Geodesic Photon Beam + Symmetric Einstein Ring Companion Ray
+        // 3. Multi-Ray Null-Geodesic Bundle + Symmetric Einstein Ring Companion Rays
         const bPx = Math.min(115, impactParamRs * rsPx);
         const startX = 36;
-        const tracePhoton = (sign: 1 | -1, grFactor: number) => {
+        const tracePhoton = (impactOffsetPx: number, grFactor: number, isCapturing: boolean) => {
           const pts: { x: number; y: number }[] = [];
           let px = startX;
-          let py = cy - sign * bPx;
+          let py = cy - impactOffsetPx;
           let vx = 6.5;
           let vy = 0;
 
-          for (let step = 0; step < 96; step++) {
+          for (let step = 0; step < 98; step++) {
             pts.push({ x: px, y: py });
             const dx = cx - px;
             const dy = cy - py;
             const r = Math.hypot(dx, dy);
-            if (lensing.capturesPhoton && grFactor === 1.0 && sign === 1 && r < rsPx + 2) {
-              break;
-            }
+            if (isCapturing && grFactor === 1.0 && r < rsPx + 2) break;
             if (px > w - 26 || py < 26 || py > h - 72) break;
 
-            // GR effective transverse curvature force scaling as 2 * r_s / r^2
-            const accel = grFactor * ((lensing.capturesPhoton ? 2.45 : 1.7) * 520) / Math.max(160, r * r);
+            const accel = grFactor * ((isCapturing ? 2.45 : 1.72) * 520) / Math.max(160, r * r);
             vx += (dx / Math.max(1, r)) * accel;
             vy += (dy / Math.max(1, r)) * accel;
             const speedNorm = Math.hypot(vx, vy) / 6.5;
@@ -417,21 +428,32 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           return pts;
         };
 
-        const mainRay = tracePhoton(1, 1.0);
-        const lowerMirrorRay = tracePhoton(-1, 1.0);
-        drawPhosphorCurve(ctx, mainRay, lensing.capturesPhoton ? '#FF0055' : '#FFE600', 2.5, 1.0);
-        drawPhosphorCurve(ctx, lowerMirrorRay, 'rgba(0, 229, 255, 0.75)', 1.5, 0.65);
+        // Ambient companion starlight rays for visual Einstein-lensing fan
+        for (const mult of [-1.45, -1.0, 1.45]) {
+          const ray = tracePhoton(bPx * mult, 1.0, false);
+          drawPhosphorCurve(ctx, ray, 'rgba(0, 229, 255, 0.72)', 1.35, 0.52);
+          if (ray.length > 2) {
+            const pIdx = Math.floor(((t * 32 + Math.abs(mult) * 18) % ray.length));
+            const nd = ray[Math.min(ray.length - 1, pIdx)];
+            drawAdditiveGlowDot(ctx, nd.x, nd.y, 7, '0, 229, 255', 0.75);
+          }
+        }
 
-        // Animated light wavepacket sliding along the curved geodesic
-        if (mainRay.length > 2) {
-          const pIdx = Math.floor(((t * 36) % mainRay.length));
-          const pNode = mainRay[Math.min(mainRay.length - 1, pIdx)];
-          drawAdditiveGlowDot(ctx, pNode.x, pNode.y, 12 + pulse * 5, lensing.capturesPhoton ? '255, 0, 85' : '255, 230, 0', 0.95);
+        const mainRay = tracePhoton(bPx, 1.0, lensing.capturesPhoton);
+        drawPhosphorCurve(ctx, mainRay, lensing.capturesPhoton ? '#FF0055' : '#FFE600', 2.6, 1.0);
+
+        // Dual animated light wavepackets sliding along primary curved geodesic
+        if (mainRay.length > 4) {
+          for (const shift of [0, 0.5]) {
+            const pIdx = Math.floor((((t * 0.42 + shift) % 1) * mainRay.length));
+            const pNode = mainRay[Math.min(mainRay.length - 1, pIdx)];
+            drawAdditiveGlowDot(ctx, pNode.x, pNode.y, 12 + pulse * 5, lensing.capturesPhoton ? '255, 0, 85' : '255, 230, 0', 0.95);
+          }
         }
 
         // Optional Newtonian (1/2 deflection) dashed ghost comparison
         if (showNewtonComparison) {
-          const newtonPts = tracePhoton(1, 0.5);
+          const newtonPts = tracePhoton(bPx, 0.5, false);
           ctx.save();
           ctx.setLineDash([5, 4]);
           ctx.strokeStyle = '#94A3B8';
@@ -466,15 +488,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         const photonR = rsPx * 1.5; // 42 px
         const shadowR = rsPx * 2.15;
 
-        // 1. Keplerian Doppler-Beamed Accretion Vortex Rings
-        for (let k = 0; k < 28; k++) {
-          const ang = (k / 28) * Math.PI * 2 + t * (1.2 + (k % 3) * 0.45);
-          const orbitR = shadowR + 10 + (k % 5) * 14;
-          const ox = cx + Math.cos(ang) * orbitR * 1.38;
-          const oy = cy + Math.sin(ang) * orbitR * 0.42;
-          // Left side approaches viewer (Doppler blue/bright), right side recedes (warm red-amber)
+        // 1. Volumetric 48-Stream Keplerian Doppler-Beamed Accretion Vortex
+        for (let k = 0; k < 48; k++) {
+          const ang = (k / 48) * Math.PI * 2 + t * (1.45 + (k % 5) * 0.35);
+          const orbitR = shadowR + 6 + (k % 6) * 12;
+          const ox = cx + Math.cos(ang) * orbitR * 1.45;
+          const oy = cy + Math.sin(ang) * orbitR * 0.38;
           const dopplerBright = ox < cx ? '0, 229, 255' : '251, 146, 60';
-          drawAdditiveGlowDot(ctx, ox, oy, 10 + (ox < cx ? 5 : 1), dopplerBright, ox < cx ? 0.85 : 0.6);
+          drawAdditiveGlowDot(ctx, ox, oy, 8 + (ox < cx ? 6 : 2), dopplerBright, ox < cx ? 0.9 : 0.62);
         }
 
         // Lensed Upper & Lower Accretion Halo Arches (bent light from back of disk!)
@@ -586,6 +607,26 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         drawPhosphorCurve(ctx, leftWall, throatCol, 2.2, 0.95);
         drawPhosphorCurve(ctx, rightWall, throatCol, 2.2, 0.95);
 
+        // Rotating 3D Longitude Meridians + Glowing Latitude Rings inside Funnel
+        for (let m = -3; m <= 3; m++) {
+          const meridian = Array.from({ length: 21 }, (_, idx) => {
+            const u = (idx / 20) * 2 - 1;
+            const py = neckY + u * 72;
+            const flare = throatHalfW + Math.pow(Math.abs(u), 2.3) * 44;
+            const phaseOffset = Math.sin(t * 0.9 + m * 0.55) * 0.28;
+            return { x: cx + (m / 3.2 + phaseOffset * (1 - Math.abs(u))) * flare, y: py };
+          });
+          drawPhosphorCurve(ctx, meridian, wormhole.stableThroat ? 'rgba(192, 132, 252, 0.55)' : 'rgba(239, 68, 68, 0.55)', 1.0, 0.55);
+        }
+        for (const rFrac of [-0.65, -0.32, 0.32, 0.65]) {
+          const flare = throatHalfW + Math.pow(Math.abs(rFrac), 2.3) * 44;
+          ctx.strokeStyle = wormhole.stableThroat ? 'rgba(0, 229, 255, 0.28)' : 'rgba(239, 68, 68, 0.28)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.ellipse(cx, neckY + rFrac * 72, flare, 8, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
         // Glowing Throat Mouth Rings at Center Neck
         ctx.strokeStyle = wormhole.stableThroat ? '#00E5FF' : '#EF4444';
         ctx.lineWidth = 2;
@@ -594,7 +635,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         ctx.stroke();
         drawAdditiveGlowDot(ctx, cx, neckY, 24 + pulse * 10, wormhole.stableThroat ? '0, 229, 255' : '239, 68, 68', 0.8);
 
-        // Animated Shortcut Probe Path through Wormhole Throat vs Normal-Space Photon
+        // Animated Shortcut Probe Path through Wormhole Throat vs Slow Outer Space Photon
         const shortcutPts = [
           { x: cx - throatHalfW - 55, y: upperY },
           { x: cx - throatHalfW - 14, y: upperY + 14 },
@@ -610,6 +651,9 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         const sx = shortcutPts[segIdx].x + (shortcutPts[segIdx + 1].x - shortcutPts[segIdx].x) * localF;
         const sy = shortcutPts[segIdx].y + (shortcutPts[segIdx + 1].y - shortcutPts[segIdx].y) * localF;
         drawAdditiveGlowDot(ctx, sx, sy, 11, '0, 255, 102', 0.95);
+        // Competing slow normal-space light photon on far right outer edge
+        const outerY = upperY + sProg * (lowerY - upperY);
+        drawAdditiveGlowDot(ctx, w - 34, outerY, 8, '255, 230, 0', 0.8);
 
         ctx.fillStyle = '#CBD5E1';
         ctx.font = '600 9px monospace';
@@ -724,20 +768,39 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           stripTop + 23
         );
       } else if (mode === 'gw-merger') {
-        // Binary Merger Orbital Inspiral + Quadrupole Spacetime Ripples + LIGO Chirp
+        // Binary Merger Orbital Inspiral + Stretching Quadrupole Lattice + Spiral Wakes
         const sepPx = Math.max(16, Math.min(72, (gwSepKm / 1200) * 72));
         const orbSpeed = 1.4 + (1200 / Math.max(220, gwSepKm)) * 1.8;
         const orbAng = t * orbSpeed;
 
+        // Live Quadrupole Strain Grid Distorting Across Spacetime!
+        const strainX = 1 + 0.055 * Math.cos(orbAng * 2);
+        const strainY = 1 - 0.055 * Math.cos(orbAng * 2);
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.14)';
+        ctx.lineWidth = 1;
+        for (let gx = -5; gx <= 5; gx++) {
+          const xLine = cx + gx * 36 * strainX;
+          ctx.beginPath();
+          ctx.moveTo(xLine, 34);
+          ctx.lineTo(xLine, h - 72);
+          ctx.stroke();
+        }
+        for (let gy = -3; gy <= 3; gy++) {
+          const yLine = cy + gy * 28 * strainY;
+          ctx.beginPath();
+          ctx.moveTo(24, yLine);
+          ctx.lineTo(w - 24, yLine);
+          ctx.stroke();
+        }
+
         // Expanding Quadrupole Gravitational Wave Ripples
-        for (let rIdx = 0; rIdx < 6; rIdx++) {
-          const waveProg = ((t * 0.65 + rIdx / 6) % 1);
-          const baseR = 26 + waveProg * 155;
-          const alpha = (1 - waveProg) * 0.55;
+        for (let rIdx = 0; rIdx < 7; rIdx++) {
+          const waveProg = ((t * 0.72 + rIdx / 7) % 1);
+          const baseR = 24 + waveProg * 165;
+          const alpha = (1 - waveProg) * 0.6;
           const ripplePts: { x: number; y: number }[] = [];
           for (let aIdx = 0; aIdx <= 48; aIdx++) {
             const a = (aIdx / 48) * Math.PI * 2;
-            // Quadrupole h_+ strain distortion cos(2 * theta - phase)
             const distort = 1 + 0.08 * Math.cos(2 * (a - orbAng + waveProg * 4));
             ripplePts.push({
               x: cx + Math.cos(a) * baseR * distort,
@@ -745,6 +808,19 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             });
           }
           drawPhosphorCurve(ctx, ripplePts, gw.isMerging ? '#FF0055' : '#00E5FF', 1.4, alpha);
+        }
+
+        // Inspiraling Archimedean Trailing Wakes behind Black Hole 1 & 2
+        for (const sgn of [-1, 1]) {
+          const wake = Array.from({ length: 20 }, (_, i) => {
+            const backA = orbAng - i * 0.22;
+            const r = sepPx + i * 1.4;
+            return {
+              x: cx + sgn * Math.cos(backA) * r,
+              y: cy + sgn * Math.sin(backA) * r * 0.68,
+            };
+          });
+          drawPhosphorCurve(ctx, wake, sgn === 1 ? '#00E5FF' : '#FF0055', 1.5, 0.48);
         }
 
         // Orbiting Compact Binaries (BH/BH or NS/NS)
@@ -833,7 +909,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             }
           }
 
-          // Twin Volumetric Synchrotron Lighthouse Jets
+          // Twin Volumetric Synchrotron Lighthouse Jets + Searchlight Cones + Radio Dish Pulse!
           for (const dir of [-1, 1]) {
             const jetPts = Array.from({ length: 18 }, (_, i) => {
               const dist = 16 + i * 7.5;
@@ -847,6 +923,20 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             const tip = jetPts[jetPts.length - 1];
             drawAdditiveGlowDot(ctx, tip.x, tip.y, 14 + Math.abs(tilt) * 8, '0, 229, 255', 0.85);
           }
+
+          // Earth Radio Dish Detector flashing in sync whenever lighthouse beam sweeps across!
+          const beamHit = Math.abs(Math.sin(beamAng)) < 0.28;
+          const dishX = w - 58;
+          drawAdditiveGlowDot(ctx, dishX, cy, beamHit ? 22 : 8, beamHit ? '0, 255, 102' : '56, 189, 248', beamHit ? 0.95 : 0.45);
+          ctx.strokeStyle = beamHit ? '#00FF66' : '#64748B';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(dishX + 8, cy, 18, Math.PI * 0.65, Math.PI * 1.35);
+          ctx.stroke();
+          ctx.fillStyle = beamHit ? '#00FF66' : '#94A3B8';
+          ctx.font = '600 8.5px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(beamHit ? 'PULSE RX!' : 'EARTH DISH', dishX, cy + 28);
 
           // Super-dense Neutron Star Core
           drawAdditiveGlowDot(ctx, cx, cy, 28, '56, 189, 248', 0.95);
@@ -928,23 +1018,12 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
 
   return (
     <div className="space-y-5">
-      <Eli5Card
-        title="Space, Rockets, Jets & Universe Laws Hub (All Space Physics in One Tab)"
-        analogy="From testing SpaceX Merlin/Raptor, NASA RS-25/F-1, ISRO CE-20/SCE-200, ESA Vulcain, JAXA LE-9 & China YF-100 rocket engines on a supersonic flame stand, to bending starlight around black holes and riding LIGO ripples—ALL propulsion, aerodynamics, and universe physics sit together right here!"
-        keyPoints={[
-          'Rockets vs Jets: Jets breathe atmospheric oxygen up to Mach 6–8; Rockets carry liquid oxygen (LOX) so Newton action-reaction works in empty space!',
-          'Einstein General Relativity bends massless light 2× Newton (1.75″ at the Sun), slows horizon clocks, and radiates LIGO spacetime waves during black hole mergers.'
-        ]}
-        whatToTry="Start with Rocket Engines (switch between Merlin 1D, Raptor 3, ISRO CE-20 & NASA RS-25 and drag Altitude from 0 to 100 km!), then explore Jet Cycles, Aerodynamics, and Black Holes!"
-        citationLabel="Tsiolkovsky Rocket Equation, ISA Compressible Aero, NASA/ISRO/ESA/JAXA/CNSA Specs & Einstein GR"
-      />
-
       {/* Mode Selector Bar (Aerospace + Relativity + CERN Cosmos unified 12-module Hub) */}
       <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-mono font-semibold text-white">
-              Unified Space, Propulsion &amp; Universe Laws Selector
+              Space, Rockets, Jets &amp; Universe Laws Hub (12 Integrated Labs)
             </span>
             <span className="px-2 py-0.5 bg-canvas-sub border border-black text-[10px] font-mono text-cern-cyan">
               3 Rockets/Jets/Aero + 6 Relativity + 3 CERN Cosmos Labs
@@ -972,7 +1051,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                     <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
                     <span>{m.subtitle}</span>
                   </span>
-                  {m.group === 'native' && !active && (
+                  {m.group !== 'cern-space' && !active && (
                     <span className="w-1.5 h-1.5 rounded-full bg-cern-cyan" />
                   )}
                 </div>
@@ -983,8 +1062,46 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         </div>
       </div>
 
-      {/* Main 2-Column Simulator OR Embedded Space/CERN Sub-Labs */}
+      {/* Main 2-Column Simulator OR Embedded Aerospace / CERN Space Sub-Labs */}
       {showNativeCanvas ? (
+      <div className="space-y-5">
+      <Eli5Card
+        title={
+          mode === 'lensing'
+            ? 'ELI5: Why Gravity Bends Light (Even Though Photons Have Zero Mass!)'
+            : mode === 'black-hole'
+            ? 'ELI5: Black Holes, Event Horizons & Slow-Motion Clocks'
+            : mode === 'wormhole'
+            ? 'ELI5: Wormholes & Why Exotic Negative Energy Stops Collapse'
+            : mode === 'gw-merger'
+            ? 'ELI5: LIGO Gravitational Waves (Ripples in Spacetime Itself!)'
+            : mode === 'pulsar-stars'
+            ? 'ELI5: Neutron Stars (1 Teaspoon = 2 Billion Tons!) & Cosmic Lighthouses'
+            : 'ELI5: Hawking Radiation & Expanding Space Stretching Light'
+        }
+        analogy={
+          mode === 'lensing'
+            ? 'Put a heavy brass pot or bowling ball on a stretched trampoline and roll a marble nearby: even though the marble wants to go straight, the curved sheet steers it! Massless light obeys the same rule in curved 4D spacetime—bending 2× Newton’s prediction!'
+            : mode === 'black-hole'
+            ? 'Imagine swimming up a river waterfall where water speeds up past your top swimming speed: past the Event Horizon, even light cannot swim back out, and clocks tick visibly slower near the edge!'
+            : mode === 'wormhole'
+            ? 'Draw two dots at opposite ends of a sheet of paper: normally you walk all the way across. Fold the paper and poke a short pencil tunnel between them—that shortcut is a wormhole, needing negative quantum energy so gravity doesn’t slam it shut!'
+            : mode === 'gw-merger'
+            ? 'Drop two spinning stones closer and closer together on a still lake: the water ripples faster and faster until splash! When two black holes collide, they ripple actual distances across Earth by a fraction of a proton width!'
+            : mode === 'pulsar-stars'
+            ? 'Crush the entire Sun down to the size of a single city (~22 km across)! Atoms collapse into pure neutrons—one teaspoon weighs ~2 billion tons, and its magnetic jets sweep past Earth hundreds of times per second!'
+            : 'Imagine baking raisin bread: as dough expands, every raisin stays put while gaps stretch between all raisins—stretching passing blue light waves into deeper red infrared!'
+        }
+        keyPoints={[
+          mode === 'lensing'
+            ? 'Einstein proved gravity bends light twice as strongly as Newton predicted (1.75″ at the Sun during the 1919 eclipse).'
+            : mode === 'gw-merger'
+            ? 'LIGO hears binary mergers as rising frequency "chirps" carrying 10⁴⁹ Watts of pure spacetime wave energy.'
+            : 'Every parameter below computes live relativistic metrics directly inside @cern-x/sim-core.',
+        ]}
+        whatToTry="Drag sliders or click Presets below—watch the live spacetime CAD canvas and quantitative chart update instantaneously!"
+        citationLabel="Einstein GR (1915), LIGO GW150914, EHT M87*, Hawking (1974) & Morris-Thorne (1988)"
+      />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Controls, Presets & Live Curve */}
         <div className="lg:col-span-5 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-4">
@@ -1635,6 +1752,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             </button>
           </div>
         </div>
+      </div>
       </div>
       ) : mode === 'rockets' || mode === 'jets' || mode === 'aero' ? (
         <RocketAeroLab

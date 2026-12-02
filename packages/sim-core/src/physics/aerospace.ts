@@ -325,3 +325,142 @@ export function calculateAeroAndJet(
     jetOperationalNote,
   };
 }
+
+export interface PayloadSpec {
+  id: string;
+  name: string;
+  agency: string;
+  massTons: number;
+  category: 'Crewed' | 'Deep Space' | 'Constellation' | 'Heavy Cargo';
+  summary: string;
+}
+
+export const PAYLOAD_CATALOG: PayloadSpec[] = [
+  {
+    id: 'chandrayaan-3',
+    name: 'Chandrayaan-3 Moon Lander',
+    agency: 'ISRO (India)',
+    massTons: 3.9,
+    category: 'Deep Space',
+    summary: '3.9-ton lunar south-pole lander & Pragyan rover delivered by LVM3 CE-20.',
+  },
+  {
+    id: 'jwst',
+    name: 'James Webb Space Telescope',
+    agency: 'NASA / ESA / CSA',
+    massTons: 6.2,
+    category: 'Deep Space',
+    summary: '6.5 m origami gold-beryllium mirror orbiting L2 (1.5 million km away).',
+  },
+  {
+    id: 'crew-dragon',
+    name: 'Crew Dragon / Gaganyaan Capsule',
+    agency: 'SpaceX / ISRO',
+    massTons: 12.5,
+    category: 'Crewed',
+    summary: 'Pressurized astronaut capsule with heat shield & orbital maneuvering thrusters.',
+  },
+  {
+    id: 'starlink-batch',
+    name: '60-Satellite Broadband Stack',
+    agency: 'SpaceX / OneWeb',
+    massTons: 16.5,
+    category: 'Constellation',
+    summary: 'Flat-packed orbital deployment dispenser releasing dozens of satellites at once.',
+  },
+  {
+    id: 'starship-cargo',
+    name: 'Lunar Habitat / Mega-Cargo',
+    agency: 'Artemis / Starship',
+    massTons: 85.0,
+    category: 'Heavy Cargo',
+    summary: 'Heavy interplanetary module demanding cluster thrust & multi-stage orbital boost.',
+  },
+];
+
+export interface OrbitTargetSpec {
+  id: 'leo' | 'gto' | 'lunar' | 'mars';
+  label: string;
+  altitudeKm: number;
+  requiredDeltaVKmS: number; // includes ~1.5 km/s gravity+drag ascent loss
+}
+
+export const ORBIT_TARGETS: OrbitTargetSpec[] = [
+  { id: 'leo', label: 'Low Earth Orbit (400 km ISS)', altitudeKm: 400, requiredDeltaVKmS: 9.3 },
+  { id: 'gto', label: 'Geostationary Transfer (35,786 km)', altitudeKm: 35786, requiredDeltaVKmS: 11.8 },
+  { id: 'lunar', label: 'Moon Transfer (TLI 384,400 km)', altitudeKm: 384400, requiredDeltaVKmS: 13.1 },
+  { id: 'mars', label: 'Mars Injection (TMI Deep Space)', altitudeKm: 54600000, requiredDeltaVKmS: 13.7 },
+];
+
+export interface RocketMissionResult {
+  clusterThrustSlKn: number;
+  clusterThrustVacKn: number;
+  padTotalMassTons: number;
+  liftoffTwr: number;
+  massFractionPct: number;
+  payloadFractionPct: number;
+  twoStageDeltaVKmS: number;
+  requiredDeltaVKmS: number;
+  canLiftoffPad: boolean;
+  payloadDelivered: boolean;
+  maxRecommendedPayloadTons: number;
+}
+
+/**
+ * Evaluates full two-stage Rocket Centre + Payload Centre mission viability
+ * combining booster cluster liftoff TWR (>= 1.15) with Tsiolkovsky 2-stage Δv.
+ */
+export function calculateRocketMissionPayload(
+  engine: RocketEngineSpec,
+  clusterCount: number,
+  propellantTons: number,
+  payloadTons: number,
+  orbitTarget: OrbitTargetSpec
+): RocketMissionResult {
+  const safeClusters = Math.max(1, Math.min(33, Math.round(clusterCount)));
+  const safeProp = Math.max(20, propellantTons);
+  const safePayload = Math.max(0.5, payloadTons);
+
+  // Two-stage aerospace mass fractions: ~6.5% booster tank dry, ~4.5% upper-stage dry + large vac nozzle bell
+  const s1Prop = safeProp * 0.75;
+  const s2Prop = safeProp * 0.25;
+  const s1Dry = s1Prop * 0.065;
+  const s2Dry = s2Prop * 0.045;
+  const stageDryTons = s1Dry + s2Dry;
+  const padTotalMassTons = safeProp + stageDryTons + safePayload;
+
+  const clusterThrustSlKn = engine.thrustSlKn * safeClusters;
+  const clusterThrustVacKn = engine.thrustVacKn * safeClusters;
+  const liftoffTwr = (clusterThrustSlKn * 1000) / (padTotalMassTons * 1000 * G0_STANDARD);
+
+  const upperMassBeforeIgn = s2Prop + s2Dry + safePayload;
+  const s1IspAvg = (engine.ispSlSec + engine.ispVacSec) * 0.52;
+  const s2IspVac = engine.ispVacSec * 1.08;
+  const s1Dv = ((s1IspAvg * G0_STANDARD) * Math.log(padTotalMassTons / (s1Dry + upperMassBeforeIgn))) / 1000;
+  const s2Dv = ((s2IspVac * G0_STANDARD) * Math.log(upperMassBeforeIgn / (s2Dry + safePayload))) / 1000;
+  const twoStageDeltaVKmS = s1Dv + s2Dv;
+
+  const payloadFractionPct = (safePayload / padTotalMassTons) * 100;
+  const massFractionPct = (safeProp / padTotalMassTons) * 100;
+  const canLiftoffPad = liftoffTwr >= 1.15;
+  const payloadDelivered = canLiftoffPad && twoStageDeltaVKmS >= orbitTarget.requiredDeltaVKmS;
+
+  // Estimate rough max payload cap (~3.8% for RP-1/CH4 or ~4.8% for high-Isp Hydrolox) clamped by TWR
+  const rawOrbitalYieldFrac = engine.ispVacSec >= 400 ? 0.045 : 0.036;
+  const maxByTwr = Math.max(0, (clusterThrustSlKn * 1000) / (1.15 * 1000 * G0_STANDARD) - safeProp - stageDryTons);
+  const maxRecommendedPayloadTons = Math.max(0, Math.min(maxByTwr, safeProp * rawOrbitalYieldFrac * (9.3 / orbitTarget.requiredDeltaVKmS)));
+
+  return {
+    clusterThrustSlKn,
+    clusterThrustVacKn,
+    padTotalMassTons,
+    liftoffTwr,
+    massFractionPct,
+    payloadFractionPct,
+    twoStageDeltaVKmS,
+    requiredDeltaVKmS: orbitTarget.requiredDeltaVKmS,
+    canLiftoffPad,
+    payloadDelivered,
+    maxRecommendedPayloadTons,
+  };
+}

@@ -59,7 +59,10 @@ import {
 } from '../src/physics/universe.js';
 import {
   ROCKET_ENGINES,
+  PAYLOAD_CATALOG,
+  ORBIT_TARGETS,
   calculateRocketPropulsion,
+  calculateRocketMissionPayload,
   calculateAeroAndJet,
 } from '../src/physics/aerospace.js';
 import { SeededRNG } from '../src/rng/prng.js';
@@ -474,6 +477,14 @@ describe('Physics Validation Suite', () => {
       expect(subsonic.machConeDeg).toBeNull();
       expect(mach2.machConeDeg).toBeCloseTo(30.0, 1); // arcsin(1/2) = 30 deg
       expect(mach2.stagnationTempK).toBeGreaterThan(subsonic.stagnationTempK);
+
+      // Falcon-9 style 9x Merlin cluster lifting 16.5t Starlink to LEO (9.3 km/s total)
+      const leo = ORBIT_TARGETS.find((o) => o.id === 'leo')!;
+      const starlink = PAYLOAD_CATALOG.find((p) => p.id === 'starlink-batch')!;
+      const f9Mission = calculateRocketMissionPayload(merlin, 9, 505, starlink.massTons, leo);
+      expect(f9Mission.canLiftoffPad).toBe(true);
+      expect(f9Mission.payloadDelivered).toBe(true);
+      expect(f9Mission.payloadFractionPct).toBeLessThan(5.0);
     });
   });
 });

@@ -54,8 +54,8 @@ const FRONTIERS: ResearchFrontier[] = [
       'After 16 years of smashing protons—finishing Run 3 in June 2026—CERN collected enough collisions to measure the Higgs boson so accurately that tiny differences from Standard Model predictions can expose hidden physics.',
     physicsObjective:
       'Constrains anomalous Higgs self-coupling (κ_λ), off-shell H* -> ZZ width, top-Yukawa couplings, and high-mass diboson resonances across ~125 fb⁻¹/yr 2024–2025 & 2026 campaigns.',
-    simLabel: 'Inspect Higgs & CMS Twin',
-    simHref: '/simulations?module=higgs-vacuum',
+    simLabel: 'Inspect Higgs & EWSB Lab',
+    simHref: '/simulations?module=higgs-ewsb',
     sourceLabel: 'CERN LHC Run 3',
     sourceUrl: 'https://home.cern/science/accelerators/large-hadron-collider',
   },
@@ -91,7 +91,7 @@ const FRONTIERS: ResearchFrontier[] = [
     physicsObjective:
       'Evaluates civil geology, 91 km synchrotron radiation budgets, crab-waist e+e- optics (91 to 365 GeV), and staged transition to ~100 TeV hadron collisions (FCC-hh).',
     simLabel: 'Compare LHC vs HL-LHC vs FCC',
-    simHref: '/simulations?module=beam-optics',
+    simHref: '/simulations?module=fcc',
     sourceLabel: 'FCC Study',
     sourceUrl: 'https://home.cern/science/accelerators/future-circular-collider',
   },
@@ -109,7 +109,7 @@ const FRONTIERS: ResearchFrontier[] = [
     physicsObjective:
       'Bridges pp multiplicity regimes and Pb–Pb hydrodynamics (~5.36 TeV/nucleon) using continuous TPC readout to map jet quenching, collectivity, and strangeness enhancement.',
     simLabel: 'Explore Heavy-Ion QGP',
-    simHref: '/simulations?module=heavy-ion',
+    simHref: '/simulations?module=alice',
     sourceLabel: 'ALICE Collaboration',
     sourceUrl: 'https://alice-collaboration.web.cern.ch/',
   },
@@ -127,7 +127,7 @@ const FRONTIERS: ResearchFrontier[] = [
     physicsObjective:
       'Measures gravitational acceleration a_g of trapped antihydrogen atoms in ALPHA-g and compares antiproton/proton magnetic moments & charge-to-mass ratios to parts-per-trillion in BASE.',
     simLabel: 'Simulate Antimatter Trap',
-    simHref: '/simulations?module=antimatter-trap',
+    simHref: '/simulations?module=antimatter',
     sourceLabel: 'CERN Antimatter',
     sourceUrl: 'https://home.cern/science/physics/antimatter',
   },
@@ -163,7 +163,7 @@ const FRONTIERS: ResearchFrontier[] = [
     physicsObjective:
       'Measures TeV-scale electron, muon, and tau neutrino cross-sections in previously unprobed forward pseudorapidity (eta > 7) while hunting weakly coupled dark photons and long-lived particles.',
     simLabel: 'Run PMNS Neutrino Lab',
-    simHref: '/simulations?module=neutrino-oscillation',
+    simHref: '/simulations?module=neutrinos',
     sourceLabel: 'FASER at CERN',
     sourceUrl: 'https://home.cern/science/experiments/faser',
   },

@@ -71,6 +71,7 @@ const SEARCH_ITEMS: SearchItem[] = [
   { id: '55', title: 'LIGO Gravitational Waves & Pulsar Collapse (Glossary)', category: 'LEARN', path: '/learn?tab=glossary&term=gravitational-waves', description: 'End-to-end binary merger chirp mass, strain h(t), and 2.17 Solar Mass TOV Neutron Star collapse limit.' },
   { id: '56', title: 'Rocket Engines (SpaceX, NASA, ISRO, ESA, JAXA, CNSA) & Jets', category: 'SIMULATION', path: '/simulations?module=rocket-aero', description: 'Compare Merlin 1D, Raptor 3, RS-25, F-1, ISRO CE-20/SCE-200, Vulcain 2.1, LE-9, YF-100, Jet Turbofan-Scramjet & Supersonic Aerodynamics.' },
   { id: '57', title: 'CERN Recruiter Portfolio & Live Benchmark Dossier', category: 'LEARN', path: '/portfolio', description: 'Execute live @cern-x/sim-core benchmarks against CERN/PDG tolerances, inspect department alignments & export verification JSON.' },
+  { id: '58', title: 'All CERN Research Hub (Run 3 2026, HL-LHC, FCC, Live arXiv)', category: 'LEARN', path: '/research', description: 'Explore active CERN frontiers (Run 3 550 fb^-1, LS3 Nb3Sn, FCC-ee 2026 Strategy, SHiP, CAST, ALPHA-g, QTI) and live arXiv preprints up to today.' },
 ];
 
 export const CommandPalette: React.FC = () => {

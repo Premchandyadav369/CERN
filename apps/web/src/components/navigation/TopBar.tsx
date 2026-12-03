@@ -61,10 +61,11 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'detectors',
     label: 'Detectors & Data',
     href: '/detectors',
-    matches: ['/detectors', '/experiments', '/open-data'],
+    matches: ['/detectors', '/experiments', '/open-data', '/research'],
     subLinks: [
       { href: '/detectors', label: '3D Detector Twins' },
-      { href: '/experiments', label: 'Experiments (ATLAS–MoEDAL)' },
+      { href: '/research', label: 'All CERN Research (Up to Today)' },
+      { href: '/experiments', label: 'Experiments (ATLAS–QTI)' },
       { href: '/open-data', label: 'Real CERN Open Data' },
     ],
   },
@@ -92,6 +93,7 @@ const NAV_GROUPS: NavGroup[] = [
     matches: ['/learn', '/methodology', '/brand', '/about'],
     subLinks: [
       { href: '/learn', label: 'Glossary & Particles' },
+      { href: '/research', label: 'All CERN Research (2026+)' },
       { href: '/methodology', label: 'Methodology & Equations' },
       { href: '/portfolio', label: 'CERN Technical Dossier' },
       { href: '/brand', label: 'Logo & App Icons' },

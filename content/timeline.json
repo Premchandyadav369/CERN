@@ -80,11 +80,35 @@
     "tier": "T1_OFFICIAL"
   },
   {
-    "year": 2029,
-    "title": "High-Luminosity LHC (HL-LHC) Era",
+    "year": 2023,
+    "title": "Collider Neutrinos (FASER/SND@LHC) & Antihydrogen Gravity Proof (ALPHA-g)",
+    "category": "DISCOVERY",
+    "description": "FASER and SND@LHC make the first direct observations of neutrinos produced inside a particle collider, while ALPHA-g proves trapped antihydrogen falls downward under gravity consistent with Einstein's Weak Equivalence Principle.",
+    "source": "Nature 621 (2023) 716; Phys. Rev. Lett. 131 (2023) 031801",
+    "tier": "T5_PEER_REVIEWED"
+  },
+  {
+    "year": 2025,
+    "title": "First LHC Oxygen–Oxygen & Neon–Neon Ion Runs + Record Run 3 Luminosity",
+    "category": "ACCELERATOR",
+    "description": "CERN achieves its first light-ion oxygen-oxygen, proton-oxygen, and neon-neon LHC collisions for QCD and cosmic-ray modeling, pushing annual ATLAS/CMS collections past ~125 fb^-1 per year.",
+    "source": "CERN Run 3 Operations Report (home.cern)",
+    "tier": "T1_OFFICIAL"
+  },
+  {
+    "year": 2026,
+    "title": "LHC Run 3 Finale (~550 fb^-1 Lifetime), LS3 Launch & FCC-ee Strategy",
     "category": "FUTURE",
-    "description": "Commissioning of HL-LHC target luminosity (5-7.5 x 10^34 cm^-2 s^-1) aiming to amass 3000 fb^-1 to measure rare Higgs decay branching fractions to sub-percent precision.",
-    "source": "HL-LHC Technical Design Report (CERN-2020-010)",
+    "description": "LHC Run 3 concludes in June 2026 (~550 fb^-1 lifetime luminosity) as Long Shutdown 3 (LS3) begins in July 2026 to install HL-LHC Nb3Sn magnets and crab cavities. The 2026 CERN Council Strategy designates the ~91 km FCC-ee electron-positron Higgs factory as the long-term post-HL-LHC preference.",
+    "source": "CERN Council Strategy & LS3 Schedule (2026)",
+    "tier": "T1_OFFICIAL"
+  },
+  {
+    "year": 2030,
+    "title": "High-Luminosity LHC (HL-LHC / Run 4) Scheduled Startup",
+    "category": "FUTURE",
+    "description": "Following LS3 tunnel upgrades, HL-LHC targets leveled luminosity of 5–7.5 x 10^34 cm^-2 s^-1 to accumulate ~3,000 fb^-1 for precision Higgs self-coupling and BSM exploration.",
+    "source": "HL-LHC Technical Design Report (CERN-2020-010 & 2024 Schedule)",
     "tier": "T3_CDS"
   }
 ]

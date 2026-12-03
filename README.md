@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Physics Tests: 34/34 PASS](https://img.shields.io/badge/Physics_Tests-34%2F34_PASS-00FF66.svg)](#10-verification--automated-checks)
-[![Routes Verified: 48/48 HTTP 200](https://img.shields.io/badge/Routes_Verified-48%2F48_HTTP_200-00E5FF.svg)](#10-verification--automated-checks)
+[![Routes Verified: 50/50 HTTP 200](https://img.shields.io/badge/Routes_Verified-50%2F50_HTTP_200-00E5FF.svg)](#10-verification--automated-checks)
 [![Kernels: TS | C++17 | Python](https://img.shields.io/badge/Kernels-TS_%7C_C%2B%2B17_%7C_Python-FFE600.svg)](#7-polyglot-physics-kernels-typescript--c17--python)
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2-black?logo=next.js)](apps/web/package.json)
 [![TypeScript 5.6](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)](package.json)
@@ -67,7 +67,7 @@ flowchart LR
         G1["verify_manifest.js<br/>Zod Schema & Attribution Check"]
         G2["Vitest Physics Suite<br/>34/34 Numerical Invariant Tests"]
         G3["Cross-Workspace Typecheck<br/>tsc --noEmit (3 Workspaces)"]
-        G4["Next.js Prod Build + Probe<br/>20 Pages · 48/48 HTTP 200 Routes"]
+        G4["Next.js Prod Build + Probe<br/>22 Routes · 50/50 HTTP 200 Probes"]
     end
 
     subgraph Client["4. Interactive Digital Twin (apps/web)"]
@@ -143,14 +143,16 @@ sequenceDiagram
 
 ## 4. Platform Routes & Core Pages
 
-All **15 App Router routes** and **4 API endpoints** are audited live by [`scripts/verify_routes.js`](scripts/verify_routes.js) (`48/48` checks returning HTTP `200`):
+All **17 App Router routes** and **4 API endpoints** are audited live by [`scripts/verify_routes.js`](scripts/verify_routes.js) (`50/50` checks returning HTTP `200`):
 
 | Route | Module | Key Capabilities |
 | :--- | :--- | :--- |
 | `/` | **Interactive Control Center** | 3D Hero Beam Tunnel, clickable Geneva Ring Map, Proton Journey Stepper, Pipeline Overview (`KaTeX`), and Provenance summary |
 | `/projects` | **CERN Projects & 3D Atlas** | Interactive Three.js underground facility complex, collider circumference overlay (`LHC`, `FCC-hh`, `HL-LHC`), and knowledge graph |
 | `/accelerators` | **Accelerator & Parton Complex** | Injector chain (`Linac4` through `FCC`), **LHC Dynamics**, **Courant-Snyder Beam Optics**, and **Inside-the-Proton Bjorken-$x$ PDF Explorer** |
-| `/experiments` | **Flagship & Fixed-Target Labs** | `ATLAS`, `CMS`, `ALICE`, `LHCb`, `ISOLDE`, `ALPHA`, `CAST`, `FASER`, `MoEDAL`, `AWAKE`, and `n_TOF` |
+| `/research` | **All CERN Research Hub (2026+)** | Active 2022–2026+ CERN Frontiers (Run 3 Finale `~550 fb^-1`, LS3 & HL-LHC `Nb3Sn`, `2026` FCC-ee Strategy, `2025` O–O ions, `ALPHA-g`, `FASER`, `SHiP`, `CAST`, `QTI`) + **Live arXiv Feed** |
+| `/experiments` | **Flagship & Fixed-Target Labs** | `ATLAS`, `CMS`, `ALICE`, `LHCb`, `ISOLDE`, `ALPHA`, `CAST`, `SHiP / BDF`, `FASER`, `MoEDAL`, `AWAKE`, `n_TOF`, and `HL-LHC / QTI` |
+| `/portfolio` | **CERN Technical Dossier** | Live `@cern-x/sim-core` benchmark runner against PDG/CERN tolerances, department alignment matrix, and signed JSON dossier export |
 | `/detectors` | **3D Detector Digital Twins** | Toggleable `ATLAS` / `CMS` / `ALICE` / `LHCb` subdetector layers, **Open Data 3D Handoff**, LEGO calorimeters, $\text{PbWO}_4$ & $\text{Nb}_3\text{Sn}$ crystal lattices |
 | `/simulations` | **28 Interactive Physics Hubs** | Category filters across **6 domains** (**Space & Rockets**, **Stark & MCU**, **Colliders**, **Detectors**, **Quantum**, **Data/Medical**), `ThresholdSlider`, `Eli5Card`, **Physics Bet Arena (`CR`)**, and `.py`/`.ipynb` export |
 | `/engineering` | **Cryo, Vacuum & RF Twin** | 3D Dipole Cryostat, **$1.9\text{ K}$ Superfluid $\text{He-II}$ Quantized Vortex GLSL Twin**, UHV beam lifetime, and $400.79\text{ MHz}$ RF phase surfing |
@@ -268,7 +270,7 @@ All equations execute live inside [`packages/sim-core/src/physics`](packages/sim
 │   └── benchmarks/                   # TriggerMind trained ONNX & metrics
 ├── content/                          # Sourced JSON datasets (accelerators, experiments, projects, glossary, particles)
 ├── data/                             # manifest.json provenance registry (6 records) & CERN Open Data overlays
-├── scripts/                          # verify_manifest.js & verify_routes.js (48-route HTTP 200 smoke suite)
+├── scripts/                          # verify_manifest.js & verify_routes.js (50-route HTTP 200 smoke suite)
 ├── docs/assets/                      # Architecture diagrams & UI showcase renders
 ├── .github/workflows/ci.yml          # Dual-job CI workflow
 ├── Dockerfile                        # Multi-stage Node 20 Alpine standalone image
@@ -286,9 +288,9 @@ Every change passes the full automated gate chain before deployment:
    - **`verify:manifest`**: Validates [`data/manifest.json`](data/manifest.json) schema integrity (`6` registered provenance records).
    - **`test:physics`**: Executes **34/34 deterministic Vitest assertions** in [`physics-validation.test.ts`](packages/sim-core/tests/physics-validation.test.ts) covering kinematics, LHC rigidity, Asimov significance, PMNS unitarity, QCD PDFs, General Relativity lensing, LIGO chirps, TOV neutron stars, Tsiolkovsky 2-stage rockets, and supersonic Mach cones.
    - **`typecheck`**: Compiles declarations and runs strict `tsc --noEmit` across `@cern-x/content-schema`, `@cern-x/sim-core`, and `@cern-x/web`.
-   - **`build`**: Produces optimized Next.js production bundles across all `20` static & dynamic server routes.
+   - **`build`**: Produces optimized Next.js production bundles across all `22` static & dynamic server routes.
 2. **`npm run verify:routes`**:
-   - Probes [`scripts/verify_routes.js`](scripts/verify_routes.js) against a live `next start` server, verifying **48/48 routes return HTTP `200`**.
+   - Probes [`scripts/verify_routes.js`](scripts/verify_routes.js) against a live `next start` server, verifying **50/50 routes return HTTP `200`**.
 
 ---
 
@@ -313,7 +315,7 @@ npm run start
 | `npm run test:physics` | Runs **34** Vitest physics assertions in `packages/sim-core` |
 | `npm run typecheck` | Compiles workspace declarations and checks strict `tsc --noEmit` across all 3 workspaces |
 | `npm run verify:manifest` | Validates `data/manifest.json` schema integrity (`6` records) |
-| `npm run verify:routes` | Audits HTTP `200` responses across **48** routes, `/api/health`, `/api/cern-live`, `/api/groq` |
+| `npm run verify:routes` | Audits HTTP `200` responses across **50** routes, `/api/health`, `/api/cern-live`, `/api/groq` |
 | `npm run verify:all` | Runs `verify:manifest && test:physics && typecheck && build` |
 
 ---

@@ -189,5 +189,38 @@
     "sourceTier": "T1_OFFICIAL",
     "sourceUrl": "https://home.cern/science/experiments/moedal",
     "manifestId": "lhc-nominal-beam-energy-run3"
+  },
+  {
+    "id": "cast-axion",
+    "name": "CAST & Dark-Sector Axion Haloscopes",
+    "tier": "INTERACTIVE",
+    "scientificQuestion": "Can a 9 Tesla LHC prototype dipole pointed at the Sun convert hypothetical solar axions into detectable X-ray photons via the Primakoff effect?",
+    "accelerator": "Sun Heliscope Magnet (9.0 T LHC Prototype Dipole)",
+    "location": "CERN Building 399 / Magnet Test Hall",
+    "sourceTier": "T4_EXPERIMENT",
+    "sourceUrl": "https://home.cern/science/experiments/cast",
+    "manifestId": "lhc-dipole-field-nominal"
+  },
+  {
+    "id": "ship-bdf",
+    "name": "SHiP / BDF (Search for Hidden Particles)",
+    "tier": "KNOWLEDGE",
+    "scientificQuestion": "Do feeble hidden-sector portals (heavy neutral leptons, dark photons, dark scalars) emerge when 400 GeV SPS protons strike a high-density beam dump target?",
+    "accelerator": "SPS (400 GeV Beam Dump Facility, ECN3 North Area)",
+    "location": "CERN Prévessin North Area (Approved Next-Gen Facility)",
+    "sourceTier": "T1_OFFICIAL",
+    "sourceUrl": "https://home.cern/science/experiments/ship",
+    "manifestId": "lhc-nominal-beam-energy-run3"
+  },
+  {
+    "id": "qti-hllhc",
+    "name": "HL-LHC Phase-2 & CERN Quantum Technology Initiative (QTI)",
+    "tier": "DEEP",
+    "scientificQuestion": "How do 11–16 T Nb3Sn inner-triplet magnets, RF crab cavities, 4D fast-timing silicon trackers, and quantum sensing/ML scale CERN sensitivity for Run 4 (2030+)?",
+    "accelerator": "HL-LHC (LS3 Overhaul 2026–2030) & CERN IT/QTI",
+    "location": "Points 1, 5 & CERN Meyrin R&D Labs",
+    "sourceTier": "T3_CDS",
+    "sourceUrl": "https://hilumilhc.web.cern.ch/",
+    "manifestId": "lhc-dipole-field-nominal"
   }
 ]

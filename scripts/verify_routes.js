@@ -48,6 +48,7 @@ const ROUTES = [
   '/open-data',
   '/detectors?detector=cms',
   '/learn',
+  '/research',
   '/methodology',
   '/portfolio',
   '/challenges',

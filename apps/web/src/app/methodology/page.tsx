@@ -60,7 +60,7 @@ const END_TO_END_STEPS: PipelineStep[] = [
     subtitle: 'Unit Tests + Schema Manifest Validator + Smoke Checks',
     detail:
       'Before deployment, vitest runs 34 physics unit checks (e.g., 23,349 T·m LHC rigidity, Z0 resonance peak, neutrino probability conservation = 1.0, PDG metastability, GR deflection, rocket Δv), verify_manifest checks schema hashes, and verify_routes audits every route.',
-    artifact: '34/34 Physics Assertions · 49 Routes Verified',
+    artifact: '34/34 Physics Assertions · 50 Routes Verified',
   },
   {
     num: '04',

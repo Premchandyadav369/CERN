@@ -23,6 +23,9 @@ const EXP_ELI5_SUMMARIES: Record<string, string> = {
   isolde: 'CERN’s isotope forge since 1967: slams 1.4 GeV protons into heavy targets, zaps atoms with lasers, and sorts over 1,300 rare radioactive nuclei with giant magnets!',
   na62: 'Measures ultra-rare 1-in-10-billion kaon decays and hunts invisible dark photons in the CERN North Area fixed-target beamlines.',
   'moedal-mapp': 'Hunts exotic one-pole magnets (magnetic monopoles) and milli-charged particles trapped inside plastic sheets & scintillator stacks around Point 8!',
+  'cast-axion': 'Points a recycled 9-Tesla LHC prototype magnet straight at the Sun like an axion telescope to catch hypothetical dark-matter photons!',
+  'ship-bdf': 'CERN’s approved SPS Beam Dump explorer built to trap ghostly heavy neutral leptons and dark-sector messengers flying straight through solid concrete!',
+  'qti-hllhc': 'Upgrades 1.2 km of LHC magnets & silicon trackers during LS3 (2026–2030) while pioneering quantum sensors & ML triggers for 10× more collisions!',
 };
 
 const EXP_SIM_LINKS: Record<string, { href: string; label: string; style: string }> = {
@@ -37,7 +40,10 @@ const EXP_SIM_LINKS: Record<string, { href: string; label: string; style: string
   faser: { href: '/simulations?module=dark-matter', label: 'Dark Matter Sim', style: 'bg-purple-600 hover:bg-purple-500 text-white' },
   isolde: { href: '/simulations?module=isolde', label: 'ISOLDE Separator', style: 'bg-amber-400 hover:bg-amber-300 text-black' },
   na62: { href: '/simulations?module=dark-matter', label: 'Rare/Dark Sim', style: 'bg-emerald-400 hover:bg-emerald-300 text-black' },
-  'moedal-mapp': { href: '/projects', label: 'All CERN Projects', style: 'bg-cern-cyan hover:bg-sky-300 text-black' },
+  'moedal-mapp': { href: '/simulations?module=monopole-arena', label: 'Monopole Sim', style: 'bg-cern-cyan hover:bg-sky-300 text-black' },
+  'cast-axion': { href: '/simulations?module=dark-matter', label: 'CAST Axion Sim', style: 'bg-purple-500 hover:bg-purple-400 text-white' },
+  'ship-bdf': { href: '/research', label: 'All CERN Research', style: 'bg-cern-cyan hover:bg-sky-300 text-black' },
+  'qti-hllhc': { href: '/simulations?module=crab', label: 'HL-LHC Crab & Nb3Sn', style: 'bg-emerald-400 hover:bg-emerald-300 text-black' },
 };
 
 export default function ExperimentsPage() {

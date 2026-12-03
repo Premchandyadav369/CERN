@@ -529,6 +529,13 @@ export default function HomePage() {
 
         <div className="flex flex-wrap items-center gap-3 shrink-0 font-mono text-xs">
           <Link
+            href="/research"
+            className="px-4 py-2.5 bg-cern-yellow hover:bg-[#ffe94d] text-black border-2 border-black shadow-[3px_3px_0px_#000] font-bold flex items-center gap-1.5 transition-colors duration-150 active:translate-x-px active:translate-y-px"
+          >
+            <span>All CERN Research</span>
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+          </Link>
+          <Link
             href="/portfolio"
             className="px-4 py-2.5 bg-emerald-400 hover:bg-emerald-300 text-black border-2 border-black shadow-[3px_3px_0px_#000] font-bold flex items-center gap-1.5 transition-colors duration-150 active:translate-x-px active:translate-y-px"
           >

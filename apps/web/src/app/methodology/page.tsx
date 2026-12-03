@@ -59,8 +59,8 @@ const END_TO_END_STEPS: PipelineStep[] = [
     title: 'Automated Verification & Sanity Gates',
     subtitle: 'Unit Tests + Schema Manifest Validator + Smoke Checks',
     detail:
-      'Before deployment, vitest runs 27 physics unit checks (e.g., 23,349 T·m LHC rigidity, Z0 resonance peak, neutrino probability conservation = 1.0, PDG metastability), verify_manifest checks schema hashes, and verify_routes audits every route.',
-    artifact: '29/29 Physics Assertions · 44 Routes Verified',
+      'Before deployment, vitest runs 34 physics unit checks (e.g., 23,349 T·m LHC rigidity, Z0 resonance peak, neutrino probability conservation = 1.0, PDG metastability, GR deflection, rocket Δv), verify_manifest checks schema hashes, and verify_routes audits every route.',
+    artifact: '34/34 Physics Assertions · 49 Routes Verified',
   },
   {
     num: '04',
@@ -445,7 +445,7 @@ export default function MethodologyPage() {
             <CheckCircle2 className="w-4 h-4" /> UNIT TEST SUITE
           </div>
           <p className="text-text-secondary">
-            29 analytical &amp; statistical unit tests in vitest execute continuously on @cern-x/sim-core.
+            34 analytical &amp; statistical unit tests in vitest execute continuously on @cern-x/sim-core.
           </p>
         </SpotlightMotionCard>
         <SpotlightMotionCard className="gsap-stagger-item p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#00E5FF] space-y-1">

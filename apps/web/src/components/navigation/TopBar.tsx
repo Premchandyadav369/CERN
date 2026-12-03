@@ -40,7 +40,11 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'overview',
     label: 'Overview',
     href: '/',
-    matches: ['/'],
+    matches: ['/', '/portfolio'],
+    subLinks: [
+      { href: '/', label: 'Control Center Overview' },
+      { href: '/portfolio', label: 'CERN Recruiter & Tech Dossier' },
+    ],
   },
   {
     id: 'accelerators',
@@ -89,6 +93,7 @@ const NAV_GROUPS: NavGroup[] = [
     subLinks: [
       { href: '/learn', label: 'Glossary & Particles' },
       { href: '/methodology', label: 'Methodology & Equations' },
+      { href: '/portfolio', label: 'CERN Technical Dossier' },
       { href: '/brand', label: 'Logo & App Icons' },
       { href: '/about', label: 'Governance & Sources' },
     ],

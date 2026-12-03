@@ -44,10 +44,19 @@ export default function HomePage() {
               CERN Control Centre · Operational Baselines
             </span>
           </div>
-          <span className="text-xs font-mono text-emerald-400 font-medium hidden sm:flex items-center gap-1.5 px-2.5 py-0.5 border border-black bg-canvas-surface shadow-[1px_1px_0px_#000] tabular-nums">
-            <span className="w-2 h-2 bg-emerald-400" aria-hidden="true" />
-            Cryogenics 1.9 K nominal
-          </span>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/portfolio"
+              className="text-xs font-mono text-cern-cyan hover:text-white font-medium flex items-center gap-1.5 px-2.5 py-0.5 border border-black bg-canvas-surface shadow-[1px_1px_0px_#000] transition-colors"
+            >
+              <span>Recruiter &amp; Live Benchmarks</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+            <span className="text-xs font-mono text-emerald-400 font-medium hidden sm:flex items-center gap-1.5 px-2.5 py-0.5 border border-black bg-canvas-surface shadow-[1px_1px_0px_#000] tabular-nums">
+              <span className="w-2 h-2 bg-emerald-400" aria-hidden="true" />
+              Cryogenics 1.9 K nominal
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -518,7 +527,14 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0 font-mono text-xs">
+        <div className="flex flex-wrap items-center gap-3 shrink-0 font-mono text-xs">
+          <Link
+            href="/portfolio"
+            className="px-4 py-2.5 bg-emerald-400 hover:bg-emerald-300 text-black border-2 border-black shadow-[3px_3px_0px_#000] font-bold flex items-center gap-1.5 transition-colors duration-150 active:translate-x-px active:translate-y-px"
+          >
+            <span>CERN Tech Dossier</span>
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+          </Link>
           <Link
             href="/methodology"
             className="px-4 py-2.5 bg-canvas-raised hover:bg-black text-white border-2 border-black shadow-[3px_3px_0px_#000] font-medium transition-colors duration-150 active:translate-x-px active:translate-y-px"

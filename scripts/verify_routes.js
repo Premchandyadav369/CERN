@@ -49,6 +49,7 @@ const ROUTES = [
   '/detectors?detector=cms',
   '/learn',
   '/methodology',
+  '/portfolio',
   '/challenges',
   '/brand',
   '/about',

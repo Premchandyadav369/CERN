@@ -134,6 +134,25 @@ const PRESETS: Record<string, BeamPreset> = {
     lumi: 'Precision Trap',
     lorentzGamma: '1.0001',
   },
+  fccee: {
+    id: 'fccee',
+    name: 'FCC-ee 91 km Study',
+    subtitle: '2026 Strategy Lepton Factory',
+    cableColor: '#A855F7',
+    pulseColor: '#E879F9',
+    tunnelColor: '#3B0764',
+    tunnelOpacity: 0.2,
+    speed: 0.22,
+    pulseSpeed: 3.4,
+    pulseLength: 0.22,
+    flowDirection: 'outward',
+    cableCount: 28,
+    glow: 1.35,
+    energy: '45.6–182.5 GeV / beam',
+    particles: 'e⁺ / e⁻ (91 km ring)',
+    lumi: '2.3 × 10³⁶ cm⁻²s⁻¹ (Z)',
+    lorentzGamma: '357,140',
+  },
 };
 
 export const HeroBeamTunnel: React.FC = () => {
@@ -238,9 +257,9 @@ export const HeroBeamTunnel: React.FC = () => {
           {/* CERN Status Readout */}
           <div className="flex items-center gap-2 px-3 py-1.5 bg-canvas/90 border-2 border-black shadow-[3px_3px_0px_#000] text-emerald-300 text-xs font-mono font-medium">
             <span className="inline-flex h-2 w-2 bg-emerald-400 border border-black" aria-hidden="true" />
-            <span className="tabular-nums">LHC Run 3 · Stable beams</span>
+            <span className="tabular-nums">Run 3 Finale (2026) → LS3 HL-LHC</span>
             <span className="text-text-muted hidden sm:inline">|</span>
-            <span className="text-text-secondary hidden sm:inline tabular-nums">26.7 km superconducting ring</span>
+            <span className="text-text-secondary hidden sm:inline tabular-nums">~550 fb⁻¹ · 26.7 km ring</span>
           </div>
 
           {/* Provenance & Tuning Trigger */}
@@ -250,11 +269,15 @@ export const HeroBeamTunnel: React.FC = () => {
                 Reduced motion
               </span>
             )}
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-canvas/90 border-2 border-black shadow-[3px_3px_0px_#000] text-xs font-mono font-medium text-text-secondary tabular-nums">
+            <Link
+              href="/portfolio"
+              title="Run live @cern-x/sim-core benchmark suite"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-canvas/90 hover:bg-canvas-raised border-2 border-black shadow-[3px_3px_0px_#000] text-xs font-mono font-medium text-text-secondary hover:text-white tabular-nums transition-colors"
+            >
               <ShieldCheck className="w-4 h-4 text-emerald-400" strokeWidth={1.5} />
-              <span className="hidden sm:inline">29/29 physics tests</span>
-              <span className="sm:hidden">29/29</span>
-            </div>
+              <span className="hidden sm:inline">34/34 physics tests</span>
+              <span className="sm:hidden">34/34</span>
+            </Link>
             <button
               onClick={() => setShowControls(!showControls)}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-canvas-surface hover:bg-canvas-raised text-white border-2 border-black shadow-[3px_3px_0px_#000] active:translate-x-px active:translate-y-px active:shadow-none text-xs font-mono font-medium transition-[transform,background-color,box-shadow] duration-150 cursor-pointer"
@@ -307,6 +330,14 @@ export const HeroBeamTunnel: React.FC = () => {
             >
               <Layers className="w-4 h-4 text-text-secondary" strokeWidth={1.5} />
               <span>ATLAS &amp; CMS twins</span>
+            </Link>
+
+            <Link
+              href="/research"
+              className="w-full sm:w-auto justify-center px-5 py-3 bg-canvas-surface hover:bg-canvas-raised text-cern-cyan font-mono font-semibold text-xs sm:text-sm flex items-center gap-2 border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-[transform,background-color,box-shadow] duration-150"
+            >
+              <Radio className="w-4 h-4 text-cern-cyan" strokeWidth={1.5} />
+              <span>2026+ CERN Research</span>
             </Link>
           </div>
         </div>

@@ -178,33 +178,42 @@ export const TopBar: React.FC = () => {
                 <div className="flex items-center justify-between border-b border-black pb-1.5">
                   <span className="font-semibold text-white flex items-center gap-1.5">
                     <Activity className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.5} />
-                    LHC Run 3 Nominal
+                    CERN Run 3 → LS3 Era
                   </span>
                   <span className="text-[10px] px-1.5 py-0.5 bg-emerald-400 text-black font-semibold">
-                    Stable beams
+                    ~550 fb⁻¹
                   </span>
                 </div>
                 <div className="space-y-1 text-[11px] tabular-nums">
                   <div className="flex justify-between">
-                    <span className="text-text-muted">Center-of-mass √s:</span>
+                    <span className="text-text-muted">Run 3 Energy √s:</span>
                     <span className="text-cern-cyan font-medium">13.6 TeV (2×6.8)</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-text-muted">Cycle phase:</span>
-                    <span className="text-white">Inject → Ramp → Squeeze → Collide</span>
+                    <span className="text-text-muted">Current Upgrade:</span>
+                    <span className="text-white">LS3 Nb₃Sn → 2030 HL-LHC</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-text-muted">Cryostat bath temp:</span>
                     <span className="text-cern-cyan font-medium">1.90 K (He-II)</span>
                   </div>
                 </div>
-                <Link
-                  href="/simulations?module=lhc-fill"
-                  onClick={() => setLhcStatusOpen(false)}
-                  className="block w-full text-center py-1.5 bg-cern-cyan hover:bg-[#5df0ff] text-black font-semibold border border-black text-[11px] transition-colors duration-150"
-                >
-                  Open 24h Fill Control Simulator
-                </Link>
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  <Link
+                    href="/simulations?module=lhc-fill"
+                    onClick={() => setLhcStatusOpen(false)}
+                    className="block text-center py-1.5 bg-cern-cyan hover:bg-[#5df0ff] text-black font-semibold border border-black text-[11px] transition-colors duration-150"
+                  >
+                    24h Fill Lab
+                  </Link>
+                  <Link
+                    href="/research"
+                    onClick={() => setLhcStatusOpen(false)}
+                    className="block text-center py-1.5 bg-canvas-raised hover:bg-black text-white font-semibold border border-black text-[11px] transition-colors duration-150"
+                  >
+                    2026+ Research
+                  </Link>
+                </div>
               </div>
             )}
           </div>

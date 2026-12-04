@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { HeroBeamTunnel } from '@/components/home/HeroBeamTunnel';
+import { HomeLivePhysicsBench } from '@/components/home/HomeLivePhysicsBench';
 import { ProtonJourneyStepper } from '@/components/home/ProtonJourneyStepper';
 import { RingMap } from '@/components/home/RingMap';
 import { PipelineView } from '@/components/pipeline/PipelineView';
@@ -25,6 +26,8 @@ import {
   GitBranch,
   Crown,
   EyeOff,
+  Rocket,
+  Telescope,
 } from 'lucide-react';
 
 export default function HomePage() {
@@ -157,6 +160,9 @@ export default function HomePage() {
         </div>
         <PipelineView />
       </section>
+
+      {/* 4.5 Instant Multi-Physics Live @cern-x/sim-core Sandbox */}
+      <HomeLivePhysicsBench />
 
       {/* 5. Core Domain Exploration Hub Grid */}
       <section className="space-y-4 pt-4">
@@ -503,6 +509,90 @@ export default function HomePage() {
             </div>
             <div className="text-xs font-mono text-text-secondary group-hover:text-cern-cyan pt-2 border-t-2 border-black flex items-center justify-between transition-colors duration-150">
               <span>Nuclear landscape &amp; RICH PID</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
+            </div>
+          </Link>
+
+          {/* All CERN Research (2026+ & Live arXiv) Card */}
+          <Link
+            href="/research"
+            className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] hover:border-cern-cyan/70 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-px active:translate-y-px transition-[transform,border-color] duration-150 space-y-3 group flex flex-col justify-between"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-cern-cyan transition-colors duration-150">
+                  <Telescope className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <span className="text-xs font-mono text-emerald-400">Up to 2026+</span>
+              </div>
+              <div>
+                <h3 className="text-base font-display font-semibold text-white group-hover:text-cern-cyan transition-colors duration-150">
+                  All CERN Research &amp; Live arXiv
+                </h3>
+                <p className="text-xs text-text-secondary mt-1.5 leading-relaxed font-sans">
+                  Run 3 Finale (~550 fb⁻¹), LS3 Nb₃Sn → HL-LHC (2030), 2026 FCC-ee Strategy, SHiP/BDF,
+                  ALPHA-g, CAST, and real-time arXiv papers.
+                </p>
+              </div>
+            </div>
+            <div className="text-xs font-mono text-text-secondary group-hover:text-cern-cyan pt-2 border-t-2 border-black flex items-center justify-between transition-colors duration-150">
+              <span>10 active CERN frontiers</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
+            </div>
+          </Link>
+
+          {/* Space, Rockets & Universe Laws Hub Card */}
+          <Link
+            href="/simulations?module=universe-laws"
+            className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] hover:border-cern-cyan/70 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-px active:translate-y-px transition-[transform,border-color] duration-150 space-y-3 group flex flex-col justify-between"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-cern-cyan transition-colors duration-150">
+                  <Rocket className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <span className="text-xs font-mono text-text-muted">12 space labs</span>
+              </div>
+              <div>
+                <h3 className="text-base font-display font-semibold text-white group-hover:text-cern-cyan transition-colors duration-150">
+                  Space, Rockets &amp; Universe Laws
+                </h3>
+                <p className="text-xs text-text-secondary mt-1.5 leading-relaxed font-sans">
+                  Merlin/Raptor/RS-25/ISRO CE-20 rockets, Payload Centre, supersonic Mach cones,
+                  Black Holes, GR Light Lensing, and LIGO chirps.
+                </p>
+              </div>
+            </div>
+            <div className="text-xs font-mono text-text-secondary group-hover:text-cern-cyan pt-2 border-t-2 border-black flex items-center justify-between transition-colors duration-150">
+              <span>9 agencies &amp; General Relativity</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
+            </div>
+          </Link>
+
+          {/* Stark Industries & Avengers MCU Physics Card */}
+          <Link
+            href="/simulations?module=stark-arc-reactor"
+            className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] hover:border-cern-cyan/70 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-px active:translate-y-px transition-[transform,border-color] duration-150 space-y-3 group flex flex-col justify-between"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-cern-cyan transition-colors duration-150">
+                  <Zap className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <span className="text-xs font-mono text-text-muted">Sci-Fi → Real Physics</span>
+              </div>
+              <div>
+                <h3 className="text-base font-display font-semibold text-white group-hover:text-cern-cyan transition-colors duration-150">
+                  Stark Tech &amp; Avengers Physics
+                </h3>
+                <p className="text-xs text-text-secondary mt-1.5 leading-relaxed font-sans">
+                  Arc Reactor fusion CAD, Repulsor human lift-energy by kg, Vibranium kinetic wave
+                  damping, Thor plasma arcs, and TVA Sacred Timeline.
+                </p>
+              </div>
+            </div>
+            <div className="text-xs font-mono text-text-secondary group-hover:text-cern-cyan pt-2 border-t-2 border-black flex items-center justify-between transition-colors duration-150">
+              <span>Interactive real-physics debunking</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
             </div>
           </Link>

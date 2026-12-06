@@ -9,6 +9,7 @@ import { Value } from '@/components/provenance/Value';
 import { InlineMathText } from '@/components/ui/MathFormula';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import { BeginnerWelcomeCard } from '@/components/ui/BeginnerWelcomeCard';
+import { Eli5Card } from '@/components/ui/Eli5Card';
 import { NumberTicker, GsapStaggerSection, SpotlightMotionCard } from '@/components/motion/CernMotionPrimitives';
 import {
   Compass,
@@ -101,8 +102,19 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2.2 Beginner-Friendly Orientation Card */}
+      {/* 2.2 Beginner-Friendly Orientation Card & End-to-End ELI5 Overview */}
       <BeginnerWelcomeCard />
+      <Eli5Card
+        betContextId="home"
+        title="ELI5: How PARTON Turns Real CERN Accelerators, Detectors & Rockets Into Playable Science"
+        analogy="CERN works like a 27 km atomic race-and-camera machine underground, and PARTON puts that entire pipeline on your screen: smash protons near light speed, catch invisible debris inside 3D onion detectors, sort 40 million flashes per second with AI, and explore Rockets & Black Holes with exact physics formulas."
+        keyPoints={[
+          'Toggle ELI5 in the top bar anytime, or switch between 101 (Plain English), BSc (College), and PhD (Research Equations).',
+          'Every live readout on this page runs pure @cern-x/sim-core equations tested against CERN Design Reports and PDG 2024 tolerances.',
+        ]}
+        whatToTry="Drag any slider in the Instant Multi-Physics Workbench below to compute real beam rigidity, 5σ discoveries, rockets, and black holes live!"
+        citationLabel="PARTON End-to-End Interactive Guide"
+      />
 
       {/* 2.5 End-to-End Interactive Guided Tour: Journey of a Single Proton */}
       <ProtonJourneyStepper />

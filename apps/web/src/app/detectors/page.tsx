@@ -5,6 +5,7 @@ import { DetectorTwin } from '@/components/detectors/DetectorTwin';
 import { DetectorMaterialViewer } from '@/components/detectors/DetectorMaterialViewer';
 import { InlineMathText } from '@/components/ui/MathFormula';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
+import { Eli5Card } from '@/components/ui/Eli5Card';
 import { Layers, ShieldCheck, Database, Info, Box } from 'lucide-react';
 
 export default function DetectorsPage() {
@@ -27,6 +28,18 @@ export default function DetectorsPage() {
           <InlineMathText text="Explore the multi-layered subdetectors that identify, track, and measure collision debris. Toggle individual subsystems to see what physical information is lost, and click reconstructed tracks to inspect measured transverse momenta ($p_T$), pseudorapidity ($\eta$), and particle IDs." />
         </p>
       </div>
+
+      <Eli5Card
+        betContextId="collision-director"
+        title="ELI5: How Giant Detectors Like ATLAS & CMS Photograph Invisible Particles"
+        analogy="Imagine building a house-sized cylinder shaped like a layered onion around the collision crosshair! Electrons and photons stop in the sparkling inner crystal layer (ECAL), heavy protons/neutrons smash into the iron-scintillator layer (HCAL), and only ghostly muons punch all the way to the outer muon cameras!"
+        keyPoints={[
+          'Because invisible particles bend in magnetic fields (3.8 T inside CMS), curved tracks instantly reveal electric charge and momentum.',
+          'Photons have zero charge—so they leave ZERO tracks in the silicon tracker before flashing brightly inside ECAL crystals!',
+        ]}
+        whatToTry="Turn subdetector layers On/Off inside the 3D Twin below, or inspect PbWO₄ scintillator & Nb₃Sn superconductor crystal lattices!"
+        citationLabel="ATLAS & CMS Technical Design Reports · CERN Open Data 13 TeV"
+      />
 
       {/* Main Interactive Detector Twin Module */}
       <section>

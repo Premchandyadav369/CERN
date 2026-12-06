@@ -813,47 +813,139 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
   },
   'universe-laws': {
     id: 'universe-laws',
-    headline: 'Space, Rockets, Jets & Universe Laws Hub (All Space Physics in One Tab)',
+    headline: 'Deep Space, Black Holes, Wormholes, Kerr Spin & Lagrange Points',
     kidAnalogy:
-      'Everything from firing SpaceX Merlin, Raptor 3, NASA RS-25, ISRO CE-20, ESA Vulcain, JAXA LE-9 & China YF-100 rocket engines, breaking Mach 1 in a wind tunnel, to bending starlight around black holes and riding LIGO waves lives together inside one unified Space Hub!',
+      'Think of space not as empty nothingness, but as a stretchy invisible trampoline! Heavy stars curve the trampoline (bending light twice as much as Newton guessed), ultra-dense black holes spin and twist space around them, wormholes fold the trampoline into an Andromeda portal, and Lagrange L1–L5 balance pockets let telescopes like James Webb hover smoothly in space!',
     steps: [
-      { label: 'Rockets & Jets', detail: 'Jets breathe air up to Mach 6–8; Rockets carry liquid oxygen (LOX) so Newton propulsion works in vacuum.' },
-      { label: 'Aerodynamics & Gravity', detail: 'Supersonic wings form Mach cones sin μ = 1/M; black holes bend light 2x Newton and freeze horizon clocks.' },
-      { label: 'Waves, Pulsars & Cosmos', detail: 'LIGO binary mergers emit spacetime ripples, >2.17 M☉ stars collapse, plus Big Bang QGP & Dark Matter.' },
+      { label: 'Horizons & Kerr Spin', detail: 'Inside an Event Horizon even light falls inward; spinning Kerr holes drag space inside a 2r_g Ergosphere.' },
+      { label: 'Wormholes & Lensing', detail: 'Massive gravity bends photon paths 2x Newton; traversable wormholes need negative energy so they never pinch shut.' },
+      { label: 'Orbits, Waves & Pulsars', detail: 'JWST parks 1.50M km away at L2, LIGO hears colliding black holes ripple space, and >2.17 M☉ stars collapse.' },
     ],
-    myth: 'Rockets push against air molecules behind them, and massless light cannot bend in gravity.',
-    reality: 'Rockets accelerate propellant mass forward/backward via Newton 3rd Law (even better in vacuum!), while curved spacetime bends zero-mass photons along bent geodesics.',
+    myth: 'Massless light rays always fly in straight Euclidean lines, and wormholes open naturally with ordinary matter.',
+    reality: 'Light follows curved 4D spacetime geodesics (1.75″ bend at the Sun), while ordinary matter collapses wormholes—requiring quantum negative stress-energy.',
     betQuestion:
-      'Why does a SpaceX Merlin 1D or ISRO CE-20 engine produce MORE thrust and higher efficiency (Isp) in empty outer space than at sea level on Earth?',
+      'What happens to the innermost stable circular orbit (ISCO) around a black hole when it spins rapidly (a* -> 0.998) in the same direction as the gas disk?',
     options: [
-      'Gravity turns off 50 km above Earth',
-      'No outside air pressure pushes back against the hot exhaust leaving the bell nozzle',
-      'Outer space adds free extra nitrogen oxygen to burn',
+      'It shrinks much closer from 6 r_g down to ~1.24 r_g and unlocks up to 29% Penrose energy extraction',
+      'It moves farther away to 20 r_g so nothing can get close',
+      'Spin has zero effect on nearby orbits',
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     winExplanation:
-      'Spot on! At sea level, 1 atmosphere of outside air squeezes the nozzle exit. In vacuum (p_a -> 0), the full exhaust velocity expands unobstructed!',
-    experimentPrompt: 'Pick Merlin 1D, Raptor 3, ISRO CE-20, or NASA RS-25 and drag Climb Altitude from 0 km to 100 km to watch Mach diamonds transform into a vacuum plume!',
+      'Exact! Frame-dragging carries orbiting plasma along with spacetime spin, shrinking prograde ISCO from 6 r_g down to 1.24 r_g!',
+    experimentPrompt: 'Explore the upgraded Black Hole accretion disk, Andromeda Portal Wormhole, Kerr Ergosphere, and Sun-Earth L1-L5 Lagrange tabs!',
   },
   'rocket-aero': {
     id: 'rocket-aero',
-    headline: 'Rocket Engines (NASA, SpaceX, ISRO, ESA, JAXA, CNSA), Jets & Supersonic Shocks',
+    headline: 'Rockets, Propellant Mixture Test Stand, Jets & Supersonic Shocks',
     kidAnalogy:
-      'Imagine standing on a skateboard throwing heavy medicine balls backward: you roll forward fast even in an empty room! Rockets blast tons of hot gas downward every second to climb at 28,000 km/h into orbit.',
+      'Imagine standing on a skateboard throwing heavy medicine balls backward: you roll forward fast even in empty space! On top of launching global rockets (SpaceX, NASA, ISRO, ESA, JAXA, CNSA) with real payloads, you can bolt an engine into our horizontal Concrete Flame-Trench Test Stand to mix Hydrolox, Methalox, Kerolox, or Hypergols live!',
     steps: [
-      { label: 'Chamber & Nozzle', detail: 'Pumps force fuel + LOX up to 350 bar (Raptor 3) and accelerate plasma past Mach 1 at the bell throat.' },
-      { label: 'Jet Cycles', detail: 'Turbofans cruise at Mach 0.85, Afterburners push Mach 2.5, and Scramjets burn fuel inside supersonic air!' },
-      { label: 'Sonic Booms', detail: 'Faster than sound (M > 1), pressure waves stack into a sharp cone sin μ = 1/M.' },
+      { label: 'Propellant Chemistry', detail: 'Slightly fuel-rich mixtures maximize exhaust speed (c* and Isp); too much oxygen turns the chamber into a cutting torch!' },
+      { label: 'Launch & Payload Staging', detail: 'First stages trade heavy density thrust (RP-1/CH4) before dropping empty tanks so high-Isp upper stages reach orbit.' },
+      { label: 'Jets & Mach Shocks', detail: 'Turbofans cruise at Mach 0.85, Scramjets burn inside supersonic air, and wings form Mach cones sin μ = 1/M.' },
     ],
-    myth: 'High-Isp Hydrolox engines like RS-25 always beat dense Kerosene/Methane boosters at liftoff.',
-    reality: 'Hydrogen is super-fluffy requiring gigantic heavy tanks—so first stages favor dense high-thrust Merlin/Raptor/YF-100, while upper stages love high-Isp CE-20 & RS-25!',
+    myth: 'Burning rocket propellants at the exact 100% stoichiometric ratio always gives maximum rocket efficiency (Isp), and hydrogen is always best for liftoff.',
+    reality: 'Peak Isp occurs slightly FUEL-RICH because unburnt light H₂/CO drops exhaust molecular weight—boosting exit velocity while protecting copper walls from oxygen erosion!',
     betQuestion:
       'If a supersonic fighter jet doubles its speed from Mach 1.0 to Mach 2.0, what is the half-angle μ of its trailing shock cone?',
     options: ['90 degrees (flat wall)', '30 degrees (sin μ = 1 / 2)', '15 degrees'],
     correctIndex: 1,
     winExplanation:
       'Exact! Since sin μ = 1/M, at Mach 2.0 sin μ = 0.5 -> μ = 30 degrees swept neatly behind the nose!',
-    experimentPrompt: 'Switch to Aerodynamics & Shocks, push Mach past 1.0 to form the yellow shock cone, then tilt Angle of Attack past 15° to see airflow stall!',
+    experimentPrompt: 'Open Static Fire & Propellant Mixtures to sweep O/F ratio across Fuel-Rich Soot, Peak c*, and Oxidizer-Rich Chamber Melt Alert!',
+  },
+  home: {
+    id: 'home',
+    headline: 'PARTON Control Centre: How CERN Smashers, Detectors & Space Physics Work Together',
+    kidAnalogy:
+      'Think of PARTON as four giant connected science toys made 100% real with math: a 27 km underground proton racetrack (LHC), giant onion-layered 3D particle cameras (ATLAS & CMS), a super-fast AI filter sorting 40 million crashes per second, plus a complete Rocket & Deep Space observatory!',
+    steps: [
+      { label: 'Accelerate & Steer', detail: 'RF cavities kick protons to 99.999999% of light speed while -271.25 °C superconducting magnets bend them around a 27 km circle.' },
+      { label: 'Detect & Reconstruct', detail: 'Giant layered 3D cameras track invisible particles leaving tracks, flashes, and muons for real Open Data analysis.' },
+      { label: 'Verify With Math', detail: 'Every slider on `/` runs pure @cern-x/sim-core equations tested by 35 automated Vitest invariants.' },
+    ],
+    myth: 'Particle simulators play pre-recorded movie animations disconnected from real physics equations.',
+    reality: 'Every single graph, magnetic field readout, 3D trajectory, rocket launch, and starlight bend in PARTON computes live from first-principles physics!',
+    betQuestion:
+      'Why does the 27 km LHC tunnel need superconducting magnets cooled to 1.9 K (colder than outer space)?',
+    options: [
+      'To freeze protons into solid ice cubes',
+      'To carry ~11,850 Amps with zero electrical resistance so 8.33 T fields bend 6.8–7 TeV protons cleanly',
+      'To make electricity move faster than light',
+    ],
+    correctIndex: 1,
+    winExplanation:
+      'Yes! At 1.9 K in superfluid helium, Nb-Ti magnets carry huge current with zero resistance, creating 8.33 Tesla magnetic bending fields!',
+    experimentPrompt: 'Try the Instant Multi-Physics Workbench below `/` to test CERN magnets, 5σ discoveries, rockets, and black holes live!',
+  },
+  'ai-lab': {
+    id: 'ai-lab',
+    headline: 'LHC-TriggerMind: Teaching Neural Nets to Spot Higgs Events in Microseconds',
+    kidAnalogy:
+      'Imagine 40 million cameras flashing every second—too many photos to save on any hard drive on Earth! TriggerMind acts like a trained lightning-fast umpire sitting directly on FPGA microchips, glancing at geometric clues in billionths of a second to decide Keep vs Discard!',
+    steps: [
+      { label: 'Hardware L1 Gate', detail: 'Quantized INT8 neural weights run inside deterministic FPGA pipelines under microsecond latency budgets.' },
+      { label: 'SHAP Explainability', detail: 'Physicists check WHICH collision clue (like invariant mass or missing ET) convinced the AI, never trusting black boxes.' },
+      { label: 'Groq Physics Copilot', detail: 'Optional LLM copilot helps decode detector cutflows and live collision kinematics in plain language.' },
+    ],
+    myth: 'CERN can record every single proton collision onto disk and sort them calmly days later.',
+    reality: '40 MHz collisions produce ~40 TB/s raw data; 99.997% MUST be rejected live in real time by hardware & HLT AI triggers before hitting tape!',
+    betQuestion:
+      'What happens to Higgs or dark-matter discoveries if a Level-1 trigger neural network takes 50 milliseconds instead of < 2.5 microseconds per event?',
+    options: [
+      'Data buffers overflow immediately and fresh collision events are permanently lost',
+      'The protons simply pause and wait inside the magnet ring',
+      'The mass of the Higgs boson increases automatically',
+    ],
+    correctIndex: 0,
+    winExplanation:
+      'Correct! New bunch crossings arrive every 25 nanoseconds, so front-end hardware buffers overflow unless decisions execute in microseconds!',
+    experimentPrompt: 'Run live TriggerMind-MLP inference below and inspect the SHAP feature importance bars!',
+  },
+  learn: {
+    id: 'learn',
+    headline: '3-Depth Learning Hub: Everyday Pictures (101), College Math (BSc) & PhD Formulas',
+    kidAnalogy:
+      'Think of a flight simulator with three difficulty switches on the dashboard: switch to 101 to understand concepts with skateboards and trampolines, switch to BSc/PhD anytime to reveal the exact CERN equations, explore all 118 elements, or fuse atoms to create new superheavy elements!',
+    steps: [
+      { label: 'Interactive Equations', detail: 'Drag live sliders beside Einstein E=mc², Rigidity Bρ, and Luminosity to feel how variables push outcomes.' },
+      { label: '118 Elements + Synthesis', detail: 'Inspect nuclear shells, medical isotopes at ISOLDE, and shoot beams across the Coulomb barrier.' },
+      { label: 'End-to-End Glossary & Timeline', detail: 'From CERN’s 1954 founding and WWW invention up through June 2026 Run 3 finale & 2030 HL-LHC.' },
+    ],
+    myth: 'You need a PhD in quantum field theory before you can play with real particle physics equations.',
+    reality: 'Every advanced equation reduces to clear conservation rules and geometric curves you can feel intuitively with live sliders!',
+    betQuestion:
+      'Using Einstein’s full energy formula E² = (pc)² + (mc²)², what is the energy of a photon that has ZERO rest mass (m = 0)?',
+    options: ['Zero energy (E = 0)', 'Pure momentum energy E = pc (which is why light still bends in gravity!)', 'Infinite mass energy'],
+    correctIndex: 1,
+    winExplanation:
+      'Spot on! Even with m = 0, photons carry E = pc momentum energy—moving at light speed c and curving inside warped spacetime!',
+    experimentPrompt: 'Switch between Formulas, Periodic Table, Create Element, Glossary, and 1954–2030 Timeline tabs below!',
+  },
+  'parton-pdf': {
+    id: 'parton-pdf',
+    headline: 'Inside the Proton: Quarks, Sea Gluons & Why Energy Reshapes What Collides',
+    kidAnalogy:
+      'From far away a proton looks like 3 tidy marbles (two Up quarks and one Down quark). Zoom in hard at LHC energies, and those 3 marbles turn into a bubbling ocean of gluons and quark-antiquark pairs popping in and out of existence—so a proton crash is actually two swarms colliding!',
+    steps: [
+      { label: 'Valence Quarks (High x)', detail: 'The 3 main quarks usually carry ~10–30% of the proton’s forward momentum each.' },
+      { label: 'Gluon Ocean (Low x)', detail: 'At huge LHC energies, millions of gluons carrying tiny fractions (x < 0.01) dominate Higgs production (gg → H)!' },
+      { label: 'DGLAP Q² Zoom', detail: 'Higher collision energy Q acts like stronger magnification, revealing denser gluon & sea-quark populations.' },
+    ],
+    myth: 'When two LHC protons collide, the entire proton balls bounce together as single indivisible points.',
+    reality: 'Individual partons (mostly low-x gluons or quarks) collide head-on carrying random momentum fractions x₁ and x₂!',
+    betQuestion:
+      'How are most Higgs bosons (~87%) actually manufactured inside the Large Hadron Collider?',
+    options: [
+      'Two electrons bouncing directly',
+      'Two gluons from inside the colliding protons fusing via a heavy quark loop (gg → H)',
+      'Breaking a uranium atom cleanly in half',
+    ],
+    correctIndex: 1,
+    winExplanation:
+      'Correct! At 13–13.6 TeV, gluon-gluon fusion (gg -> H) dominates LHC Higgs production thanks to the huge low-x gluon PDF!',
+    experimentPrompt: 'Switch between Higgs gg→H, Z⁰, and 1.5 TeV BSM Presets and watch how typical momentum fraction x and sea gluons scale!',
   },
 };
 

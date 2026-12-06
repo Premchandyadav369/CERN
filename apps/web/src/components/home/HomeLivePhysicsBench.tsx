@@ -430,6 +430,11 @@ export const HomeLivePhysicsBench: React.FC = () => {
                 </div>
               </div>
 
+              <div className="p-2.5 bg-canvas-surface border border-black text-[11px] font-sans text-text-secondary">
+                <strong className="text-emerald-400 font-mono mr-1">[ELI5]</strong>
+                Higher proton speed makes particles resist turning—demanding ultra-cold 8.3–16 Tesla magnets so they stay inside the ring!
+              </div>
+
               <div className="p-2 bg-black border border-zinc-800 overflow-x-auto">
                 <MathFormula tex="B\rho = \frac{p\;[\text{GeV}/c]}{0.299792458\,|Z|},\quad B = \frac{B\rho}{\rho}" />
               </div>
@@ -500,6 +505,11 @@ export const HomeLivePhysicsBench: React.FC = () => {
                   <span className="text-[10px] text-text-muted block">Cross Section (QED+Z⁰)</span>
                   <span className="text-cern-cyan font-bold">{discoveryMetrics.sigmaWithZNb.toFixed(3)} nb</span>
                 </div>
+              </div>
+
+              <div className="p-2.5 bg-canvas-surface border border-black text-[11px] font-sans text-text-secondary">
+                <strong className="text-emerald-400 font-mono mr-1">[ELI5]</strong>
+                5σ (1-in-3.5-million fluke odds) proves a real discovery bump isn’t random luck, while 91.2 GeV strikes the giant Z⁰ resonance!
               </div>
 
               <div className="p-2 bg-black border border-zinc-800 overflow-x-auto">
@@ -575,6 +585,11 @@ export const HomeLivePhysicsBench: React.FC = () => {
                     {spaceMetrics.bh.schwarzschildRadiusKm.toFixed(1)} km
                   </span>
                 </div>
+              </div>
+
+              <div className="p-2.5 bg-canvas-surface border border-black text-[11px] font-sans text-text-secondary">
+                <strong className="text-emerald-400 font-mono mr-1">[ELI5]</strong>
+                Rockets must throw most of their mass as fuel to hit 9.3+ km/s, while black holes squeeze mass so tight even light bends and stalls!
               </div>
 
               <div className="p-2 bg-black border border-zinc-800 overflow-x-auto">

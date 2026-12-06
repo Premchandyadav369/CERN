@@ -8,6 +8,7 @@ import { InteractiveFormulasLab } from '@/components/learn/InteractiveFormulasLa
 import { GlossaryExplorer } from '@/components/learn/GlossaryExplorer';
 import { PeriodicTableLab } from '@/components/simulations/PeriodicTableLab';
 import { CreateNewElementLab } from '@/components/simulations/CreateNewElementLab';
+import { Eli5Card } from '@/components/ui/Eli5Card';
 import { BookOpen, Atom, Calendar, FileText, Calculator, Layers, Sparkles } from 'lucide-react';
 
 export default function LearnPage() {
@@ -40,6 +41,18 @@ export default function LearnPage() {
           glossary where double-clicking any card or paper badge opens full details and primary research.
         </p>
       </div>
+
+      <Eli5Card
+        betContextId="learn"
+        title="ELI5: One Exact CERN Knowledge Base Translated Into 101, College & PhD Depth"
+        analogy="Think of this Learn Hub like adjusting zoom on a map of physics: read any concept in friendly everyday language (101) with zero scary jargon, inspect all 118 elements & synthesize Z=119–120 nuclei, then tap Research equations or Timeline milestones up through 2026–2030 anytime!"
+        keyPoints={[
+          'Use the 101 / BSc / PhD switcher in the top navigation bar to adapt terminology cards instantaneously.',
+          'Every term and milestone links straight to interactive simulators and primary CERN / PDG / arXiv citations.',
+        ]}
+        whatToTry="Try interactive E=mc² and Rigidity sliders in Key Formulas, synthesize a heavy nucleus in Create New Element, or browse the 1954–2030 Timeline!"
+        citationLabel="PDG 2024, CERN Document Server & IUPAC/Nubase2020"
+      />
 
       {/* Mode Navigation Tabs */}
       <div className="flex items-center justify-between border-b-2 border-black pb-4 flex-wrap gap-3">

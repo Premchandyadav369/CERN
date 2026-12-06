@@ -4,6 +4,7 @@ import React from 'react';
 import { AiLab } from '@/components/ai/AiLab';
 import { ShapExplainabilityLab } from '@/components/ai/ShapExplainabilityLab';
 import { PartonAiCopilot } from '@/components/ai/PartonAiCopilot';
+import { Eli5Card } from '@/components/ui/Eli5Card';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import { Cpu, ShieldCheck, Database, FileCode, Activity, Sparkles } from 'lucide-react';
 
@@ -29,6 +30,18 @@ export default function AiLabPage() {
           documented splits, and confidence intervals.
         </p>
       </div>
+
+      <Eli5Card
+        betContextId="ai-lab"
+        title="ELI5: Why CERN Needs Ultra-Fast AI Inside Microchips (40 Million Events Every Second)"
+        analogy="Think of 40 million fireworks going off every second while your phone only has room to save ~1,000 photos per second! Tiny neural networks baked directly onto FPGA hardware chips score each collision in millionths of a second—keeping rare Higgs candidates and throwing away ordinary clutter before memory buffers overflow."
+        keyPoints={[
+          'Live browser TriggerMind-MLP runs actual quantized INT8 / FP32 neural network weights right inside JavaScript.',
+          'SHAP attribution explains WHICH measured kinematic clues pushed the AI toward Signal vs Background.',
+        ]}
+        whatToTry="Test a live Higgs signal vs background candidate below, inspect SHAP feature bars, or ask the Groq Physics Copilot a question!"
+        citationLabel="ATLAS OpenML Record 328 & hls4ml Edge FPGA Inference"
+      />
 
       {/* Main Interactive AI Lab Sandbox */}
       <section>

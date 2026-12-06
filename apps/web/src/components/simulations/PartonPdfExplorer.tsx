@@ -7,6 +7,7 @@ import {
 } from '@cern-x/sim-core';
 import { setupHiDpiCanvas, observeOffscreenVisibility } from '@/lib/cernVisuals';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
+import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { LabExportBar } from '@/components/ui/LabExportBar';
 import { useGlobalStore } from '@/lib/store';
@@ -279,6 +280,18 @@ export const PartonPdfExplorer: React.FC = () => {
           shareQuery={{ q: qScaleGev, mass: probeMassGev, sqrtS: sqrtSTev }}
         />
       </div>
+
+      <Eli5Card
+        betContextId="parton-pdf"
+        title="ELI5: Why a Proton Is Actually a Swarm Bag of Quarks & Gluons (Bjorken-x)"
+        analogy="Textbook drawings show just 3 solid colored marbles inside a proton. At LHC speeds, though, slamming two protons together is like crashing two rushing beehives: hundreds of flickering gluons and quark-antiquark pairs carry random shares (Bjorken-x) of the proton’s punch—so most Higgs bosons are actually born when two gluons fuse!"
+        keyPoints={[
+          'High Bjorken-x (0.15–0.4) finds the 3 main valence quarks (u, u, d).',
+          'Low Bjorken-x (< 0.02) is ruled by an exploding sea of gluons—dominant for 125 GeV Higgs production!',
+        ]}
+        whatToTry="Click Higgs gg→H, Z⁰, Top Pair, and BSM Resonance presets and watch how the gluon swirl count and Bjorken-x marker shift!"
+        citationLabel="CTEQ/NNPDF Proton Structure Functions & DGLAP Evolution"
+      />
 
       {/* Collision Process Presets */}
       <div className="flex flex-wrap gap-2 font-mono text-xs">

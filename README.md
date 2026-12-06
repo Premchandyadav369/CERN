@@ -1,7 +1,7 @@
 # PARTON (CERN-X) — Interactive Particle Physics, Accelerator & Space Digital Twin
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Physics Tests: 34/34 PASS](https://img.shields.io/badge/Physics_Tests-34%2F34_PASS-00FF66.svg)](#10-verification--automated-checks)
+[![Physics Tests: 35/35 PASS](https://img.shields.io/badge/Physics_Tests-35%2F35_PASS-00FF66.svg)](#10-verification--automated-checks)
 [![Routes Verified: 50/50 HTTP 200](https://img.shields.io/badge/Routes_Verified-50%2F50_HTTP_200-00E5FF.svg)](#10-verification--automated-checks)
 [![Kernels: TS | C++17 | Python](https://img.shields.io/badge/Kernels-TS_%7C_C%2B%2B17_%7C_Python-FFE600.svg)](#7-polyglot-physics-kernels-typescript--c17--python)
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2-black?logo=next.js)](apps/web/package.json)
@@ -20,7 +20,7 @@
 2. [End-to-End System & Monorepo Architecture Diagrams](#2-end-to-end-system--monorepo-architecture-diagrams)
 3. [Visual Showcase Gallery](#3-visual-showcase-gallery)
 4. [Platform Routes & Core Pages](#4-platform-routes--core-pages)
-5. [All 28 Simulation Hubs (Including Space, Rockets, Jets & MCU Hubs)](#5-all-28-simulation-hubs-including-space-rockets-jets--mcu-hubs)
+5. [All 29 Simulation Hubs (Separated Rockets, Space, Jets & MCU Hubs)](#5-all-29-simulation-hubs-separated-rockets-space-jets--mcu-hubs)
 6. [Pedagogical System: ELI5 Stories, 101/BSc/PhD Depth, Glossary & AI Copilot](#6-pedagogical-system-eli5-stories-101bscphd-depth-glossary--ai-copilot)
 7. [Polyglot Physics Kernels (TypeScript, C++17 & Python)](#7-polyglot-physics-kernels-typescript-c17--python)
 8. [Core Verified Equations Ledger](#8-core-verified-equations-ledger)
@@ -65,7 +65,7 @@ flowchart LR
 
     subgraph QA["3. Automated Verification Gates (verify:all + verify:routes)"]
         G1["verify_manifest.js<br/>Zod Schema & Attribution Check"]
-        G2["Vitest Physics Suite<br/>34/34 Numerical Invariant Tests"]
+        G2["Vitest Physics Suite<br/>35/35 Numerical Invariant Tests"]
         G3["Cross-Workspace Typecheck<br/>tsc --noEmit (3 Workspaces)"]
         G4["Next.js Prod Build + Probe<br/>22 Routes · 50/50 HTTP 200 Probes"]
     end
@@ -90,7 +90,7 @@ flowchart LR
 flowchart TB
     ROOT["cern-x Root Workspace<br/>npm workspaces · TypeScript 5.6 · CI"]
     WEB["apps/web (@cern-x/web)<br/>Next.js 14.2 · React 18 · Tailwind 3.4<br/>Three.js 0.169 · D3 7.9 · KaTeX · Zustand"]
-    SIM["packages/sim-core (@cern-x/sim-core)<br/>Zero-Dependency TS Physics Engines<br/>Mulberry32 SeededRNG · 34 Vitest Tests"]
+    SIM["packages/sim-core (@cern-x/sim-core)<br/>Zero-Dependency TS Physics Engines<br/>Mulberry32 SeededRNG · 35 Vitest Tests"]
     SCH["packages/content-schema (@cern-x/content-schema)<br/>Zod Provenance & Dataset Validators"]
     RES["research/<br/>C++17 L1 Trigger & RK4 Integrator<br/>Python RGE, PMNS, Optics & TriggerMind ONNX"]
 
@@ -154,7 +154,7 @@ All **17 App Router routes** and **4 API endpoints** are audited live by [`scrip
 | `/experiments` | **Flagship & Fixed-Target Labs** | `ATLAS`, `CMS`, `ALICE`, `LHCb`, `ISOLDE`, `ALPHA`, `CAST`, `SHiP / BDF`, `FASER`, `MoEDAL`, `AWAKE`, `n_TOF`, and `HL-LHC / QTI` |
 | `/portfolio` | **CERN Technical Dossier** | Live `@cern-x/sim-core` benchmark runner against PDG/CERN tolerances, department alignment matrix, and signed JSON dossier export |
 | `/detectors` | **3D Detector Digital Twins** | Toggleable `ATLAS` / `CMS` / `ALICE` / `LHCb` subdetector layers, **Open Data 3D Handoff**, LEGO calorimeters, $\text{PbWO}_4$ & $\text{Nb}_3\text{Sn}$ crystal lattices |
-| `/simulations` | **28 Interactive Physics Hubs** | Category filters across **6 domains** (**Space & Rockets**, **Stark & MCU**, **Colliders**, **Detectors**, **Quantum**, **Data/Medical**), `ThresholdSlider`, `Eli5Card`, **Physics Bet Arena (`CR`)**, and `.py`/`.ipynb` export |
+| `/simulations` | **29 Interactive Physics Hubs** | Category filters across **7 domains** (**Rockets & Propellants**, **Deep Space & Universe Laws**, **Stark & MCU**, **Colliders**, **Detectors**, **Quantum**, **Data/Medical**), `ThresholdSlider`, `Eli5Card`, **Physics Bet Arena (`CR`)**, and `.py`/`.ipynb` export |
 | `/engineering` | **Cryo, Vacuum & RF Twin** | 3D Dipole Cryostat, **$1.9\text{ K}$ Superfluid $\text{He-II}$ Quantized Vortex GLSL Twin**, UHV beam lifetime, and $400.79\text{ MHz}$ RF phase surfing |
 | `/computing` | **WLCG Exascale Grid Simulator** | Multi-tier Tier-0 / Tier-1 / Tier-2 discrete-event throughput, tape archival, and HL-LHC pile-up queue dynamics |
 | `/ai-lab` | **LHC-TriggerMind & Groq AI Lab** | Browser TriggerMind MLP inference, SHAP explainability, and **GroqCloud `GPT-OSS 120B / 20B` Physics Copilot** |
@@ -168,22 +168,26 @@ All **17 App Router routes** and **4 API endpoints** are audited live by [`scrip
 
 ---
 
-## 5. All 28 Simulation Hubs (Including Space, Rockets, Jets & MCU Hubs)
+## 5. All 29 Simulation Hubs (Separated Rockets, Space, Jets & MCU Hubs)
 
-Simulations on [`/simulations`](apps/web/src/app/simulations/page.tsx) are consolidated into **28 clean top-level hubs** while preserving every legacy deep-link URL (`?module=...`):
+Simulations on [`/simulations`](apps/web/src/app/simulations/page.tsx) are organized into **29 clean top-level hubs**, cleanly separating **Rockets, Propellant Testing & Aerodynamics (`?module=rocket-aero`)** from **Universe Laws & Deep Space (`?module=universe-laws`)**:
 
-### Space, Rockets & Universe Hub (1 Unified Hub · 12 Integrated Modules)
-- **Space, Rockets & Universe Hub (`?module=universe-laws` | `?module=rocket-aero`)**:
-  1. **Rocket & Payload Centre (`rockets`)**: Compare real flight engines (**SpaceX** `Merlin 1D+` & `Raptor 3`, **NASA** `RS-25` & `F-1`, **ISRO** `CE-20` & `SCE-200`, **ESA** `Vulcain 2.1`, **JAXA** `LE-9`, **CNSA** `YF-100`) with a live **Launch Mission Sequence** (pad steam bills, Max-Q vapor cone, Stage-1 drop, fairing jettison, satellite deployment), cutaway turbopump & Mach diamonds, and real **Payloads** (`Chandrayaan-3`, `JWST`, `Crew Dragon`, `Starlink`, `Mega-Cargo`) to `LEO`/`GTO`/`Moon`/`Mars`.
-  2. **Jet Propulsion Cycles (`jets`)**: Spinning compressor/turbine stages vs oblique supersonic intakes across **Turbofan**, **Afterburner**, **Ramjet**, and **Scramjet**.
-  3. **Aerodynamics & Shocks (`aero`)**: Wind-tunnel streamlines, aerodynamic stall ($>15^\circ$), Lift/Drag vectors, Mach shock cones ($\sin\mu = 1/M$), and hypersonic stagnation heating.
-  4. **Why Gravity Bends Light (`lensing`)**: Curved 2D spacetime mesh, multi-ray null geodesics, Einstein Rings ($\alpha_{\text{GR}} = 2\alpha_{\text{Newton}}$), and $2.598\,r_s$ shadow capture.
-  5. **Black Holes & Horizons (`black-hole`)**: Doppler-beamed 48-stream accretion vortex, Schwarzschild horizon, photon sphere ($1.5\,r_s$), and dual horizon-vs-Earth clocks.
-  6. **Wormholes & Exotic Energy (`wormhole`)**: Rotating 3D Morris-Thorne embedding funnel comparing throat shortcut vs normal-space transit and negative-energy pinch collapse.
-  7. **Gravitational Waves (`gw-merger`)**: Binary compact merger spirals, deforming quadrupole $h_+$ spacetime grid, and rising LIGO chirp waveform $h(t)$.
-  8. **Pulsars & Neutron Stars (`pulsar-stars`)**: Rotating millisecond lighthouse jets flashing an Earth radio dish in sync, teaspoon density, and $2.17\,M_\odot$ TOV black-hole collapse.
-  9. **Hawking Radiation & Expanding Space (`cosmos-hawking`)**: Horizon virtual pair creation alongside an expanding Friedmann grid redshifting photon wavelengths.
-  10. **Big Bang Time Machine (`cosmic`)**, **Dark Matter & Axions (`dark-matter`)**, and **Antimatter & ALPHA-g (`antimatter`)** embedded seamlessly.
+### Rockets, Propellants & Aerodynamics Hub (`?module=rocket-aero` · 4 Interactive Labs)
+  1. **Rocket & Payload Centre (`rockets`)**: Compare real flight engines (**SpaceX** `Merlin 1D+` & `Raptor 3`, **NASA** `RS-25` & `F-1`, **ISRO** `CE-20` & `SCE-200`, **ESA** `Vulcain 2.1`, **JAXA** `LE-9`, **CNSA** `YF-100`) with a live **Launch Mission Sequence** (pad steam billows, Max-Q vapor cone, Stage-1 drop, fairing jettison, satellite deployment), cutaway turbopump & Mach diamonds, and real **Payloads** (`Chandrayaan-3`, `JWST`, `Crew Dragon`, `Starlink`, `Mega-Cargo`) to `LEO`/`GTO`/`Moon`/`Mars`.
+  2. **Static Fire & Propellant Mixture Lab (`test-stand`)**: Horizontal flame-trench test bed evaluating `LOX/LH2`, `LOX/LCH4`, `LOX/RP-1`, `N2O4/UDMH`, `LOX/Ethanol`, and `APCP Solid` across live **O/F Mixture Ratio**, **Chamber Pressure (bar)**, and **Nozzle Area Ratio** ($A_e/A_t$) sliders with live exhaust flame chemistry shifts, Mach shock diamonds, deluge water spray, and oxidizer-rich melt warnings.
+  3. **Jet Propulsion Cycles (`jets`)**: Spinning compressor/turbine stages vs oblique supersonic intakes across **Turbofan**, **Afterburner**, **Ramjet**, and **Scramjet**.
+  4. **Aerodynamics & Shocks (`aero`)**: Wind-tunnel streamlines, aerodynamic stall ($>15^\circ$), Lift/Drag vectors, Mach shock cones ($\sin\mu = 1/M$), and hypersonic stagnation heating.
+
+### Deep Space & Universe Laws Hub (`?module=universe-laws` · 11 Integrated Labs)
+  1. **Black Holes & Horizons (`black-hole`)**: Multi-ring relativistic Doppler-beamed accretion vortex, polar synchrotron jets, secondary gravitationally lensed halo arches, photon sphere ($1.5\,r_s$), and dual horizon-vs-Earth clocks.
+  2. **Wormholes & Exotic Energy (`wormhole`)**: Rotating 3D Morris-Thorne embedding funnel with live interior Andromeda portal view through the throat, bidirectional shortcut transits, and negative-energy pinch collapse.
+  3. **Why Gravity Bends Light (`lensing`)**: Curved 2D spacetime mesh, multi-ray null geodesics, Einstein Rings ($\alpha_{\text{GR}} = 2\alpha_{\text{Newton}}$), and $2.598\,r_s$ shadow capture.
+  4. **Kerr Spinning Black Holes & Penrose (`kerr-bh`)**: Equatorial ergosphere frame-dragging vortex ($r_{\text{ergo}} = 2r_g$), prograde ISCO shrinkage ($6r_g \to 1.24r_g$), and $\le 29\%\,Mc^2$ Penrose energy extraction.
+  5. **Lagrange Points & Orbital Transfers (`lagrange-orbits`)**: Rotating Sun–Earth balance points ($L_1\text{–}L_5$), **JWST** $L_2$ Lissajous halo orbit ($1.50\text{M km}$), and two-burn Hohmann orbital transfer $\Delta v$.
+  6. **Gravitational Waves (`gw-merger`)**: Binary compact merger spirals, deforming quadrupole $h_+$ spacetime grid, and rising LIGO chirp waveform $h(t)$.
+  7. **Pulsars & Neutron Stars (`pulsar-stars`)**: Rotating millisecond lighthouse jets flashing an Earth radio dish in sync, teaspoon density, and $2.17\,M_\odot$ TOV black-hole collapse.
+  8. **Hawking Radiation & Expanding Space (`cosmos-hawking`)**: Horizon virtual pair creation alongside an expanding Friedmann grid redshifting photon wavelengths.
+  9. **Big Bang Time Machine (`cosmic`)**, **Dark Matter & Axions (`dark-matter`)**, and **Antimatter & ALPHA-g (`antimatter`)** embedded seamlessly.
 
 ### Stark & MCU Hubs (2 Unified Hubs · 15 Integrated Modules)
 - **Stark Industries Lab (`?module=stark-arc-reactor`)**: 5 First-Grade CAD modules — **Arc Reactor Core** (tokamak confinement & Palladium toxicity), **Basement Particle Accelerator** (UHV pump purity & synthesis prism), **Repulsor Thrusters** (Mach shock diamonds & thrust vector), **Nanotech & Heat Shield** (Stefan-Boltzmann $T^4$ cooling), and **Lift Human (Energy / kg)** (elevation gantry, $mgh$ work, air-rotor vs plasma hover power curve).
@@ -216,7 +220,7 @@ Simulations on [`/simulations`](apps/web/src/app/simulations/page.tsx) are conso
 
 | Language | Location | Scope |
 | :--- | :--- | :--- |
-| **TypeScript** | [`packages/sim-core/src/physics`](packages/sim-core/src/physics) | **10 modules**: `constants.ts`, `kinematics.ts`, `rigidity.ts`, `statistics.ts`, `feynman.ts`, `bsm.ts`, `nuclear.ts`, `parton.ts`, `universe.ts`, `aerospace.ts` (**34 Vitest assertions**) |
+| **TypeScript** | [`packages/sim-core/src/physics`](packages/sim-core/src/physics) | **10 modules**: `constants.ts`, `kinematics.ts`, `rigidity.ts`, `statistics.ts`, `feynman.ts`, `bsm.ts`, `nuclear.ts`, `parton.ts`, `universe.ts`, `aerospace.ts` (**35 Vitest assertions**) |
 | **C++17** | [`research/cpp/l1_trigger_hls.cpp`](research/cpp/l1_trigger_hls.cpp) | Fixed-threshold 40 MHz FPGA Level-1 dimuon & diphoton invariant-mass trigger emulator (`125 ns` pipeline latency) |
 | **C++17** | [`research/cpp/rk4_track_integrator.cpp`](research/cpp/rk4_track_integrator.cpp) | 4th-order Runge-Kutta relativistic cyclotron & Dirac monopole trajectory integrator (`-O3 -Wall -Wextra -Werror`) |
 | **Python** | [`research/scripts/electroweak_vacuum_rge.py`](research/scripts/electroweak_vacuum_rge.py) | NNLO Standard Model Higgs quartic running $\lambda(\mu)$ solver across $10^2 - 10^{19}\text{ GeV}$ |
@@ -255,15 +259,15 @@ All equations execute live inside [`packages/sim-core/src/physics`](packages/sim
 │   └── web/                          # Next.js 14.2 App Router UI, Three.js, D3, KaTeX & Zustand
 │       ├── next.config.mjs           # Monorepo webpack aliases & security headers
 │       └── src/
-│           ├── app/                  # 15 App Router routes + 4 API routes (/arxiv, /cern-live, /groq, /health)
-│           ├── components/           # 28 simulation hubs, RocketAeroLab, UniverseLawsLab, AvengersMcuHub, StarkArcReactorLab
+│           ├── app/                  # 17 App Router routes + 4 API routes (/arxiv, /cern-live, /groq, /health)
+│           ├── components/           # 29 simulation hubs, RocketAeroLab, UniverseLawsLab, AvengersMcuHub, StarkArcReactorLab
 │           ├── data/                 # eli5AndBets.ts pedagogical & challenge mappings
 │           └── lib/                  # cernVisuals.ts (HiDPI CAD + GLSL toolkit), Zustand store, WebAudio, .py/.ipynb exporter
 ├── packages/
 │   ├── content-schema/               # Zod schemas validating manifest & content provenance
 │   └── sim-core/                     # Zero-dependency TS physics kernel
 │       ├── src/physics/              # 10 modules (aerospace, bsm, constants, feynman, kinematics, nuclear, parton, rigidity, statistics, universe)
-│       └── tests/                    # physics-validation.test.ts (34/34 assertions)
+│       └── tests/                    # physics-validation.test.ts (35/35 assertions)
 ├── research/
 │   ├── cpp/                          # C++17 L1 trigger emulator & RK4 trajectory integrator
 │   ├── scripts/                      # Python RGE, PMNS, FODO beam optics & ML scripts
@@ -286,7 +290,7 @@ Every change passes the full automated gate chain before deployment:
 
 1. **`npm run verify:all`**:
    - **`verify:manifest`**: Validates [`data/manifest.json`](data/manifest.json) schema integrity (`6` registered provenance records).
-   - **`test:physics`**: Executes **34/34 deterministic Vitest assertions** in [`physics-validation.test.ts`](packages/sim-core/tests/physics-validation.test.ts) covering kinematics, LHC rigidity, Asimov significance, PMNS unitarity, QCD PDFs, General Relativity lensing, LIGO chirps, TOV neutron stars, Tsiolkovsky 2-stage rockets, and supersonic Mach cones.
+   - **`test:physics`**: Executes **35/35 deterministic Vitest assertions** in [`physics-validation.test.ts`](packages/sim-core/tests/physics-validation.test.ts) covering kinematics, LHC rigidity, Asimov significance, PMNS unitarity, QCD PDFs, General Relativity lensing, Kerr spin/Penrose, Lagrange/Hohmann orbits, LIGO chirps, TOV neutron stars, Tsiolkovsky 2-stage rockets, static-fire propellant chemistry, and supersonic Mach cones.
    - **`typecheck`**: Compiles declarations and runs strict `tsc --noEmit` across `@cern-x/content-schema`, `@cern-x/sim-core`, and `@cern-x/web`.
    - **`build`**: Produces optimized Next.js production bundles across all `22` static & dynamic server routes.
 2. **`npm run verify:routes`**:
@@ -312,7 +316,7 @@ npm run start
 | `npm run build:packages` | Compiles `@cern-x/content-schema` and `@cern-x/sim-core` declarations & bundles |
 | `npm run build` | Builds workspace packages followed by Next.js production bundle |
 | `npm run start` | Boots the production Next.js server via `@cern-x/web` |
-| `npm run test:physics` | Runs **34** Vitest physics assertions in `packages/sim-core` |
+| `npm run test:physics` | Runs **35** Vitest physics assertions in `packages/sim-core` |
 | `npm run typecheck` | Compiles workspace declarations and checks strict `tsc --noEmit` across all 3 workspaces |
 | `npm run verify:manifest` | Validates `data/manifest.json` schema integrity (`6` records) |
 | `npm run verify:routes` | Audits HTTP `200` responses across **50** routes, `/api/health`, `/api/cern-live`, `/api/groq` |

@@ -95,7 +95,7 @@ const ALIGNMENTS: AlignmentCard[] = [
     engineeringProblem:
       'Scientific web platforms often hardcode toy numbers inside UI files, breaking reproducibility and decoupling educational visuals from verifiable code.',
     implementedSolution:
-      'Decoupled 10 pure TypeScript physics modules (@cern-x/sim-core) gated by 34 Vitest unit assertions, Zod manifest provenance validation, strict tsc checks, 50-route probes, and browser TriggerMind ML.',
+      'Decoupled 10 pure TypeScript physics modules (@cern-x/sim-core) gated by 35 Vitest unit assertions, Zod manifest provenance validation, strict tsc checks, 50-route probes, and browser TriggerMind ML.',
     simPath: '/ai-lab',
     simLabel: 'Open TriggerMind ML & Copilot',
   },
@@ -337,7 +337,7 @@ export default function PortfolioDossierPage() {
   };
 
   const copyReviewerSummary = () => {
-    const text = `PARTON (CERN-X) — Interactive Particle Physics, Accelerator & Space Digital Twin\nRepo: https://github.com/Premchandyadav369/CERN\nStack: Next.js 14.2, React 18, TypeScript 5.6, Three.js 0.169, D3 7.9, KaTeX, Zustand, Vitest\nKernel: 10 pure @cern-x/sim-core physics modules + C++17 HLS/RK4 + Python RGE/PMNS\nLive Verification: ${benchmarkSuite.passedCount}/${benchmarkSuite.rows.length} browser physics benchmarks PASSED (${benchmarkSuite.elapsedMs.toFixed(2)} ms) · 34/34 Vitest CI unit assertions · 50 verified routes.`;
+    const text = `PARTON (CERN-X) — Interactive Particle Physics, Accelerator & Space Digital Twin\nRepo: https://github.com/Premchandyadav369/CERN\nStack: Next.js 14.2, React 18, TypeScript 5.6, Three.js 0.169, D3 7.9, KaTeX, Zustand, Vitest\nKernel: 10 pure @cern-x/sim-core physics modules + C++17 HLS/RK4 + Python RGE/PMNS\nLive Verification: ${benchmarkSuite.passedCount}/${benchmarkSuite.rows.length} browser physics benchmarks PASSED (${benchmarkSuite.elapsedMs.toFixed(2)} ms) · 35/35 Vitest CI unit assertions · 50 verified routes.`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(text);
       setCopiedSummary(true);
@@ -395,11 +395,11 @@ export default function PortfolioDossierPage() {
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">CI UNIT VERIFICATION</span>
-            <span className="text-emerald-400 font-bold text-base">34 / 34 Vitest PASS</span>
+            <span className="text-emerald-400 font-bold text-base">35 / 35 Vitest PASS</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">UNIFIED SIMULATION HUBS</span>
-            <span className="text-white font-bold text-base">28 Interactive Hubs</span>
+            <span className="text-white font-bold text-base">29 Interactive Hubs</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">POLYGLOT RESEARCH KERNELS</span>

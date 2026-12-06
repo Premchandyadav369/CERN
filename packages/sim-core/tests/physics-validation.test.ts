@@ -56,6 +56,8 @@ import {
   calculateCosmicExpansion,
   calculateGravitationalWaveMerger,
   calculateNeutronStarPhysics,
+  calculateKerrBlackHolePhysics,
+  calculateOrbitalAndLagrangePhysics,
 } from '../src/physics/universe.js';
 import {
   ROCKET_ENGINES,
@@ -64,6 +66,8 @@ import {
   calculateRocketPropulsion,
   calculateRocketMissionPayload,
   calculateAeroAndJet,
+  PROPELLANT_MIXTURES,
+  calculateStaticFireTest,
 } from '../src/physics/aerospace.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
@@ -485,6 +489,30 @@ describe('Physics Validation Suite', () => {
       expect(f9Mission.canLiftoffPad).toBe(true);
       expect(f9Mission.payloadDelivered).toBe(true);
       expect(f9Mission.payloadFractionPct).toBeLessThan(5.0);
+    });
+
+    it('computes Kerr black hole spin ISCO shrinkage, Penrose limit, Hohmann LEO->GEO & static-fire propellant chemistry', () => {
+      const schwarz = calculateKerrBlackHolePhysics(10, 0.0);
+      const extKerr = calculateKerrBlackHolePhysics(10, 0.998);
+      expect(schwarz.progradeIscoRg).toBeCloseTo(6.0, 2);
+      expect(extKerr.progradeIscoRg).toBeLessThan(1.35);
+      expect(extKerr.outerHorizonKm).toBeLessThan(schwarz.outerHorizonKm);
+      expect(extKerr.penroseExtractablePct).toBeLessThanOrEqual(29.0);
+      expect(extKerr.penroseExtractablePct).toBeGreaterThan(25.0);
+
+      const orb = calculateOrbitalAndLagrangePhysics(400, 35786);
+      expect(orb.orbitalVelocityKmS).toBeCloseTo(7.67, 1);
+      expect(orb.hohmannTotalDeltaVKmS).toBeCloseTo(3.89, 1);
+      expect(orb.sunEarthL2DistanceMillionKm).toBeCloseTo(1.50, 1);
+
+      const hydrolox = PROPELLANT_MIXTURES.find((m) => m.id === 'lox-lh2')!;
+      const optTest = calculateStaticFireTest(hydrolox, hydrolox.optimalOfRatio, 200, 45);
+      const richTest = calculateStaticFireTest(hydrolox, hydrolox.minOfRatio, 200, 45);
+      const oxTest = calculateStaticFireTest(hydrolox, hydrolox.maxOfRatio, 200, 45);
+      expect(optTest.chemistryRegime).toBe('OPTIMAL PEAK C*');
+      expect(optTest.ispVacSec).toBeGreaterThan(420);
+      expect(optTest.cStarMs).toBeGreaterThan(richTest.cStarMs);
+      expect(oxTest.chamberMeltWarning).toBe(true);
     });
   });
 });

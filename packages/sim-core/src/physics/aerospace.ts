@@ -464,3 +464,221 @@ export function calculateRocketMissionPayload(
     maxRecommendedPayloadTons,
   };
 }
+
+export interface PropellantMixtureSpec {
+  id: string;
+  name: string;
+  formulaLabel: string;
+  category: 'Cryogenic' | 'Semicryo' | 'Hypergolic' | 'Solid';
+  optimalOfRatio: number;
+  stoichOfRatio: number;
+  minOfRatio: number;
+  maxOfRatio: number;
+  peakTempK: number;
+  peakCStarMs: number;
+  flameFuelRichRgb: string;
+  flameOptimalRgb: string;
+  flameOxRichRgb: string;
+  examples: string;
+  description: string;
+}
+
+export const PROPELLANT_MIXTURES: PropellantMixtureSpec[] = [
+  {
+    id: 'lox-lh2',
+    name: 'LOX / LH₂ (Hydrolox)',
+    formulaLabel: 'O₂ + 2H₂ → 2H₂O',
+    category: 'Cryogenic',
+    optimalOfRatio: 6.0,
+    stoichOfRatio: 7.94,
+    minOfRatio: 3.0,
+    maxOfRatio: 9.5,
+    peakTempK: 3550,
+    peakCStarMs: 2390,
+    flameFuelRichRgb: '96, 165, 250',
+    flameOptimalRgb: '0, 229, 255',
+    flameOxRichRgb: '244, 63, 94',
+    examples: 'NASA RS-25, ISRO CE-20, ESA Vulcain 2.1, JAXA LE-9',
+    description: 'Lightest molecular exhaust (H₂O + excess H₂) yields the highest chemical Isp (~450 s vac).',
+  },
+  {
+    id: 'lox-lch4',
+    name: 'LOX / LCH₄ (Methalox)',
+    formulaLabel: '2O₂ + CH₄ → CO₂ + 2H₂O',
+    category: 'Cryogenic',
+    optimalOfRatio: 3.6,
+    stoichOfRatio: 4.0,
+    minOfRatio: 2.0,
+    maxOfRatio: 5.0,
+    peakTempK: 3620,
+    peakCStarMs: 1860,
+    flameFuelRichRgb: '168, 85, 247',
+    flameOptimalRgb: '56, 189, 248',
+    flameOxRichRgb: '52, 211, 153',
+    examples: 'SpaceX Raptor 3, Blue Origin BE-4',
+    description: 'Clean-burning, zero-coking methane forms dazzling violet-blue Mach diamonds for rapid reuse.',
+  },
+  {
+    id: 'lox-rp1',
+    name: 'LOX / RP-1 (Kerolox)',
+    formulaLabel: 'LOX + Refined Kerosene',
+    category: 'Semicryo',
+    optimalOfRatio: 2.56,
+    stoichOfRatio: 3.4,
+    minOfRatio: 1.5,
+    maxOfRatio: 4.0,
+    peakTempK: 3670,
+    peakCStarMs: 1790,
+    flameFuelRichRgb: '249, 115, 22',
+    flameOptimalRgb: '251, 191, 36',
+    flameOxRichRgb: '163, 230, 53',
+    examples: 'SpaceX Merlin 1D+, Saturn V F-1, ISRO SCE-200, CNSA YF-100',
+    description: 'Ultra-dense room-temperature kerosene packs massive thrust in compact booster tanks; fuel-rich runs glow bright orange-gold.',
+  },
+  {
+    id: 'n2o4-udmh',
+    name: 'N₂O₄ / UDMH (Hypergolic)',
+    formulaLabel: 'N₂O₄ + (CH₃)₂N₂H₂',
+    category: 'Hypergolic',
+    optimalOfRatio: 2.6,
+    stoichOfRatio: 3.05,
+    minOfRatio: 1.4,
+    maxOfRatio: 3.8,
+    peakTempK: 3420,
+    peakCStarMs: 1715,
+    flameFuelRichRgb: '239, 68, 68',
+    flameOptimalRgb: '251, 146, 60',
+    flameOxRichRgb: '234, 179, 8',
+    examples: 'ISRO PSLV Vikas, Long March 2F/3B, Apollo Lunar Module',
+    description: 'Spontaneously ignites on contact without spark plugs—ideal for storable orbit insertion and deep-space thrusters.',
+  },
+  {
+    id: 'lox-ethanol',
+    name: 'LOX / Ethanol (75%)',
+    formulaLabel: '3O₂ + C₂H₅OH → 2CO₂ + 3H₂O',
+    category: 'Semicryo',
+    optimalOfRatio: 1.35,
+    stoichOfRatio: 2.08,
+    minOfRatio: 0.7,
+    maxOfRatio: 2.6,
+    peakTempK: 3150,
+    peakCStarMs: 1610,
+    flameFuelRichRgb: '251, 146, 60',
+    flameOptimalRgb: '253, 224, 71',
+    flameOxRichRgb: '56, 189, 248',
+    examples: 'Historic A-4 / Redstone / Educational Static-Fire Stands',
+    description: '25% water cools chamber walls organically—used cleanly for small university & commercial test stands.',
+  },
+  {
+    id: 'apcp-solid',
+    name: 'APCP / HTPB / Al Solid',
+    formulaLabel: 'NH₄ClO₄ + Al + HTPB Binder',
+    category: 'Solid',
+    optimalOfRatio: 6.8,
+    stoichOfRatio: 7.4,
+    minOfRatio: 5.0,
+    maxOfRatio: 8.5,
+    peakTempK: 3480,
+    peakCStarMs: 1585,
+    flameFuelRichRgb: '254, 240, 138',
+    flameOptimalRgb: '255, 255, 255',
+    flameOxRichRgb: '248, 113, 113',
+    examples: 'SLS SRBs, ISRO S200, Ariane P120C Boosters',
+    description: 'Powdered aluminum burns blindingly white-gold with alumina smoke contrails; cannot throttle down once lit.',
+  },
+];
+
+export interface StaticFireTestResult {
+  mixtureName: string;
+  ofRatio: number;
+  chamberTempK: number;
+  cStarMs: number;
+  thrustCoeffCf: number;
+  ispVacSec: number;
+  ispSlSec: number;
+  thrustKn: number;
+  massFlowKgS: number;
+  exhaustExitMach: number;
+  shockDiamondCount: number;
+  chemistryRegime: 'FUEL-RICH SOOTY' | 'OPTIMAL PEAK C*' | 'OXIDIZER-RICH EROSION';
+  flameRgb: string;
+  chamberMeltWarning: boolean;
+}
+
+/**
+ * Evaluates rocket engine static-fire chamber chemistry and nozzle performance across
+ * O/F mixture ratios, chamber pressures, and expansion ratios.
+ * Peak c* occurs slightly fuel-rich of stoichiometric due to lower exhaust molecular weight.
+ */
+export function calculateStaticFireTest(
+  mixture: PropellantMixtureSpec,
+  ofRatio: number,
+  chamberPressureBar: number,
+  expansionRatio: number,
+  throatAreaCm2 = 450,
+  ambientPressureBar = 1.013
+): StaticFireTestResult {
+  const safeOf = Math.max(mixture.minOfRatio, Math.min(mixture.maxOfRatio, ofRatio));
+  const safePcBar = Math.max(20, Math.min(360, chamberPressureBar));
+  const safeEps = Math.max(5, Math.min(120, expansionRatio));
+  const safeThroatM2 = Math.max(10, throatAreaCm2) * 1e-4;
+
+  // Temperature peaks near stoichiometric, while c* peaks slightly fuel-rich (optimalOfRatio)
+  const tempNorm = Math.exp(-Math.pow((safeOf - mixture.stoichOfRatio) / (mixture.stoichOfRatio * 0.52), 2));
+  const cStarNorm = Math.exp(-Math.pow((safeOf - mixture.optimalOfRatio) / (mixture.optimalOfRatio * 0.62), 2));
+
+  const chamberTempK = 1650 + (mixture.peakTempK - 1650) * (0.45 + 0.55 * tempNorm);
+  const cStarMs = mixture.peakCStarMs * (0.76 + 0.24 * cStarNorm);
+
+  // Isentropic nozzle expansion efficiency CF (depends on epsilon and Pc/Pa pressure ratio)
+  const pressureRatioLog = Math.log(Math.max(4, (safePcBar / Math.max(0.01, ambientPressureBar)) * (safeEps / 16)));
+  const thrustCoeffCfVac = 1.38 + 0.145 * Math.log(safeEps) + 0.015 * Math.min(4, pressureRatioLog);
+  const ambientPenalty = (ambientPressureBar / safePcBar) * safeEps;
+  const thrustCoeffCfSl = Math.max(0.85, thrustCoeffCfVac - ambientPenalty);
+
+  const ispVacSec = (cStarMs * thrustCoeffCfVac) / G0_STANDARD;
+  const ispSlSec = (cStarMs * thrustCoeffCfSl) / G0_STANDARD;
+
+  // Mass flow m_dot = Pc * At / c* (1 bar = 1e5 Pa)
+  const pcPa = safePcBar * 1e5;
+  const massFlowKgS = (pcPa * safeThroatM2) / cStarMs;
+  const thrustKn = (thrustCoeffCfSl * pcPa * safeThroatM2) / 1000;
+  const exhaustExitMach = 2.1 + 0.62 * Math.log(safeEps);
+
+  // Overexpanded ambient pressure creates visible Shock Diamonds on the test stand
+  const overExpansionRatio = (ambientPressureBar * safeEps) / (safePcBar * 0.16);
+  const shockDiamondCount = Math.max(2, Math.min(10, Math.round(3 + overExpansionRatio * 2.5)));
+
+  const richCutoff = mixture.optimalOfRatio * 0.88;
+  const oxCutoff = mixture.stoichOfRatio * 1.03;
+
+  let chemistryRegime: StaticFireTestResult['chemistryRegime'] = 'OPTIMAL PEAK C*';
+  let flameRgb = mixture.flameOptimalRgb;
+  if (safeOf < richCutoff) {
+    chemistryRegime = 'FUEL-RICH SOOTY';
+    flameRgb = mixture.flameFuelRichRgb;
+  } else if (safeOf > oxCutoff) {
+    chemistryRegime = 'OXIDIZER-RICH EROSION';
+    flameRgb = mixture.flameOxRichRgb;
+  }
+
+  // Oxidizer-rich beyond stoichiometric or extreme Pc (>320 bar off-optimum) risks copper liner burn-through
+  const chamberMeltWarning = chemistryRegime === 'OXIDIZER-RICH EROSION' || safePcBar > 335;
+
+  return {
+    mixtureName: mixture.name,
+    ofRatio: safeOf,
+    chamberTempK,
+    cStarMs,
+    thrustCoeffCf: thrustCoeffCfSl,
+    ispVacSec,
+    ispSlSec,
+    thrustKn,
+    massFlowKgS,
+    exhaustExitMach,
+    shockDiamondCount,
+    chemistryRegime,
+    flameRgb,
+    chamberMeltWarning,
+  };
+}

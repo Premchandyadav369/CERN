@@ -6,9 +6,11 @@ import {
   ROCKET_ENGINES,
   PAYLOAD_CATALOG,
   ORBIT_TARGETS,
+  PROPELLANT_MIXTURES,
   calculateRocketPropulsion,
   calculateRocketMissionPayload,
   calculateAeroAndJet,
+  calculateStaticFireTest,
   type JetCycleType,
 } from '@cern-x/sim-core';
 import { Eli5Card } from '@/components/ui/Eli5Card';
@@ -29,6 +31,7 @@ import {
   Flame,
   Wind,
   Package,
+  FlaskConical,
   Play,
   Pause,
   RotateCcw,
@@ -37,7 +40,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 
-export type AeroSubTab = 'rockets' | 'jets' | 'aero';
+export type AeroSubTab = 'rockets' | 'test-stand' | 'jets' | 'aero';
 
 interface RocketAeroLabProps {
   activeSubTab?: AeroSubTab;
@@ -58,6 +61,16 @@ const ELI5_BY_AERO_TAB: Record<
       'Staging (dropping heavy empty tanks) + Fairing release (shedding nose shells in space) lets light upper stages reach 28,000 km/h orbital speed.',
     ],
     prompt: 'Pick Merlin 1D (9x Falcon 9), Raptor 3, or ISRO CE-20, select a Payload + Orbit target, and press Launch Mission Sequence!',
+  },
+  'test-stand': {
+    title: 'ELI5: Rocket Engine Static-Fire Test Stand & Propellant Mixture Chemistry',
+    analogy:
+      'Bolting a full rocket engine sideways to concrete lets engineers test how different fuel recipes behave before ever leaving Earth! Just like tuning air-fuel on a race-car carburetor: too much fuel leaves black soot, slightly fuel-rich gives peak lighter-gas speed (Isp), and too much oxygen turns the chamber into a cutting torch that melts copper walls!',
+    points: [
+      'LOX/LH2 (Hydrolox) burns lightest (~450 s Isp), LOX/LCH4 (Methalox) burns clean violet-blue for reuse, and LOX/RP-1 packs high density for massive liftoff thrust!',
+      'Deluge water cannons blast thousands of gallons into the trench so roaring 200 dB sound shockwaves don’t tear the concrete test stand apart.',
+    ],
+    prompt: 'Switch between Hydrolox, Methalox, Kerolox & Solid boosters, then sweep the O/F Mixture Ratio from Fuel-Rich Soot to Oxidizer-Rich Erosion!',
   },
   jets: {
     title: 'ELI5: Jet Engines (Breathing Free Air vs Carrying Heavy Oxygen)',
@@ -114,6 +127,22 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
   const [jetAltKm, setJetAltKm] = useState<number>(12);
   const [aoaDeg, setAoaDeg] = useState<number>(6);
   const [wingAreaM2] = useState<number>(42);
+
+  // Static Fire Test Stand & Propellant Mixture State
+  const [mixtureId, setMixtureId] = useState<string>('lox-lch4');
+  const [ofRatio, setOfRatio] = useState<number>(3.6);
+  const [chamberPressureBar, setChamberPressureBar] = useState<number>(240);
+  const [expansionRatio, setExpansionRatio] = useState<number>(38);
+
+  const selectedMixture = useMemo(
+    () => PROPELLANT_MIXTURES.find((m) => m.id === mixtureId) ?? PROPELLANT_MIXTURES[0],
+    [mixtureId]
+  );
+
+  const staticFire = useMemo(
+    () => calculateStaticFireTest(selectedMixture, ofRatio, chamberPressureBar, expansionRatio),
+    [selectedMixture, ofRatio, chamberPressureBar, expansionRatio]
+  );
 
   const selectedEngine = useMemo(
     () => ROCKET_ENGINES.find((e) => e.id === engineId) ?? ROCKET_ENGINES[0],
@@ -181,6 +210,26 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         threshLabel: `${selectedOrbit.id.toUpperCase()} ${selectedOrbit.requiredDeltaVKmS} km/s`,
       };
     }
+    if (subTab === 'test-stand') {
+      const span = Math.max(0.5, selectedMixture.maxOfRatio - selectedMixture.minOfRatio);
+      for (let i = 0; i <= 28; i++) {
+        const rOf = selectedMixture.minOfRatio + (i / 28) * span;
+        const isp = calculateStaticFireTest(selectedMixture, rOf, chamberPressureBar, expansionRatio).ispVacSec;
+        const x = 14 + ((rOf - selectedMixture.minOfRatio) / span) * 252;
+        const y = 84 - Math.min(72, (isp / 480) * 72);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      const optIsp = calculateStaticFireTest(selectedMixture, selectedMixture.optimalOfRatio, chamberPressureBar, expansionRatio).ispVacSec;
+      return {
+        title: `${selectedMixture.name} Vacuum Isp vs O/F Mixture Ratio`,
+        legend: 'Seconds (Isp)',
+        path: pts.join(' '),
+        dotX: 14 + ((Math.max(selectedMixture.minOfRatio, Math.min(selectedMixture.maxOfRatio, ofRatio)) - selectedMixture.minOfRatio) / span) * 252,
+        dotY: 84 - Math.min(72, (staticFire.ispVacSec / 480) * 72),
+        threshY: 84 - Math.min(72, (optIsp / 480) * 72),
+        threshLabel: `Peak O/F ${selectedMixture.optimalOfRatio.toFixed(2)}`,
+      };
+    }
     if (subTab === 'jets') {
       for (let i = 0; i <= 30; i++) {
         const m = 0.2 + (i / 30) * 6.8;
@@ -215,7 +264,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       threshY: null as number | null,
       threshLabel: '',
     };
-  }, [subTab, selectedEngine, clusterCount, propellantTons, selectedOrbit, payloadTons, mission.twoStageDeltaVKmS, jetAltKm, aoaDeg, wingAreaM2, jetCycle, mach, aero]);
+  }, [subTab, selectedEngine, clusterCount, propellantTons, selectedOrbit, payloadTons, mission.twoStageDeltaVKmS, jetAltKm, aoaDeg, wingAreaM2, jetCycle, mach, aero, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire]);
 
   // Cinema-Grade HiDPI 60 FPS Aerospace & Launch Pad Mission Canvas
   useEffect(() => {
@@ -502,6 +551,117 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
           24,
           stripTop + 21
         );
+      } else if (subTab === 'test-stand') {
+        // === HORIZONTAL CONCRETE FLAME-TRENCH STATIC-FIRE ENGINE TEST STAND ===
+        const cy = h * 0.44;
+        const vibY = staticFire.chamberMeltWarning ? Math.sin(t * 42) * 2.2 : Math.sin(t * 28) * 1.1;
+        const vibX = Math.cos(t * 36) * 0.8;
+        const anchorX = 94 + vibX;
+        const chamberX = anchorX + 34;
+        const throatX = chamberX + 54;
+        const exitX = throatX + 38 + Math.min(44, expansionRatio * 0.42);
+        const exitFlare = 24 + Math.min(28, expansionRatio * 0.25);
+
+        // 1. Concrete Reinforced Thrust Block & Flame Deflector Trench
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(24, cy - 58, 62, 118);
+        ctx.fillRect(24, cy + 56, w - 48, 20);
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(24, cy - 58, 62, 118);
+
+        // Acoustic Vibration Shockwave Rings on Load Cell Strut
+        ctx.strokeStyle = staticFire.chamberMeltWarning ? '#EF4444' : '#00E5FF';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(86, cy - 16);
+        ctx.lineTo(chamberX, cy - 16 + vibY);
+        ctx.moveTo(86, cy + 16);
+        ctx.lineTo(chamberX, cy + 16 + vibY);
+        ctx.stroke();
+
+        // 2. Animated Oxidizer (Cyan) & Fuel (Amber) Cryogenic Feed Lines into Injector Plate
+        const flowSpeed = 1.4 + (chamberPressureBar / 350) * 1.8;
+        drawPhosphorCurve(ctx, [{ x: 44, y: 42 }, { x: chamberX + 10, y: 42 }, { x: chamberX + 10, y: cy - 26 + vibY }], '#00E5FF', 2.2, 0.85);
+        drawPhosphorCurve(ctx, [{ x: 44, y: h - 78 }, { x: chamberX + 10, y: h - 78 }, { x: chamberX + 10, y: cy + 26 + vibY }], '#FBBF24', 2.2, 0.85);
+        for (let d = 0; d < 3; d++) {
+          const p = (t * flowSpeed + d / 3) % 1;
+          drawAdditiveGlowDot(ctx, 44 + p * (chamberX - 34), 42, 6, '0, 229, 255', 0.9);
+          drawAdditiveGlowDot(ctx, 44 + p * (chamberX - 34), h - 78, 6, '251, 191, 36', 0.9);
+        }
+
+        // 3. Combustion Chamber & Expanding Regeneratively Cooled Bell Nozzle
+        const bellGrad = ctx.createLinearGradient(chamberX, cy - 28, exitX, cy + 28);
+        bellGrad.addColorStop(0, staticFire.chamberMeltWarning ? '#7F1D1D' : '#334155');
+        bellGrad.addColorStop(0.5, '#0F172A');
+        bellGrad.addColorStop(1, staticFire.chamberMeltWarning ? '#991B1B' : '#475569');
+        ctx.fillStyle = bellGrad;
+        ctx.strokeStyle = staticFire.chamberMeltWarning ? '#EF4444' : '#38BDF8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(chamberX, cy - 26 + vibY);
+        ctx.lineTo(throatX - 16, cy - 26 + vibY);
+        ctx.lineTo(throatX, cy - 11 + vibY);
+        ctx.quadraticCurveTo(throatX + 18, cy - exitFlare * 0.72 + vibY, exitX, cy - exitFlare + vibY);
+        ctx.lineTo(exitX, cy + exitFlare + vibY);
+        ctx.quadraticCurveTo(throatX + 18, cy + exitFlare * 0.72 + vibY, throatX, cy + 11 + vibY);
+        ctx.lineTo(throatX - 16, cy + 26 + vibY);
+        ctx.lineTo(chamberX, cy + 26 + vibY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Chamber Interior Combustion Core Glow
+        drawAdditiveGlowDot(ctx, throatX - 12, cy + vibY, 22 + (chamberPressureBar / 350) * 10, staticFire.flameRgb, 0.95);
+
+        // 4. Supersonic Exhaust Plume + Dynamic Shock Diamonds + Fuel-Rich Carbon Soot!
+        const plumeLen = Math.min(w - exitX - 24, 150 + (staticFire.thrustKn / 1200) * 115);
+        const plumePtsTop: { x: number; y: number }[] = [];
+        const plumePtsBot: { x: number; y: number }[] = [];
+        for (let i = 0; i <= 26; i++) {
+          const u = i / 26;
+          const waveAmp = (1 - u * 0.35) * 6.5;
+          const wave = Math.sin(u * staticFire.shockDiamondCount * 3.1 - t * 22) * waveAmp;
+          const rad = exitFlare * (1 - u * 0.32) + wave;
+          plumePtsTop.push({ x: exitX + u * plumeLen, y: cy + vibY - rad });
+          plumePtsBot.push({ x: exitX + u * plumeLen, y: cy + vibY + rad });
+        }
+        const fCol = `rgb(${staticFire.flameRgb})`;
+        drawPhosphorCurve(ctx, plumePtsTop, fCol, 2.2, 0.92);
+        drawPhosphorCurve(ctx, plumePtsBot, fCol, 2.2, 0.92);
+
+        // Standing Mach Shock Diamond Criss-Cross Nodes along exhaust center
+        for (let d = 1; d <= staticFire.shockDiamondCount; d++) {
+          const u = d / (staticFire.shockDiamondCount + 0.6);
+          const dx = exitX + u * plumeLen;
+          const fade = Math.max(0.22, 1 - u * 0.68);
+          drawAdditiveGlowDot(ctx, dx, cy + vibY, 17 * fade, staticFire.flameRgb, fade);
+          if (staticFire.chemistryRegime === 'FUEL-RICH SOOTY') {
+            drawAdditiveGlowDot(ctx, dx + 14, cy + vibY + Math.sin(t * 9 + d) * 12, 12, '120, 60, 20', 0.45);
+          }
+        }
+
+        // 5. Water Deluge Acoustic Suppression Mist Spray into Flame Trench!
+        for (let wIdx = 0; wIdx < 12; wIdx++) {
+          const wx = exitX + 18 + ((wIdx * 24 + t * 85) % Math.max(80, plumeLen * 0.85));
+          const wy = cy + 54 - Math.abs(Math.sin(t * 7 + wIdx)) * 22;
+          drawAdditiveGlowDot(ctx, wx, wy, 13, '226, 232, 240', 0.25);
+        }
+
+        // 6. Test Stand HUD Telemetry Bar
+        const stripTop = h - 50;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 34);
+        ctx.strokeStyle = staticFire.chamberMeltWarning ? 'rgba(239, 68, 68, 0.6)' : 'rgba(0, 229, 255, 0.35)';
+        ctx.strokeRect(16, stripTop, w - 32, 34);
+        ctx.fillStyle = staticFire.chamberMeltWarning ? '#EF4444' : '#00FF66';
+        ctx.font = '600 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `${selectedMixture.name} · O/F=${ofRatio.toFixed(2)} (${staticFire.chemistryRegime}) · T_c=${Math.round(staticFire.chamberTempK)}K · Isp=${Math.round(staticFire.ispVacSec)}s · ${Math.round(staticFire.thrustKn)} kN`,
+          24,
+          stripTop + 21
+        );
       } else if (subTab === 'jets') {
         const cy = h * 0.45;
         const inX = 95;
@@ -732,7 +892,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       cancelAnimationFrame(raf);
       cleanupVis();
     };
-  }, [subTab, isPlaying, selectedEngine, clusterCount, throttlePct, rocket, mission, aero, mach, aoaDeg, jetCycle, payloadTons, selectedOrbit, reduceMotion]);
+  }, [subTab, isPlaying, selectedEngine, clusterCount, throttlePct, rocket, mission, aero, mach, aoaDeg, jetCycle, payloadTons, selectedOrbit, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire, reduceMotion]);
 
   const eli5 = ELI5_BY_AERO_TAB[subTab];
 
@@ -753,6 +913,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             {[
               { id: 'rockets' as const, label: 'Rocket & Payload Centre (Merlin, Raptor, CE-20, RS-25, LE-9, YF-100)', icon: Rocket },
+              { id: 'test-stand' as const, label: 'Static Fire & Propellant Mixtures (Hydrolox, Methalox, Kerolox, Hypergolic)', icon: FlaskConical },
               { id: 'jets' as const, label: 'Jet Engines (Turbofan to Scramjet)', icon: Flame },
               { id: 'aero' as const, label: 'Supersonic Aerodynamics & Shock Waves', icon: Wind },
             ].map((t) => {
@@ -875,6 +1036,46 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         </div>
       )}
 
+      {/* Static Fire Propellant Mixture Matrix */}
+      {subTab === 'test-stand' && (
+        <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span className="text-white font-semibold flex items-center gap-1.5">
+              <FlaskConical className="w-3.5 h-3.5 text-cern-cyan" />
+              <span>Propellant Recipe Selector — Static-Fire Chemistry Test Bed</span>
+            </span>
+            <span className="text-[10px] text-emerald-400">Optimal O/F = {selectedMixture.optimalOfRatio} · Stoich = {selectedMixture.stoichOfRatio}</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
+            {PROPELLANT_MIXTURES.map((mix) => {
+              const active = mix.id === mixtureId;
+              return (
+                <button
+                  key={mix.id}
+                  type="button"
+                  onClick={() => {
+                    setMixtureId(mix.id);
+                    setOfRatio(mix.optimalOfRatio);
+                  }}
+                  className={`p-2.5 border-2 border-black text-left cursor-pointer transition-colors duration-150 ${
+                    active
+                      ? 'bg-cern-cyan text-black font-semibold shadow-[2px_2px_0px_#000]'
+                      : 'bg-canvas-sub text-text-secondary hover:text-white hover:bg-canvas-raised'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[10px] opacity-85">
+                    <span>{mix.category}</span>
+                    <span>Peak c* {mix.peakCStarMs} m/s</span>
+                  </div>
+                  <div className="text-xs font-bold mt-0.5">{mix.name}</div>
+                  <div className="text-[10px] opacity-80 truncate">{mix.examples}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Main 2-Column Interactive Aerospace Simulator */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Sliders, Controls & Quantitative Chart */}
@@ -934,6 +1135,55 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                 onChange={setThrottlePct}
                 zones={[
                   { upTo: 109, label: 'Throttle Active', tone: 'nominal', meaning: `Chamber runs at ${Math.round(rocket.massFlowKgS)} kg/s mass flow.` },
+                ]}
+              />
+            </>
+          )}
+
+          {subTab === 'test-stand' && (
+            <>
+              <ThresholdSlider
+                label="Oxidizer-to-Fuel Ratio (O/F)"
+                value={ofRatio}
+                min={selectedMixture.minOfRatio}
+                max={selectedMixture.maxOfRatio}
+                step={0.1}
+                unit="O/F"
+                onChange={setOfRatio}
+                thresholdValue={selectedMixture.stoichOfRatio}
+                thresholdLabel="Stoichiometric Burn"
+                zones={[
+                  { upTo: selectedMixture.optimalOfRatio * 0.87, label: 'Fuel-Rich Soot', tone: 'caution', meaning: 'Excess fuel cools the chamber & lowers soot molecular weight—good cooling film, lower thrust!' },
+                  { upTo: selectedMixture.stoichOfRatio * 1.02, label: 'Peak c* Sweet Spot', tone: 'nominal', meaning: `Light exhaust gas maximizes Isp = ${Math.round(staticFire.ispVacSec)} s vac without melting chamber walls!` },
+                  { upTo: selectedMixture.maxOfRatio, label: 'Ox-Rich Erosion!', tone: 'critical', meaning: 'Excess hot oxygen oxidizes & melts copper cooling channels—CRITICAL TEST ABORT!' },
+                ]}
+              />
+              <ThresholdSlider
+                label="Combustion Chamber Pressure (Pc)"
+                value={chamberPressureBar}
+                min={30}
+                max={350}
+                step={10}
+                unit="bar"
+                onChange={setChamberPressureBar}
+                thresholdValue={330}
+                thresholdLabel="330 bar Structural"
+                zones={[
+                  { upTo: 120, label: 'Gas-Generator', tone: 'discovery', meaning: 'Moderate chamber pressure (Merlin / Vulcain class).' },
+                  { upTo: 330, label: 'Staged Combustion', tone: 'nominal', meaning: `Dense high-pressure burn packs ${Math.round(staticFire.thrustKn)} kN into compact nozzle bell!` },
+                  { upTo: 350, label: 'Overpressure Risk', tone: 'critical', meaning: 'Raptor-3 territory (350 bar)—extreme hoop stress & cooling heat flux!' },
+                ]}
+              />
+              <ThresholdSlider
+                label="Nozzle Area Expansion Ratio (Ae/At)"
+                value={expansionRatio}
+                min={5}
+                max={110}
+                step={2}
+                unit=":1"
+                onChange={setExpansionRatio}
+                zones={[
+                  { upTo: 110, label: 'Expansion Tune', tone: 'nominal', meaning: `Mach ${staticFire.exhaustExitMach.toFixed(1)} exit flow · Vacuum Isp = ${Math.round(staticFire.ispVacSec)} s.` },
                 ]}
               />
             </>
@@ -1046,6 +1296,8 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
               tex={
                 subTab === 'rockets'
                   ? '\\Delta v = I_{\\text{sp}}\\,g_0\\,\\ln\\left(\\frac{m_{\\text{wet}}}{m_{\\text{dry}}}\\right), \\qquad \\text{TWR} = \\frac{F_{\\text{cluster}}}{m_{\\text{pad}}\\,g_0}'
+                  : subTab === 'test-stand'
+                  ? 'c^* = \\frac{P_c\\,A_t}{\\dot{m}} \\propto \\sqrt{\\frac{T_c}{M_{\\text{mol}}}}, \\qquad I_{\\text{sp}} = \\frac{c^*\\,C_F}{g_0}'
                   : subTab === 'jets'
                   ? 'T_0 = T_a\\left(1 + \\frac{\\gamma - 1}{2}M^2\\right), \\qquad F = \\dot{m}(v_j - V)'
                   : '\\sin\\mu = \\frac{1}{M}, \\qquad L = \\tfrac{1}{2}\\rho V^2 A\\,C_L'
@@ -1061,6 +1313,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black text-xs font-mono">
               <span className="text-white font-semibold">
                 {subTab === 'rockets' && `Mission Control: ${clusterCount}× ${selectedEngine.name} -> ${selectedPayload.name}`}
+                {subTab === 'test-stand' && `Static-Fire Stand: ${selectedMixture.name} @ O/F ${ofRatio.toFixed(2)} (${chamberPressureBar} bar)`}
                 {subTab === 'jets' && `Compressible Air-Breathing Cycle (${jetCycle.toUpperCase()})`}
                 {subTab === 'aero' && 'Supersonic Wind Tunnel & Shock Cone Analyzer'}
               </span>
@@ -1115,6 +1368,29 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                     </span>
                   </div>
                 </>
+              ) : subTab === 'test-stand' ? (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Vac / SL Specific Impulse</span>
+                    <span className="text-cern-cyan font-semibold">
+                      {Math.round(staticFire.ispVacSec)} / {Math.round(staticFire.ispSlSec)} s
+                    </span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Static Thrust (ṁ={Math.round(staticFire.massFlowKgS)} kg/s)</span>
+                    <span className="text-white font-semibold">{Math.round(staticFire.thrustKn).toLocaleString()} kN</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Char. Velocity c*</span>
+                    <span className="text-amber-300 font-semibold">{Math.round(staticFire.cStarMs)} m/s</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Burn Chemistry</span>
+                    <span className={staticFire.chamberMeltWarning ? 'text-red-400 font-semibold' : 'text-emerald-400 font-semibold'}>
+                      {staticFire.chemistryRegime}
+                    </span>
+                  </div>
+                </>
               ) : (
                 <>
                   <div className="p-2.5 bg-canvas-sub border border-black">
@@ -1143,6 +1419,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             <div
               className={`p-3 border-2 border-black text-xs font-sans flex items-start gap-2 ${
                 (subTab === 'rockets' && !mission.payloadDelivered) ||
+                (subTab === 'test-stand' && staticFire.chamberMeltWarning) ||
                 (subTab === 'aero' && aero.stalled) ||
                 (subTab === 'jets' && aero.jetEfficiencyPct < 30)
                   ? 'bg-amber-950/85 text-amber-100'
@@ -1150,6 +1427,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
               }`}
             >
               {(subTab === 'rockets' && !mission.payloadDelivered) ||
+              (subTab === 'test-stand' && staticFire.chamberMeltWarning) ||
               (subTab === 'aero' && aero.stalled) ||
               (subTab === 'jets' && aero.jetEfficiencyPct < 30) ? (
                 <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
@@ -1162,12 +1440,18 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                     (mission.payloadDelivered
                       ? `Orbit Achieved: ${payloadTons.toFixed(1)}t Payload Deployed to ${selectedOrbit.label}!`
                       : `Payload Margin Short: Needs ${selectedOrbit.requiredDeltaVKmS} km/s (Current ${mission.twoStageDeltaVKmS.toFixed(1)} km/s)`)}
+                  {subTab === 'test-stand' &&
+                    (staticFire.chamberMeltWarning
+                      ? `TEST STAND ABORT ALERT: Oxidizer-Rich / Overpressure Chamber Melt Risk (${Math.round(staticFire.chamberTempK)} K)`
+                      : `Nominal Static Fire Complete: ${selectedMixture.name} @ ${Math.round(staticFire.thrustKn)} kN`)}
                   {subTab === 'jets' && `${jetCycle.toUpperCase()} Regime Analysis`}
                   {subTab === 'aero' && (aero.stalled ? 'Wing Stall Warning (>15° AoA)' : 'Compressible Flow & Sonic Shock Check')}
                 </strong>
                 <span>
                   {subTab === 'rockets' &&
                     `${selectedEngine.agency} ${selectedEngine.name}: ${selectedPayload.summary} Payload accounts for just ${mission.payloadFractionPct.toFixed(2)}% of the ${Math.round(mission.padTotalMassTons)}t total pad stack!`}
+                  {subTab === 'test-stand' &&
+                    `${selectedMixture.description} At O/F = ${ofRatio.toFixed(2)} and ${chamberPressureBar} bar, choked mass flow is ${Math.round(staticFire.massFlowKgS)} kg/s with ${staticFire.shockDiamondCount} visible Mach shock diamonds.`}
                   {subTab === 'jets' && aero.jetOperationalNote}
                   {subTab === 'aero' &&
                     `At Mach ${mach.toFixed(2)} and ${jetAltKm} km altitude, dynamic Max-Q pressure is ${aero.dynamicPressureKpa.toFixed(1)} kPa and stagnation temp reaches ${Math.round(aero.stagnationTempK)} K.`}

@@ -11,6 +11,8 @@ import {
   calculateCosmicExpansion,
   calculateGravitationalWaveMerger,
   calculateNeutronStarPhysics,
+  calculateKerrBlackHolePhysics,
+  calculateOrbitalAndLagrangePhysics,
 } from '@cern-x/sim-core';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
@@ -35,7 +37,7 @@ import {
   EyeOff,
   Flame,
   Rocket,
-  Wind,
+  Compass,
   Play,
   Pause,
   Crosshair,
@@ -49,15 +51,13 @@ import {
 const CosmicHistoryLab = dynamic(() => import('./CosmicHistoryLab').then((m) => m.CosmicHistoryLab));
 const DarkMatterHaloscope = dynamic(() => import('./DarkMatterHaloscope').then((m) => m.DarkMatterHaloscope));
 const AntimatterSimulator = dynamic(() => import('./AntimatterSimulator').then((m) => m.AntimatterSimulator));
-const RocketAeroLab = dynamic(() => import('./RocketAeroLab').then((m) => m.RocketAeroLab));
 
 export type UniverseMode =
-  | 'rockets'
-  | 'jets'
-  | 'aero'
-  | 'lensing'
   | 'black-hole'
   | 'wormhole'
+  | 'lensing'
+  | 'kerr-bh'
+  | 'lagrange-orbits'
   | 'gw-merger'
   | 'pulsar-stars'
   | 'cosmos-hawking'
@@ -65,22 +65,21 @@ export type UniverseMode =
   | 'dark-matter'
   | 'antimatter';
 
-const UNIVERSE_MODES: { id: UniverseMode; subtitle: string; label: string; group: 'aerospace' | 'native' | 'cern-space'; icon: LucideIcon }[] = [
-  { id: 'rockets', subtitle: 'NASA · SpaceX · ISRO · ESA · JAXA · CNSA', label: 'Rocket Engines Bench', group: 'aerospace', icon: Rocket },
-  { id: 'jets', subtitle: 'Turbofan to Scramjet', label: 'Jet Propulsion Cycles', group: 'aerospace', icon: Flame },
-  { id: 'aero', subtitle: 'Wind Tunnel & Mach μ', label: 'Aerodynamics & Shocks', group: 'aerospace', icon: Wind },
+const UNIVERSE_MODES: { id: UniverseMode; subtitle: string; label: string; group: 'native' | 'cern-space'; icon: LucideIcon }[] = [
+  { id: 'black-hole', subtitle: 'Schwarzschild & Doppler Disk', label: 'Black Holes & Horizons', group: 'native', icon: Orbit },
+  { id: 'wormhole', subtitle: 'Morris-Thorne Portal', label: 'Wormholes & Exotic Energy', group: 'native', icon: GitMerge },
   { id: 'lensing', subtitle: 'Curved Geodesics', label: 'Why Gravity Bends Light', group: 'native', icon: Eye },
-  { id: 'black-hole', subtitle: 'Schwarzschild & Time', label: 'Black Holes & Horizons', group: 'native', icon: Orbit },
-  { id: 'wormhole', subtitle: 'Morris-Thorne Bridge', label: 'Wormholes & Exotic Energy', group: 'native', icon: GitMerge },
+  { id: 'kerr-bh', subtitle: 'Spin a* · Ergosphere Jets', label: 'Kerr Black Holes & Penrose', group: 'native', icon: Sparkles },
+  { id: 'lagrange-orbits', subtitle: 'L1–L5 · JWST Halo · Hohmann', label: 'Lagrange Points & Orbits', group: 'native', icon: Compass },
   { id: 'gw-merger', subtitle: 'LIGO Chirp & Ripples', label: 'Gravitational Waves', group: 'native', icon: Waves },
   { id: 'pulsar-stars', subtitle: 'Teaspoon Density & c', label: 'Pulsars & Neutron Stars', group: 'native', icon: Radio },
-  { id: 'cosmos-hawking', subtitle: 'Hawking & Redshift', label: 'Expanding Space & Pairs', group: 'native', icon: Sparkles },
+  { id: 'cosmos-hawking', subtitle: 'Hawking & Redshift', label: 'Expanding Space & Pairs', group: 'native', icon: Flame },
   { id: 'cosmic', subtitle: 'Early Universe', label: 'Big Bang Time Machine', group: 'cern-space', icon: Flame },
   { id: 'dark-matter', subtitle: 'Galactic Halos', label: 'Dark Matter & Axions', group: 'cern-space', icon: EyeOff },
   { id: 'antimatter', subtitle: 'Space Asymmetry', label: 'Antimatter & Gravity Drop', group: 'cern-space', icon: Atom },
 ];
 
-export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ initialMode = 'rockets' }) => {
+export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ initialMode = 'black-hole' }) => {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const [mode, setMode] = useState<UniverseMode>(initialMode);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
@@ -112,6 +111,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
   const [pulsarMassSolar, setPulsarMassSolar] = useState<number>(1.4);
   const [pulsarRadiusKm, setPulsarRadiusKm] = useState<number>(11.0);
   const [pulsarSpinHz, setPulsarSpinHz] = useState<number>(180);
+
+  // 7. Kerr Rotating Black Hole Frame-Dragging & Penrose Extraction
+  const [kerrMassSolar, setKerrMassSolar] = useState<number>(15);
+  const [kerrSpinAStar, setKerrSpinAStar] = useState<number>(0.92);
+
+  // 8. Orbital Mechanics, Hohmann Transfers & Lagrange Points
+  const [startOrbitKm, setStartOrbitKm] = useState<number>(400);
+  const [targetOrbitKm, setTargetOrbitKm] = useState<number>(35786);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef<number>(0);
@@ -147,6 +154,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
   const pulsar = useMemo(
     () => calculateNeutronStarPhysics(pulsarMassSolar, pulsarRadiusKm, pulsarSpinHz),
     [pulsarMassSolar, pulsarRadiusKm, pulsarSpinHz]
+  );
+  const kerr = useMemo(
+    () => calculateKerrBlackHolePhysics(kerrMassSolar, kerrSpinAStar),
+    [kerrMassSolar, kerrSpinAStar]
+  );
+  const lagrange = useMemo(
+    () => calculateOrbitalAndLagrangePhysics(startOrbitKm, targetOrbitKm),
+    [startOrbitKm, targetOrbitKm]
   );
 
   // Live Quantitative SVG Curve for Left Control Deck
@@ -243,6 +258,42 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         threshLabel: '2.17 M☉ TOV',
       };
     }
+    if (mode === 'kerr-bh') {
+      for (let i = 0; i <= 30; i++) {
+        const a = (i / 30) * 0.998;
+        const iscoRg = calculateKerrBlackHolePhysics(kerrMassSolar, a).progradeIscoRg;
+        const x = 14 + (a / 0.998) * 252;
+        const y = 84 - Math.min(72, (iscoRg / 6.5) * 70);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: 'Prograde ISCO Shrinkage r_ISCO / r_g vs Spin a*',
+        legend: 'r_g = GM/c²',
+        path: pts.join(' '),
+        dotX: 14 + (kerrSpinAStar / 0.998) * 252,
+        dotY: 84 - Math.min(72, (kerr.progradeIscoRg / 6.5) * 70),
+        threshX: 14 + (0.9 / 0.998) * 252,
+        threshLabel: 'a* = 0.90 Rapid',
+      };
+    }
+    if (mode === 'lagrange-orbits') {
+      for (let i = 0; i <= 30; i++) {
+        const alt = 200 + (i / 30) * 35586;
+        const dv = calculateOrbitalAndLagrangePhysics(400, alt).hohmannTotalDeltaVKmS;
+        const x = 14 + ((alt - 200) / 35586) * 252;
+        const y = 84 - Math.min(72, (dv / 4.6) * 70);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: 'Hohmann Transfer Total Δv from LEO vs Target Altitude',
+        legend: 'km/s',
+        path: pts.join(' '),
+        dotX: 14 + ((Math.max(200, targetOrbitKm) - 200) / 35586) * 252,
+        dotY: 84 - Math.min(72, (lagrange.hohmannTotalDeltaVKmS / 4.6) * 70),
+        threshX: 14 + ((35786 - 200) / 35586) * 252,
+        threshLabel: 'GEO 35,786km',
+      };
+    }
     // cosmos-hawking: H(a) evolution
     for (let i = 0; i <= 30; i++) {
       const a = 0.25 + (i / 30) * 1.45;
@@ -278,6 +329,11 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
     pulsarSpinHz,
     pulsarMassSolar,
     pulsar.escapeFractionC,
+    kerrMassSolar,
+    kerrSpinAStar,
+    kerr.progradeIscoRg,
+    targetOrbitKm,
+    lagrange.hohmannTotalDeltaVKmS,
   ]);
 
   // First-Grade HiDPI 60 FPS Universe Canvas using shared @/lib/cernVisuals
@@ -285,7 +341,9 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
     if (
       mode !== 'lensing' &&
       mode !== 'black-hole' &&
+      mode !== 'kerr-bh' &&
       mode !== 'wormhole' &&
+      mode !== 'lagrange-orbits' &&
       mode !== 'gw-merger' &&
       mode !== 'pulsar-stars' &&
       mode !== 'cosmos-hawking'
@@ -484,73 +542,123 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           stripTop + 23
         );
       } else if (mode === 'black-hole') {
-        const rsPx = 28;
-        const photonR = rsPx * 1.5; // 42 px
-        const shadowR = rsPx * 2.15;
+        const rsPx = 27;
+        const photonR = rsPx * 1.5; // 40.5 px
+        const shadowR = rsPx * 2.598; // ~70 px critical shadow
 
-        // 1. Volumetric 48-Stream Keplerian Doppler-Beamed Accretion Vortex
-        for (let k = 0; k < 48; k++) {
-          const ang = (k / 48) * Math.PI * 2 + t * (1.45 + (k % 5) * 0.35);
-          const orbitR = shadowR + 6 + (k % 6) * 12;
-          const ox = cx + Math.cos(ang) * orbitR * 1.45;
-          const oy = cy + Math.sin(ang) * orbitR * 0.38;
-          const dopplerBright = ox < cx ? '0, 229, 255' : '251, 146, 60';
-          drawAdditiveGlowDot(ctx, ox, oy, 8 + (ox < cx ? 6 : 2), dopplerBright, ox < cx ? 0.9 : 0.62);
+        // 1. Back-Half Secondary Gravitationally Lensed Halo Arches (bent over north & under south!)
+        for (let band = 0; band < 4; band++) {
+          const haloR = photonR + 6 + band * 5.5;
+          const northPts = Array.from({ length: 40 }, (_, i) => {
+            const a = Math.PI + (i / 39) * Math.PI;
+            const warp = Math.sin(a * 3 + t * 2.4 + band) * 1.6;
+            return { x: cx + Math.cos(a) * (haloR * 1.15), y: cy + Math.sin(a) * (haloR * 0.92 + warp) };
+          });
+          const southPts = Array.from({ length: 40 }, (_, i) => {
+            const a = (i / 39) * Math.PI;
+            return { x: cx + Math.cos(a) * (haloR * 1.12), y: cy + Math.sin(a) * (haloR * 0.62) };
+          });
+          drawPhosphorCurve(ctx, northPts, band < 2 ? '#FBBF24' : '#38BDF8', 2.4 - band * 0.35, 0.85 - band * 0.14);
+          drawPhosphorCurve(ctx, southPts, '#FB923C', 1.8 - band * 0.25, 0.68 - band * 0.12);
         }
 
-        // Lensed Upper & Lower Accretion Halo Arches (bent light from back of disk!)
-        const upperHalo = Array.from({ length: 30 }, (_, i) => {
-          const a = Math.PI + (i / 29) * Math.PI;
-          return { x: cx + Math.cos(a) * (photonR + 18), y: cy + Math.sin(a) * (photonR + 16) };
-        });
-        const lowerHalo = Array.from({ length: 30 }, (_, i) => {
-          const a = (i / 29) * Math.PI;
-          return { x: cx + Math.cos(a) * (photonR + 14), y: cy + Math.sin(a) * (photonR + 12) };
-        });
-        drawPhosphorCurve(ctx, upperHalo, '#FBBF24', 2.2, 0.8);
-        drawPhosphorCurve(ctx, lowerHalo, '#FB923C', 1.6, 0.65);
+        // 2. Relativistic Polar Synchrotron Jets (Helical Magnetic Funnel Cones)
+        for (const pole of [-1, 1] as const) {
+          const jetLen = 88 + pulse * 26;
+          const jetPts = Array.from({ length: 24 }, (_, idx) => {
+            const u = idx / 23;
+            const dist = rsPx + u * jetLen;
+            const helix = Math.sin(u * 14 - t * 9 * pole) * (3 + u * 8);
+            return { x: cx + helix, y: cy + pole * dist };
+          });
+          drawPhosphorCurve(ctx, jetPts, pole === -1 ? '#7DF9FF' : '#38BDF8', 2.0, 0.78);
+          drawAdditiveGlowDot(ctx, cx, cy + pole * (rsPx + 14), 15, '0, 229, 255', 0.85);
+        }
 
-        // 2. Photon Sphere Dashed Ring (1.5 r_s) + Pure Black Schwarzschild Horizon (1.0 r_s)
+        // 3. Back Half of 6-Ring Differential Keplerian Accretion Vortex (behind shadow)
+        for (let ring = 0; ring < 6; ring++) {
+          const rOrbit = shadowR * 0.92 + ring * 17;
+          const omega = 2.4 / Math.pow(1 + ring * 0.45, 1.35);
+          for (let s = 0; s < 18; s++) {
+            const ang = (s / 18) * Math.PI * 2 + t * omega + ring * 0.7;
+            const sinA = Math.sin(ang);
+            if (sinA >= 0) continue; // front half drawn after shadow
+            const ox = cx + Math.cos(ang) * rOrbit * 1.32;
+            const oy = cy + sinA * rOrbit * 0.31;
+            const approaching = Math.cos(ang) < 0;
+            const color = approaching ? '125, 249, 255' : '249, 115, 22';
+            drawAdditiveGlowDot(ctx, ox, oy, approaching ? 10 : 6.5, color, approaching ? 0.88 : 0.46);
+          }
+        }
+
+        // 4. Photon Sphere Dashed Ring (1.5 r_s) + Deep Black Event Horizon Shadow
+        drawAdditiveGlowDot(ctx, cx, cy, shadowR * 1.15, '251, 191, 36', 0.28 + pulse * 0.14);
         ctx.save();
         ctx.setLineDash([4, 3]);
-        ctx.strokeStyle = 'rgba(0, 229, 255, 0.65)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.75)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(cx, cy, photonR, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
 
         ctx.fillStyle = '#000000';
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#FFE600';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(cx, cy, rsPx, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // 3. Orbiting Probe at Observer Radius (r / r_s)
+        // Infalling Luminous Tidal Gas Filaments spiraling into r_s!
+        for (let f = 0; f < 3; f++) {
+          const spiralPts = Array.from({ length: 18 }, (_, i) => {
+            const u = i / 17;
+            const ang = f * ((Math.PI * 2) / 3) + t * 1.8 + u * 2.8;
+            const rad = rsPx + (1 - u) * 58;
+            return { x: cx + Math.cos(ang) * rad * 1.15, y: cy + Math.sin(ang) * rad * 0.42 };
+          });
+          drawPhosphorCurve(ctx, spiralPts, '#F59E0B', 1.2, 0.55);
+        }
+
+        // 5. Front Half of Doppler-Beamed Accretion Disk (blazing Cyan left, warm Ember right)
+        for (let ring = 0; ring < 6; ring++) {
+          const rOrbit = shadowR * 0.92 + ring * 17;
+          const omega = 2.4 / Math.pow(1 + ring * 0.45, 1.35);
+          for (let s = 0; s < 18; s++) {
+            const ang = (s / 18) * Math.PI * 2 + t * omega + ring * 0.7;
+            const sinA = Math.sin(ang);
+            if (sinA < 0) continue;
+            const ox = cx + Math.cos(ang) * rOrbit * 1.32;
+            const oy = cy + sinA * rOrbit * 0.31;
+            const approaching = Math.cos(ang) < 0;
+            const color = approaching ? '0, 229, 255' : '251, 146, 60';
+            drawAdditiveGlowDot(ctx, ox, oy, approaching ? 12.5 - ring * 0.8 : 7.5, color, approaching ? 0.96 : 0.58);
+          }
+        }
+
+        // 6. Orbiting Probe with Time-Dilation Trail
         const probeOrbitPx = Math.min(w * 0.42, observerRadiusRs * rsPx);
-        const probeAng = t * 0.7 * bh.timeDilationFactor;
+        const probeAng = t * 0.8 * bh.timeDilationFactor;
         const probeX = cx + Math.cos(probeAng) * probeOrbitPx;
-        const probeY = cy + Math.sin(probeAng) * probeOrbitPx * 0.55;
-        drawAdditiveGlowDot(ctx, probeX, probeY, 12, '0, 255, 102', 0.95);
+        const probeY = cy + Math.sin(probeAng) * probeOrbitPx * 0.48;
+        drawAdditiveGlowDot(ctx, probeX, probeY, 13, '0, 255, 102', 0.96);
         const lblX = Math.max(24, Math.min(w - 110, probeX >= cx ? probeX + 12 : probeX - 102));
         const lblY = probeY >= cy ? probeY + 14 : probeY - 12;
-        ctx.fillStyle = 'rgba(2, 6, 14, 0.85)';
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.88)';
         ctx.fillRect(lblX - 3, lblY - 10, 96, 14);
         ctx.fillStyle = '#00FF66';
         ctx.font = '600 9px monospace';
         ctx.textAlign = 'left';
         ctx.fillText(`Probe (${observerRadiusRs.toFixed(2)} r_s)`, lblX, lblY);
 
-        // 4. Dual Clocks Strip Comparing Local Horizon Time vs Earth Time
+        // 7. Dual Clocks Strip Comparing Local Horizon Time vs Earth Time
         const oscTop = h - 66;
         ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
         ctx.fillRect(16, oscTop, w - 32, 50);
         ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
         ctx.strokeRect(16, oscTop, w - 32, 50);
 
-        // Left: Probe Analog Clock ticking slowly
         const drawDial = (dx: number, dy: number, rate: number, label: string, color: string) => {
           ctx.strokeStyle = color;
           ctx.lineWidth = 1.5;
@@ -570,96 +678,182 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
 
         drawDial(44, oscTop + 25, bh.timeDilationFactor, `NEAR HORIZON CLOCK: ${(bh.timeDilationFactor * 100).toFixed(1)}% SPEED`, '#00E5FF');
         drawDial(w * 0.54, oscTop + 25, 1.0, 'EARTH FAR OBSERVER: 100.0% SPEED', '#FFE600');
-      } else if (mode === 'wormhole') {
-        // Morris-Thorne Dual-Sheet Embedding Funnel
-        const pinch = wormhole.stableThroat ? 1.0 : Math.max(0.18, exoticEnergyPct / 100);
-        const throatHalfW = (26 + throatRadiusKm * 5.2) * pinch;
-        const neckY = cy;
-        const upperY = cy - 72;
-        const lowerY = cy + 72;
+      } else if (mode === 'kerr-bh') {
+        // Kerr Spinning Black Hole Ergosphere Vortex + Penrose Extraction Jets
+        const rgPx = 18;
+        const horizonR = rgPx * (1 + Math.sqrt(Math.max(0, 1 - kerrSpinAStar * kerrSpinAStar)));
+        const ergoRx = rgPx * 2.15;
+        const ergoRy = rgPx * (2.15 - kerrSpinAStar * 0.42); // Oblate frame-dragged ergosphere
 
-        // Upper Universe Sheet Grid (Earth) & Lower Sheet Grid (Andromeda)
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.32)';
-        ctx.lineWidth = 1.2;
+        // 1. Frame-Dragged Swirl Grid Twisted Inside Ergosphere!
+        ctx.save();
+        for (let arm = 0; arm < 12; arm++) {
+          const baseAng = (arm / 12) * Math.PI * 2 + t * 0.4;
+          const pts = Array.from({ length: 24 }, (_, i) => {
+            const u = i / 23;
+            const r = horizonR + 4 + u * 115;
+            const dragTwist = (kerrSpinAStar * 2.8) / Math.pow(r / rgPx, 1.25);
+            const ang = baseAng - dragTwist + t * kerrSpinAStar * 1.4;
+            return { x: cx + Math.cos(ang) * r, y: cy + Math.sin(ang) * r * 0.78 };
+          });
+          drawPhosphorCurve(ctx, pts, arm % 2 === 0 ? 'rgba(0, 229, 255, 0.55)' : 'rgba(192, 132, 252, 0.45)', 1.3, 0.72);
+        }
+        ctx.restore();
+
+        // 2. Prograde Shrinking ISCO Gold Orbit Ring
+        const iscoPx = kerr.progradeIscoRg * rgPx;
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, iscoPx, iscoPx * 0.78, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 3. Static Limit Ergosphere Boundary (Dashed Violet)
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#C084FC';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, ergoRx, ergoRy * 0.78, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. Penrose Particle Split inside Ergosphere (Negative E falls into r_+, Boosted E escapes!)
+        const pProg = (t * 0.52) % 1;
+        const penroseOutX = cx + ergoRx * 0.85 + pProg * 125;
+        const penroseOutY = cy - pProg * 54;
+        const penroseInR = horizonR + (1 - pProg) * (ergoRx - horizonR);
+        drawAdditiveGlowDot(ctx, penroseOutX, penroseOutY, 11 + pulse * 4, '0, 255, 102', 0.95);
+        drawAdditiveGlowDot(ctx, cx - Math.cos(t * 2) * penroseInR * 0.8, cy + Math.sin(t * 2) * penroseInR * 0.4, 8, '239, 68, 68', 0.8);
+
+        // 5. Spinning Inner Event Horizon Shadow (r_+)
+        ctx.fillStyle = '#000000';
+        ctx.strokeStyle = '#00E5FF';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(cx, cy, horizonR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const stripTop = h - 54;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.4)';
+        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.fillStyle = '#C084FC';
+        ctx.font = '600 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `SPIN a* = ${kerrSpinAStar.toFixed(3)} · PROGRADE ISCO = ${kerr.progradeIscoRg.toFixed(2)} r_g · MAX PENROSE YIELD = ${kerr.penroseExtractablePct.toFixed(1)}% Mc²`,
+          24,
+          stripTop + 23
+        );
+      } else if (mode === 'wormhole') {
+        // Cinema-Grade 3D Morris-Thorne Dual-Sheet Embedding Funnel + Live Interior Andromeda Portal!
+        const pinch = wormhole.stableThroat ? 1.0 : Math.max(0.22, exoticEnergyPct / 100);
+        const throatHalfW = (32 + throatRadiusKm * 5.8) * pinch;
+        const neckY = cy - 4;
+        const upperY = cy - 82;
+        const lowerY = cy + 74;
+
+        // 1. Continuous Flared 3D Hyperbolic Funnel Walls & Multi-Row Curved Coordinate Sheets
+        const buildWall = (side: -1 | 1) =>
+          Array.from({ length: 28 }, (_, i) => {
+            const u = (i / 27) * 2 - 1;
+            const py = neckY + u * 78;
+            const flare = throatHalfW + Math.pow(Math.abs(u), 2.15) * 62;
+            return { x: cx + side * flare, y: py };
+          });
+        const throatCol = wormhole.stableThroat ? '#C084FC' : '#EF4444';
+        drawPhosphorCurve(ctx, buildWall(-1), throatCol, 2.4, 0.95);
+        drawPhosphorCurve(ctx, buildWall(1), throatCol, 2.4, 0.95);
+
+        // Rotating 3D Wireframe Longitude Meridians & Parallel Funnel Rings
+        for (let m = -4; m <= 4; m++) {
+          const meridian = Array.from({ length: 25 }, (_, idx) => {
+            const u = (idx / 24) * 2 - 1;
+            const py = neckY + u * 78;
+            const flare = throatHalfW + Math.pow(Math.abs(u), 2.15) * 62;
+            const phaseOffset = Math.sin(t * 1.15 + m * 0.45) * 0.24;
+            return { x: cx + (m / 4.2 + phaseOffset * (1 - Math.abs(u))) * flare, y: py };
+          });
+          drawPhosphorCurve(ctx, meridian, wormhole.stableThroat ? 'rgba(192, 132, 252, 0.55)' : 'rgba(239, 68, 68, 0.5)', 1.1, 0.55);
+        }
+        for (const rFrac of [-0.95, -0.68, -0.35, 0.35, 0.68, 0.95]) {
+          const flare = throatHalfW + Math.pow(Math.abs(rFrac), 2.15) * 62;
+          ctx.strokeStyle = wormhole.stableThroat ? 'rgba(0, 229, 255, 0.34)' : 'rgba(239, 68, 68, 0.35)';
+          ctx.lineWidth = Math.abs(rFrac) > 0.8 ? 1.4 : 1.0;
+          ctx.beginPath();
+          ctx.ellipse(cx, neckY + rFrac * 78, flare, Math.abs(rFrac) > 0.8 ? 12 : 8, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Outer Curved Spacetime Sheet Grid Lines smoothly feeding upper/lower funnel rims
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.25)';
+        ctx.lineWidth = 1.0;
         for (const sheetY of [upperY, lowerY]) {
           ctx.beginPath();
-          ctx.moveTo(28, sheetY);
-          ctx.lineTo(cx - throatHalfW - 42, sheetY);
-          ctx.moveTo(cx + throatHalfW + 42, sheetY);
-          ctx.lineTo(w - 28, sheetY);
+          ctx.moveTo(24, sheetY);
+          ctx.lineTo(cx - throatHalfW - 62, sheetY);
+          ctx.moveTo(cx + throatHalfW + 62, sheetY);
+          ctx.lineTo(w - 24, sheetY);
           ctx.stroke();
         }
 
-        // Left & Right Curved Throat Walls via Hyperbolic Catenoid r(y) = b0 * cosh
-        const buildWall = (side: -1 | 1) => {
-          const pts: { x: number; y: number }[] = [];
-          for (let i = 0; i <= 24; i++) {
-            const u = (i / 24) * 2 - 1; // -1 to +1
-            const py = neckY + u * 72;
-            const flare = throatHalfW + Math.pow(Math.abs(u), 2.3) * 44;
-            pts.push({ x: cx + side * flare, y: py });
-          }
-          return pts;
-        };
-        const leftWall = buildWall(-1);
-        const rightWall = buildWall(1);
-        const throatCol = wormhole.stableThroat ? '#C084FC' : '#EF4444';
-        drawPhosphorCurve(ctx, leftWall, throatCol, 2.2, 0.95);
-        drawPhosphorCurve(ctx, rightWall, throatCol, 2.2, 0.95);
-
-        // Rotating 3D Longitude Meridians + Glowing Latitude Rings inside Funnel
-        for (let m = -3; m <= 3; m++) {
-          const meridian = Array.from({ length: 21 }, (_, idx) => {
-            const u = (idx / 20) * 2 - 1;
-            const py = neckY + u * 72;
-            const flare = throatHalfW + Math.pow(Math.abs(u), 2.3) * 44;
-            const phaseOffset = Math.sin(t * 0.9 + m * 0.55) * 0.28;
-            return { x: cx + (m / 3.2 + phaseOffset * (1 - Math.abs(u))) * flare, y: py };
-          });
-          drawPhosphorCurve(ctx, meridian, wormhole.stableThroat ? 'rgba(192, 132, 252, 0.55)' : 'rgba(239, 68, 68, 0.55)', 1.0, 0.55);
-        }
-        for (const rFrac of [-0.65, -0.32, 0.32, 0.65]) {
-          const flare = throatHalfW + Math.pow(Math.abs(rFrac), 2.3) * 44;
-          ctx.strokeStyle = wormhole.stableThroat ? 'rgba(0, 229, 255, 0.28)' : 'rgba(239, 68, 68, 0.28)';
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.ellipse(cx, neckY + rFrac * 72, flare, 8, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        // Glowing Throat Mouth Rings at Center Neck
-        ctx.strokeStyle = wormhole.stableThroat ? '#00E5FF' : '#EF4444';
-        ctx.lineWidth = 2;
+        // 2. Interior Interstellar Portal Lens Peeking Into Distant Andromeda Sector!
+        ctx.save();
         ctx.beginPath();
-        ctx.ellipse(cx, neckY, throatHalfW, 11, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        drawAdditiveGlowDot(ctx, cx, neckY, 24 + pulse * 10, wormhole.stableThroat ? '0, 229, 255' : '239, 68, 68', 0.8);
+        ctx.ellipse(cx, neckY, Math.max(8, throatHalfW - 2), 14, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = '#07031A';
+        ctx.fillRect(cx - throatHalfW, neckY - 16, throatHalfW * 2, 32);
+        // Rotating miniature spiral galaxy & bright Andromeda starlight inside the throat!
+        for (let g = 0; g < 18; g++) {
+          const gAng = t * 1.6 + (g / 18) * Math.PI * 4;
+          const gRad = (g / 18) * (throatHalfW * 0.78);
+          const gx = cx + Math.cos(gAng) * gRad;
+          const gy = neckY + Math.sin(gAng) * (gRad * 0.28);
+          drawAdditiveGlowDot(ctx, gx, gy, 4.5, g % 2 === 0 ? '0, 229, 255' : '251, 191, 36', 0.9);
+        }
+        ctx.restore();
 
-        // Animated Shortcut Probe Path through Wormhole Throat vs Slow Outer Space Photon
-        const shortcutPts = [
-          { x: cx - throatHalfW - 55, y: upperY },
-          { x: cx - throatHalfW - 14, y: upperY + 14 },
-          { x: cx, y: neckY },
-          { x: cx + throatHalfW + 14, y: lowerY - 14 },
-          { x: cx + throatHalfW + 55, y: lowerY },
-        ];
-        drawPhosphorCurve(ctx, shortcutPts, '#00FF66', 1.8, 0.8);
+        // Pulsing Casimir Negative-Energy Throat Lock Rings
+        for (const ringW of [throatHalfW, throatHalfW + 7 + Math.sin(t * 4) * 2.5]) {
+          ctx.strokeStyle = wormhole.stableThroat ? '#00E5FF' : '#EF4444';
+          ctx.lineWidth = wormhole.stableThroat ? 2.1 : 2.5;
+          ctx.beginPath();
+          ctx.ellipse(cx, neckY, ringW, 14, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        drawAdditiveGlowDot(ctx, cx, neckY, 22 + pulse * 10, wormhole.stableThroat ? '0, 229, 255' : '239, 68, 68', 0.65);
 
-        const sProg = (t * 0.45) % 1;
-        const segIdx = Math.min(shortcutPts.length - 2, Math.floor(sProg * (shortcutPts.length - 1)));
-        const localF = sProg * (shortcutPts.length - 1) - segIdx;
-        const sx = shortcutPts[segIdx].x + (shortcutPts[segIdx + 1].x - shortcutPts[segIdx].x) * localF;
-        const sy = shortcutPts[segIdx].y + (shortcutPts[segIdx + 1].y - shortcutPts[segIdx].y) * localF;
-        drawAdditiveGlowDot(ctx, sx, sy, 11, '0, 255, 102', 0.95);
+        // 3. Smooth Spline Spacecraft Shortcut Transit & Competing Outer-Space Photon
+        const shortcutPts = Array.from({ length: 28 }, (_, i) => {
+          const u = i / 27; // 0 (top-left) -> 0.5 (neck) -> 1 (bot-right)
+          const px = cx - throatHalfW - 72 + u * (throatHalfW * 2 + 144);
+          const py = neckY + Math.sin((u - 0.5) * Math.PI) * 78;
+          return { x: px, y: py };
+        });
+        drawPhosphorCurve(ctx, shortcutPts, '#00FF66', 1.9, 0.82);
+
+        const sProg = (t * 0.42) % 1;
+        const pNode = shortcutPts[Math.min(shortcutPts.length - 1, Math.floor(sProg * shortcutPts.length))];
+        drawAdditiveGlowDot(ctx, pNode.x, pNode.y, 12 + pulse * 4, '0, 255, 102', 0.98);
+        // Second return wavepacket (traversable 2-way proof when stable!)
+        if (wormhole.stableThroat) {
+          const retNode = shortcutPts[Math.min(shortcutPts.length - 1, Math.floor(((1 - sProg + 0.5) % 1) * shortcutPts.length))];
+          drawAdditiveGlowDot(ctx, retNode.x, retNode.y, 9, '0, 229, 255', 0.9);
+        }
+
         // Competing slow normal-space light photon on far right outer edge
         const outerY = upperY + sProg * (lowerY - upperY);
-        drawAdditiveGlowDot(ctx, w - 34, outerY, 8, '255, 230, 0', 0.8);
+        drawAdditiveGlowDot(ctx, w - 34, outerY, 8, '255, 230, 0', 0.85);
 
         ctx.fillStyle = '#CBD5E1';
         ctx.font = '600 9px monospace';
         ctx.textAlign = 'left';
-        ctx.fillText('UNIVERSE A (EARTH SECTOR)', 28, upperY - 10);
-        ctx.fillText('UNIVERSE B (ANDROMEDA EXIT)', 28, lowerY + 16);
+        ctx.fillText('UNIVERSE A (EARTH SECTOR)', 26, upperY - 10);
+        ctx.fillText('UNIVERSE B (ANDROMEDA EXIT)', 26, lowerY + 18);
 
         const stripTop = h - 54;
         ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
@@ -669,8 +863,85 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         ctx.fillStyle = wormhole.stableThroat ? '#00FF66' : '#EF4444';
         ctx.fillText(
           wormhole.stableThroat
-            ? `EXOTIC ENERGY VERIFIED (${exoticEnergyPct}%) · SHORTCUT TIME: ${wormhole.wormholeTransitSeconds.toFixed(2)} s vs ${bridgeSepLy.toLocaleString()} YEARS NORMAL SPACE`
-            : `THROAT PINCHING SHUT (${exoticEnergyPct}% < 100%) · ORDINARY MATTER COLLAPSES WORMHOLE TO BLACK HOLE`,
+            ? `2-WAY PORTAL OPEN (${exoticEnergyPct}%) · TRANSIT: ${wormhole.wormholeTransitSeconds.toFixed(2)} s VS ${bridgeSepLy.toLocaleString()} YR NORMAL`
+            : `THROAT PINCHING SHUT (${exoticEnergyPct}% < 100%) · POSITIVE GRAVITY COLLAPSES WORMHOLE TO BLACK HOLE`,
+          24,
+          stripTop + 23
+        );
+      } else if (mode === 'lagrange-orbits') {
+        // Rotating Sun-Earth Lagrange Points (L1..L5) + JWST Lissajous Halo + Hohmann Elliptical Transfer
+        drawAdditiveGlowDot(ctx, cx - 90, cy, 34, '251, 191, 36', 0.95);
+        ctx.fillStyle = '#FDE047';
+        ctx.beginPath();
+        ctx.arc(cx - 90, cy, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sunX = cx - 90;
+        const earthOrbitR = 128;
+        const sysAng = t * 0.32;
+        const earthX = sunX + Math.cos(sysAng) * earthOrbitR;
+        const earthY = cy + Math.sin(sysAng) * earthOrbitR * 0.72;
+
+        // Earth Reference Orbit Ring
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(sunX, cy, earthOrbitR, earthOrbitR * 0.72, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // L1, L2, L3, L4, L5 Positions
+        const dirX = Math.cos(sysAng);
+        const dirY = Math.sin(sysAng) * 0.72;
+        const lPoints = [
+          { id: 'L1', x: sunX + dirX * (earthOrbitR * 0.80), y: cy + dirY * (earthOrbitR * 0.80), col: '#00E5FF' },
+          { id: 'L2 (JWST)', x: sunX + dirX * (earthOrbitR * 1.22), y: cy + dirY * (earthOrbitR * 1.22), col: '#00FF66' },
+          { id: 'L3', x: sunX - dirX * earthOrbitR, y: cy - dirY * earthOrbitR, col: '#94A3B8' },
+          { id: 'L4', x: sunX + Math.cos(sysAng + Math.PI / 3) * earthOrbitR, y: cy + Math.sin(sysAng + Math.PI / 3) * earthOrbitR * 0.72, col: '#C084FC' },
+          { id: 'L5', x: sunX + Math.cos(sysAng - Math.PI / 3) * earthOrbitR, y: cy + Math.sin(sysAng - Math.PI / 3) * earthOrbitR * 0.72, col: '#C084FC' },
+        ];
+
+        // Earth
+        drawAdditiveGlowDot(ctx, earthX, earthY, 14, '56, 189, 248', 0.92);
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.arc(earthX, earthY, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lagrange Markers + JWST Lissajous Halo Loop around L2!
+        ctx.font = '600 8.5px monospace';
+        lPoints.forEach((lp) => {
+          drawAdditiveGlowDot(ctx, lp.x, lp.y, 7, lp.id.startsWith('L2') ? '0, 255, 102' : '0, 229, 255', 0.8);
+          ctx.fillStyle = lp.col;
+          ctx.textAlign = 'left';
+          ctx.fillText(lp.id, lp.x + 8, lp.y + 3);
+          if (lp.id.startsWith('L2')) {
+            ctx.strokeStyle = 'rgba(0, 255, 102, 0.55)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.ellipse(lp.x, lp.y, 13, 8, sysAng, 0, Math.PI * 2);
+            ctx.stroke();
+            const jwstX = lp.x + Math.cos(t * 4.5) * 13;
+            const jwstY = lp.y + Math.sin(t * 4.5) * 8;
+            drawAdditiveGlowDot(ctx, jwstX, jwstY, 9, '255, 230, 0', 0.95);
+          }
+        });
+
+        // Hohmann Transfer Arc Illustration from Low Earth Orbit -> High GEO/L2 Target
+        const transferProg = (t * 0.4) % 1;
+        const tx = earthX + Math.cos(sysAng + transferProg * Math.PI) * 28 * transferProg;
+        const ty = earthY + Math.sin(sysAng + transferProg * Math.PI) * 22 * transferProg;
+        drawAdditiveGlowDot(ctx, tx, ty, 7, '255, 230, 0', 0.9);
+
+        const stripTop = h - 54;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.fillStyle = '#00FF66';
+        ctx.font = '600 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `SUN-EARTH L2 = ${lagrange.sunEarthL2DistanceMillionKm.toFixed(2)}M km · v_orb(${startOrbitKm}km) = ${lagrange.orbitalVelocityKmS.toFixed(2)} km/s · HOHMANN Δv = ${lagrange.hohmannTotalDeltaVKmS.toFixed(2)} km/s`,
           24,
           stripTop + 23
         );
@@ -1005,31 +1276,48 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
     pulsarRadiusKm,
     pulsarSpinHz,
     pulsar,
+    kerrMassSolar,
+    kerrSpinAStar,
+    kerr,
+    startOrbitKm,
+    targetOrbitKm,
+    lagrange,
     reduceMotion,
   ]);
 
   const showNativeCanvas =
     mode === 'lensing' ||
     mode === 'black-hole' ||
+    mode === 'kerr-bh' ||
     mode === 'wormhole' ||
+    mode === 'lagrange-orbits' ||
     mode === 'gw-merger' ||
     mode === 'pulsar-stars' ||
     mode === 'cosmos-hawking';
 
   return (
     <div className="space-y-5">
-      {/* Mode Selector Bar (Aerospace + Relativity + CERN Cosmos unified 12-module Hub) */}
+      {/* Mode Selector Bar (Dedicated Deep Space, General Relativity & CERN Cosmos Hub) */}
       <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-mono font-semibold text-white">
-              Space, Rockets, Jets &amp; Universe Laws Hub (12 Integrated Labs)
+              Deep Space, General Relativity &amp; Cosmology Hub (11 Integrated Labs)
             </span>
             <span className="px-2 py-0.5 bg-canvas-sub border border-black text-[10px] font-mono text-cern-cyan">
-              3 Rockets/Jets/Aero + 6 Relativity + 3 CERN Cosmos Labs
+              8 Space/GR Labs + 3 CERN Cosmos Labs
             </span>
           </div>
-          <FidelityBadge type="ANALYTIC" />
+          <div className="flex items-center gap-2">
+            <Link
+              href="/simulations?module=rocket-aero"
+              className="px-2.5 py-1 bg-canvas-sub hover:bg-canvas-raised border border-black text-[11px] font-mono text-amber-300 inline-flex items-center gap-1.5"
+            >
+              <Rocket className="w-3.5 h-3.5" />
+              <span>Open Separate Rockets &amp; Propellant Test Stand →</span>
+            </Link>
+            <FidelityBadge type="ANALYTIC" />
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs font-mono">
           {UNIVERSE_MODES.map((m) => {
@@ -1070,9 +1358,13 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           mode === 'lensing'
             ? 'ELI5: Why Gravity Bends Light (Even Though Photons Have Zero Mass!)'
             : mode === 'black-hole'
-            ? 'ELI5: Black Holes, Event Horizons & Slow-Motion Clocks'
+            ? 'ELI5: Black Holes, Doppler Accretion & Slow-Motion Clocks'
+            : mode === 'kerr-bh'
+            ? 'ELI5: Spinning Black Holes Twisting Space Itself (Frame-Dragging!)'
             : mode === 'wormhole'
             ? 'ELI5: Wormholes & Why Exotic Negative Energy Stops Collapse'
+            : mode === 'lagrange-orbits'
+            ? 'ELI5: Lagrange Points (Cosmic Parking Spots) & Orbital Hohmann Transfers'
             : mode === 'gw-merger'
             ? 'ELI5: LIGO Gravitational Waves (Ripples in Spacetime Itself!)'
             : mode === 'pulsar-stars'
@@ -1083,9 +1375,13 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           mode === 'lensing'
             ? 'Put a heavy brass pot or bowling ball on a stretched trampoline and roll a marble nearby: even though the marble wants to go straight, the curved sheet steers it! Massless light obeys the same rule in curved 4D spacetime—bending 2× Newton’s prediction!'
             : mode === 'black-hole'
-            ? 'Imagine swimming up a river waterfall where water speeds up past your top swimming speed: past the Event Horizon, even light cannot swim back out, and clocks tick visibly slower near the edge!'
+            ? 'Imagine swimming up a river waterfall where water speeds up past your top swimming speed: past the Event Horizon, even light cannot swim back out, hot gas glows blue rushing toward you and orange rushing away, and wristwatches slow down!'
+            : mode === 'kerr-bh'
+            ? 'Stir honey with a spinning marble: the honey right around the marble gets dragged around too! Almost every real black hole spins rapidly, twisting spacetime inside its Ergosphere so nothing can stand still—letting rockets steal up to 29% of the black hole’s mass energy!'
             : mode === 'wormhole'
-            ? 'Draw two dots at opposite ends of a sheet of paper: normally you walk all the way across. Fold the paper and poke a short pencil tunnel between them—that shortcut is a wormhole, needing negative quantum energy so gravity doesn’t slam it shut!'
+            ? 'Draw two dots at opposite ends of a sheet of paper: normally you walk all the way across. Fold the paper and poke a short pencil tunnel between them—you can literally look through the tunnel mouth into another galaxy, needing negative quantum energy so gravity doesn’t slam it shut!'
+            : mode === 'lagrange-orbits'
+            ? 'Between two giant tugging magnets (Sun and Earth), there are 5 special balance pockets (L1–L5) where a telescope like James Webb can park using almost zero fuel! To jump between orbits efficiently, rockets ride an elliptical Hohmann bridge using just two short engine burns.'
             : mode === 'gw-merger'
             ? 'Drop two spinning stones closer and closer together on a still lake: the water ripples faster and faster until splash! When two black holes collide, they ripple actual distances across Earth by a fraction of a proton width!'
             : mode === 'pulsar-stars'
@@ -1095,12 +1391,16 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         keyPoints={[
           mode === 'lensing'
             ? 'Einstein proved gravity bends light twice as strongly as Newton predicted (1.75″ at the Sun during the 1919 eclipse).'
+            : mode === 'kerr-bh'
+            ? 'Rapid spin (a* → 0.998) shrinks the stable inner orbit from 6 r_g all the way down to 1.24 r_g!'
+            : mode === 'lagrange-orbits'
+            ? 'Sun–Earth L2 sits 1.50 million km behind Earth—protecting JWST from Sun & Earth heat simultaneously.'
             : mode === 'gw-merger'
             ? 'LIGO hears binary mergers as rising frequency "chirps" carrying 10⁴⁹ Watts of pure spacetime wave energy.'
             : 'Every parameter below computes live relativistic metrics directly inside @cern-x/sim-core.',
         ]}
         whatToTry="Drag sliders or click Presets below—watch the live spacetime CAD canvas and quantitative chart update instantaneously!"
-        citationLabel="Einstein GR (1915), LIGO GW150914, EHT M87*, Hawking (1974) & Morris-Thorne (1988)"
+        citationLabel="Einstein GR (1915), Kerr (1963), Penrose (1969), Lagrange (1772), LIGO GW150914, EHT M87* & Morris-Thorne (1988)"
       />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Controls, Presets & Live Curve */}
@@ -1257,6 +1557,56 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                     className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-amber-300 cursor-pointer"
                   >
                     TOV Collapse
+                  </button>
+                </>
+              )}
+              {mode === 'kerr-bh' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => { setKerrSpinAStar(0.0); setKerrMassSolar(10); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-white cursor-pointer"
+                  >
+                    Static Schwarzschild
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setKerrSpinAStar(0.90); setKerrMassSolar(6500000000); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-cern-cyan cursor-pointer"
+                  >
+                    M87* EHT (0.90)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setKerrSpinAStar(0.998); setKerrMassSolar(15); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-emerald-400 cursor-pointer"
+                  >
+                    Extremal (0.998)
+                  </button>
+                </>
+              )}
+              {mode === 'lagrange-orbits' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => { setStartOrbitKm(400); setTargetOrbitKm(35786); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-cern-cyan cursor-pointer"
+                  >
+                    ISS → GEO (35.8k km)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setStartOrbitKm(400); setTargetOrbitKm(20200); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-white cursor-pointer"
+                  >
+                    ISS → GPS Ring
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setStartOrbitKm(250); setTargetOrbitKm(400); triggerPulse(); }}
+                    className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-emerald-400 cursor-pointer"
+                  >
+                    Crew Rendezvous
                   </button>
                 </>
               )}
@@ -1467,6 +1817,70 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             </>
           )}
 
+          {mode === 'kerr-bh' && (
+            <>
+              <ThresholdSlider
+                label="Dimensionless Spin (a* = Jc/GM²)"
+                value={kerrSpinAStar}
+                min={0}
+                max={0.998}
+                step={0.01}
+                unit="a*"
+                onChange={setKerrSpinAStar}
+                thresholdValue={0.9}
+                thresholdLabel="0.90 Rapid Kerr"
+                zones={[
+                  { upTo: 0.4, label: 'Slow Spin', tone: 'nominal', meaning: `Mild spacetime swirl; ISCO stays near ${(kerr.progradeIscoRg).toFixed(2)} r_g.` },
+                  { upTo: 0.89, label: 'Ergosphere Drag', tone: 'discovery', meaning: `Space itself rotates with horizon inside 2 r_g—extracting up to ${kerr.penroseExtractablePct.toFixed(1)}% Mc²!` },
+                  { upTo: 0.998, label: 'Max Thorne Spin', tone: 'critical', meaning: `Thorne 0.998 spin shrinks ISCO to ${kerr.progradeIscoRg.toFixed(2)} r_g & unlocks maximum Penrose jets!` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Kerr Black Hole Mass (M)"
+                value={kerrMassSolar}
+                min={3}
+                max={100000}
+                step={50}
+                unit="M☉"
+                onChange={setKerrMassSolar}
+                zones={[
+                  { upTo: 100000, label: 'Horizon Geometry', tone: 'nominal', meaning: `Outer event horizon r_+ = ${kerr.outerHorizonKm.toFixed(1)} km inside equatorial ergosphere (${kerr.ergosphereEqKm.toFixed(1)} km).` },
+                ]}
+              />
+            </>
+          )}
+
+          {mode === 'lagrange-orbits' && (
+            <>
+              <ThresholdSlider
+                label="Parking / Start Orbit Altitude"
+                value={startOrbitKm}
+                min={200}
+                max={2000}
+                step={25}
+                unit="km"
+                onChange={setStartOrbitKm}
+                zones={[
+                  { upTo: 2000, label: 'Circular Speed', tone: 'nominal', meaning: `Orbital velocity = ${lagrange.orbitalVelocityKmS.toFixed(2)} km/s (${lagrange.orbitalPeriodHours.toFixed(2)} h/orbit).` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Target Transfer Orbit Altitude"
+                value={targetOrbitKm}
+                min={400}
+                max={35786}
+                step={250}
+                unit="km"
+                onChange={setTargetOrbitKm}
+                thresholdValue={20200}
+                thresholdLabel="GPS / GEO Band"
+                zones={[
+                  { upTo: 35786, label: 'Hohmann Δv', tone: 'discovery', meaning: `Two-burn Hohmann transfer requires Δv = ${lagrange.hohmannTotalDeltaVKmS.toFixed(2)} km/s total.` },
+                ]}
+              />
+            </>
+          )}
+
           {/* Quantitative SVG Plot */}
           <div className="p-2.5 bg-canvas-sub border border-black space-y-1.5">
             <div className="flex items-center justify-between text-[10px] font-mono text-text-muted">
@@ -1505,8 +1919,12 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                   ? '\\alpha_{\\text{GR}} = \\frac{4GM}{c^2 b} = 2\\,\\alpha_{\\text{Newton}}, \\qquad b_{\\text{crit}} = \\frac{3\\sqrt{3}}{2}r_s'
                   : mode === 'black-hole'
                   ? 'r_s = \\frac{2GM}{c^2}, \\qquad d\\tau = dt\\sqrt{1 - \\frac{r_s}{r}}'
+                  : mode === 'kerr-bh'
+                  ? 'r_+ = r_g\\!\\left(1+\\sqrt{1-a_*^2}\\right), \\qquad \\Delta E_{\\text{Penrose}} \\le 29\\%\\,Mc^2'
                   : mode === 'wormhole'
                   ? 'ds^2 = -c^2 dt^2 + dl^2 + (b_0^2 + l^2)\\,d\\Omega^2'
+                  : mode === 'lagrange-orbits'
+                  ? 'v_{\\text{orb}} = \\sqrt{\\frac{\\mu}{r}}, \\qquad R_H \\approx a\\!\\left(\\frac{M_2}{3M_1}\\right)^{1/3}'
                   : mode === 'gw-merger'
                   ? 'f_{\\text{GW}} = \\frac{1}{\\pi}\\sqrt{\\frac{G(M_1+M_2)}{r^3}}, \\qquad \\mathcal{M}_c = \\frac{(M_1 M_2)^{3/5}}{(M_1+M_2)^{1/5}}'
                   : mode === 'pulsar-stars'
@@ -1524,8 +1942,10 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black text-xs font-mono">
               <span className="text-white font-semibold">
                 {mode === 'lensing' && 'Spacetime Null-Geodesic & Gravitational Lensing Scope'}
-                {mode === 'black-hole' && 'Schwarzschild Horizon, Photon Ring & Time Dilation Twin'}
-                {mode === 'wormhole' && 'Morris-Thorne Curved Tunnel & Stress-Energy Verifier'}
+                {mode === 'black-hole' && 'Schwarzschild Horizon, Doppler Accretion & Time Dilation Twin'}
+                {mode === 'kerr-bh' && 'Rotating Kerr Ergosphere Frame-Dragging & Penrose Extractor'}
+                {mode === 'wormhole' && 'Morris-Thorne Interstellar Portal & Stress-Energy Verifier'}
+                {mode === 'lagrange-orbits' && 'Sun–Earth Lagrange L1–L5 Balance & Hohmann Transfer Lab'}
                 {mode === 'gw-merger' && 'LIGO Binary Coalescence & Quadrupole Ripples'}
                 {mode === 'pulsar-stars' && 'Millisecond Pulsar & TOV Collapse Horizon'}
                 {mode === 'cosmos-hawking' && 'Horizon Quantum Pair Evaporation & Expanding Grid'}
@@ -1686,6 +2106,46 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                   </div>
                 </>
               )}
+              {mode === 'kerr-bh' && (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Outer Horizon r_+</span>
+                    <span className="text-cern-cyan font-semibold">{kerr.outerHorizonKm.toFixed(1)} km</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Prograde ISCO</span>
+                    <span className="text-amber-300 font-semibold">{kerr.progradeIscoRg.toFixed(2)} r_g</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Penrose Max Yield</span>
+                    <span className="text-emerald-400 font-semibold">{kerr.penroseExtractablePct.toFixed(1)}% Mc²</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Eq. Ergosphere</span>
+                    <span className="text-purple-400 font-semibold">2.00 r_g</span>
+                  </div>
+                </>
+              )}
+              {mode === 'lagrange-orbits' && (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Orbital Speed</span>
+                    <span className="text-cern-cyan font-semibold">{lagrange.orbitalVelocityKmS.toFixed(2)} km/s</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Escape Velocity</span>
+                    <span className="text-white font-semibold">{lagrange.escapeVelocityKmS.toFixed(2)} km/s</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Hohmann Total Δv</span>
+                    <span className="text-emerald-400 font-semibold">{lagrange.hohmannTotalDeltaVKmS.toFixed(2)} km/s</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Sun–Earth L2</span>
+                    <span className="text-amber-300 font-semibold">{lagrange.sunEarthL2DistanceMillionKm.toFixed(2)}M km</span>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Scientific Intuition & Principle Verdict */}
@@ -1708,11 +2168,13 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
               <div>
                 <strong className="font-mono block mb-0.5">
                   {mode === 'lensing' && 'Why Zero-Mass Light Bends Around Stars & Black Holes'}
-                  {mode === 'black-hole' && 'Einstein Time Dilation & Event Horizon Shadow'}
+                  {mode === 'black-hole' && 'Einstein Time Dilation & Relativistic Doppler Beaming'}
+                  {mode === 'kerr-bh' && 'Kerr Frame-Dragging & Blandford-Znajek / Penrose Jet Energy'}
                   {mode === 'wormhole' &&
                     (wormhole.stableThroat
-                      ? 'Exotic Negative Energy Keeps the Morris-Thorne Bridge Traversable'
+                      ? 'Exotic Negative Energy Keeps the Morris-Thorne Portal Traversable'
                       : 'Positive-Energy Instability: Throat Pinches Into Black Hole')}
+                  {mode === 'lagrange-orbits' && 'Five Cosmic Balance Points (L1–L5) & Two-Burn Hohmann Efficiency'}
                   {mode === 'gw-merger' && 'Quadrupole Spacetime Ripples Confirmed by LIGO'}
                   {mode === 'pulsar-stars' &&
                     (pulsar.collapsesToBlackHole
@@ -1725,8 +2187,12 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                     'Light always flies as straight as possible—but massive stars warp spacetime itself, so "straight" paths curve inward. Half the bend comes from slowed time; the other half from curved space!'}
                   {mode === 'black-hole' &&
                     `At ${observerRadiusRs.toFixed(2)} r_s, 1 second on your wristwatch equals ${(1 / Math.max(0.01, bh.timeDilationFactor)).toFixed(2)} seconds back on Earth!`}
+                  {mode === 'kerr-bh' &&
+                    `Spinning at a* = ${kerrSpinAStar.toFixed(3)} shrinks the prograde stable disk edge down to ${kerr.progradeIscoRg.toFixed(2)} r_g and makes ${kerr.penroseExtractablePct.toFixed(1)}% of total rotational mass energy extractable from the Ergosphere!`}
                   {mode === 'wormhole' &&
                     'General Relativity allows wormhole tunnels math-wise, yet ordinary positive energy pinches them shut before anything crosses—demanding quantum negative stress-energy (ρ + p < 0).'}
+                  {mode === 'lagrange-orbits' &&
+                    `Circular speed at ${startOrbitKm} km is ${lagrange.orbitalVelocityKmS.toFixed(2)} km/s (${lagrange.orbitalPeriodHours.toFixed(2)} h orbit); hopping via elliptical Hohmann transfer to ${targetOrbitKm.toLocaleString()} km costs Δv = ${lagrange.hohmannTotalDeltaVKmS.toFixed(2)} km/s, while JWST hovers at Sun–Earth L2 (${lagrange.sunEarthL2DistanceMillionKm.toFixed(2)}M km).`}
                   {mode === 'gw-merger' &&
                     `As two black holes spiral inward at ${gwSepKm} km, spacetime itself ripples at ${gw.frequencyHz.toFixed(1)} Hz—radiating ${gw.gwLuminosityWatts.toExponential(1)} W while stretching Earth mirrors by ΔL/L ≈ ${gw.strainAt100Mpc.toExponential(1)}.`}
                   {mode === 'pulsar-stars' &&
@@ -1754,12 +2220,6 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         </div>
       </div>
       </div>
-      ) : mode === 'rockets' || mode === 'jets' || mode === 'aero' ? (
-        <RocketAeroLab
-          embedded
-          activeSubTab={mode}
-          onSubTabChange={(t) => setMode(t)}
-        />
       ) : (
         <div>
           {mode === 'cosmic' && <CosmicHistoryLab />}

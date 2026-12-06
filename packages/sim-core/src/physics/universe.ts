@@ -286,3 +286,109 @@ export function calculateNeutronStarPhysics(
     collapsesToBlackHole,
   };
 }
+
+export interface KerrBlackHoleResult {
+  massSolar: number;
+  spinAStar: number;
+  gravitationalRadiusKm: number;
+  outerHorizonKm: number;
+  ergosphereEqKm: number;
+  progradeIscoKm: number;
+  progradeIscoRg: number;
+  frameDraggingOmegaRadS: number;
+  penroseExtractablePct: number;
+}
+
+/**
+ * Computes rotating Kerr black hole horizon shrinkage, equatorial ergosphere r_ergo = 2 r_g,
+ * Bardeen-Press-Teukolsky prograde ISCO radius, frame-dragging frequency, and maximum Penrose energy yield.
+ */
+export function calculateKerrBlackHolePhysics(
+  massSolar: number,
+  spinAStar: number
+): KerrBlackHoleResult {
+  const safeM = Math.max(1, massSolar);
+  const a = Math.max(0, Math.min(0.998, spinAStar));
+  const mKg = safeM * SOLAR_MASS_KG;
+  const rgMeters = (G_NEWTON * mKg) / (SPEED_OF_LIGHT_M_S * SPEED_OF_LIGHT_M_S);
+  const rgKm = rgMeters / 1000;
+
+  // r_+ = r_g * (1 + sqrt(1 - a^2)), equatorial ergosphere = 2 r_g independent of spin
+  const outerHorizonRg = 1 + Math.sqrt(Math.max(0, 1 - a * a));
+  const outerHorizonKm = rgKm * outerHorizonRg;
+  const ergosphereEqKm = rgKm * 2.0;
+
+  // Bardeen-Press-Teukolsky prograde ISCO formula in units of r_g = GM/c^2
+  const z1 = 1 + Math.cbrt(1 - a * a) * (Math.cbrt(1 + a) + Math.cbrt(1 - a));
+  const z2 = Math.sqrt(3 * a * a + z1 * z1);
+  const progradeIscoRg = 3 + z2 - Math.sqrt(Math.max(0, (3 - z1) * (3 + z1 + 2 * z2)));
+  const progradeIscoKm = progradeIscoRg * rgKm;
+
+  // Horizon angular velocity Omega_H = (a * c) / (2 * r_+)
+  const frameDraggingOmegaRadS = (a * SPEED_OF_LIGHT_M_S) / (2 * Math.max(1, outerHorizonRg * rgMeters));
+
+  // Christodoulou-Ruffini irreducible mass fraction: delta E / Mc^2 = 1 - sqrt((1 + sqrt(1 - a^2))/2)
+  const irreducibleFrac = Math.sqrt(0.5 * outerHorizonRg);
+  const penroseExtractablePct = Math.max(0, (1 - irreducibleFrac) * 100);
+
+  return {
+    massSolar: safeM,
+    spinAStar: a,
+    gravitationalRadiusKm: rgKm,
+    outerHorizonKm,
+    ergosphereEqKm,
+    progradeIscoKm,
+    progradeIscoRg,
+    frameDraggingOmegaRadS,
+    penroseExtractablePct,
+  };
+}
+
+export interface OrbitalAndLagrangeResult {
+  altitudeKm: number;
+  orbitalVelocityKmS: number;
+  escapeVelocityKmS: number;
+  orbitalPeriodHours: number;
+  hohmannTotalDeltaVKmS: number;
+  sunEarthL2DistanceMillionKm: number;
+}
+
+/**
+ * Computes Keplerian circular orbital speed, escape velocity, orbital period,
+ * Hohmann two-burn transfer delta-v around Earth, and Sun-Earth L1/L2 Hill distance.
+ */
+export function calculateOrbitalAndLagrangePhysics(
+  altitudeKm: number,
+  targetAltitudeKm: number
+): OrbitalAndLagrangeResult {
+  const EARTH_MU_M3_S2 = 3.986004418e14;
+  const EARTH_RADIUS_KM = 6371;
+  const AU_KM = 149597870.7;
+  const SUN_EARTH_MASS_RATIO = 3.003489e-6; // M_earth / M_sun
+
+  const r1M = (EARTH_RADIUS_KM + Math.max(160, altitudeKm)) * 1000;
+  const r2M = (EARTH_RADIUS_KM + Math.max(160, targetAltitudeKm)) * 1000;
+
+  const vCirc1Ms = Math.sqrt(EARTH_MU_M3_S2 / r1M);
+  const vEscMs = Math.SQRT2 * vCirc1Ms;
+  const periodSec = 2 * Math.PI * Math.sqrt(Math.pow(r1M, 3) / EARTH_MU_M3_S2);
+
+  // Hohmann transfer delta-v magnitude sum
+  const vCirc2Ms = Math.sqrt(EARTH_MU_M3_S2 / r2M);
+  const aTrans = 0.5 * (r1M + r2M);
+  const vPerigeeTrans = Math.sqrt(EARTH_MU_M3_S2 * (2 / r1M - 1 / aTrans));
+  const vApogeeTrans = Math.sqrt(EARTH_MU_M3_S2 * (2 / r2M - 1 / aTrans));
+  const hohmannTotalDeltaVKmS = (Math.abs(vPerigeeTrans - vCirc1Ms) + Math.abs(vCirc2Ms - vApogeeTrans)) / 1000;
+
+  // Hill sphere radius R_H ≈ a * cbrt(mu / 3) for Sun-Earth L1/L2 (~1.50 million km)
+  const sunEarthL2DistanceMillionKm = (AU_KM * Math.cbrt(SUN_EARTH_MASS_RATIO / 3)) / 1e6;
+
+  return {
+    altitudeKm,
+    orbitalVelocityKmS: vCirc1Ms / 1000,
+    escapeVelocityKmS: vEscMs / 1000,
+    orbitalPeriodHours: periodSec / 3600,
+    hohmannTotalDeltaVKmS,
+    sunEarthL2DistanceMillionKm,
+  };
+}

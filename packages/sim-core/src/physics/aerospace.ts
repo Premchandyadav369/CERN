@@ -682,3 +682,254 @@ export function calculateStaticFireTest(
     chamberMeltWarning,
   };
 }
+
+export type SlingshotPlanetId = 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn';
+
+export interface SlingshotPlanetSpec {
+  id: SlingshotPlanetId;
+  name: string;
+  muKm3S2: number;
+  radiusKm: number;
+  orbitalSpeedKmS: number;
+  colorHex: string;
+}
+
+export const SLINGSHOT_PLANETS: SlingshotPlanetSpec[] = [
+  { id: 'venus', name: 'Venus', muKm3S2: 324859, radiusKm: 6051.8, orbitalSpeedKmS: 35.02, colorHex: '#FBBF24' },
+  { id: 'earth', name: 'Earth', muKm3S2: 398600.4, radiusKm: 6371, orbitalSpeedKmS: 29.78, colorHex: '#38BDF8' },
+  { id: 'mars', name: 'Mars', muKm3S2: 42828.4, radiusKm: 3389.5, orbitalSpeedKmS: 24.07, colorHex: '#F97316' },
+  { id: 'jupiter', name: 'Jupiter', muKm3S2: 126686534, radiusKm: 69911, orbitalSpeedKmS: 13.07, colorHex: '#F59E0B' },
+  { id: 'saturn', name: 'Saturn', muKm3S2: 37931187, radiusKm: 58232, orbitalSpeedKmS: 9.68, colorHex: '#FDE047' },
+];
+
+export interface GravityAssistResult {
+  planetName: string;
+  periapsisRadiusKm: number;
+  eccentricity: number;
+  turningAngleDeg: number;
+  periapsisSpeedKmS: number;
+  outgoingVInfKmS: number;
+  heliocentricGainKmS: number;
+  oberthMultiplier: number;
+  crashesIntoPlanet: boolean;
+}
+
+/**
+ * Computes hyperbolic planetary flyby turning angle, periapsis velocity,
+ * heliocentric gravity-assist delta-v gain, and periapsis Oberth burn leverage.
+ */
+export function calculateGravityAssistPhysics(
+  planetId: SlingshotPlanetId,
+  flybyAltitudeKm: number,
+  incomingVInfKmS: number,
+  oberthBurnKmS = 0
+): GravityAssistResult {
+  const planet = SLINGSHOT_PLANETS.find((p) => p.id === planetId) ?? SLINGSHOT_PLANETS[3];
+  const safeAlt = Math.max(50, flybyAltitudeKm);
+  const safeVInf = Math.max(1.5, Math.min(30, incomingVInfKmS));
+  const safeBurn = Math.max(0, Math.min(5, oberthBurnKmS));
+
+  const rp = planet.radiusKm + safeAlt;
+  const crashesIntoPlanet = safeAlt < 120;
+
+  // Hyperbolic eccentricity e = 1 + (rp * v_inf^2) / mu
+  const eccentricity = 1 + (rp * safeVInf * safeVInf) / planet.muKm3S2;
+  const turningAngleRad = 2 * Math.asin(Math.min(1, 1 / Math.max(1.0001, eccentricity)));
+  const turningAngleDeg = (turningAngleRad * 180) / Math.PI;
+
+  // Energy conservation at periapsis: v_p = sqrt(v_inf^2 + 2*mu / rp)
+  const vPeriapsisIn = Math.sqrt(safeVInf * safeVInf + (2 * planet.muKm3S2) / rp);
+  const vPeriapsisOut = vPeriapsisIn + safeBurn;
+  const vEscSq = (2 * planet.muKm3S2) / rp;
+  const outgoingVInfKmS = Math.sqrt(Math.max(0, vPeriapsisOut * vPeriapsisOut - vEscSq));
+
+  // Vector rotation of v_inf by delta in planet frame produces up to 2*v_inf*sin(delta/2) heliocentric gain
+  const pureSlingshotGain = 2 * safeVInf * Math.sin(turningAngleRad / 2);
+  const oberthBonusVInf = Math.max(0, outgoingVInfKmS - safeVInf);
+  const heliocentricGainKmS = pureSlingshotGain + oberthBonusVInf;
+  const oberthMultiplier = safeBurn > 0.05 ? oberthBonusVInf / safeBurn : vPeriapsisIn / safeVInf;
+
+  return {
+    planetName: planet.name,
+    periapsisRadiusKm: rp,
+    eccentricity,
+    turningAngleDeg,
+    periapsisSpeedKmS: vPeriapsisOut,
+    outgoingVInfKmS,
+    heliocentricGainKmS,
+    oberthMultiplier,
+    crashesIntoPlanet,
+  };
+}
+
+export type ReentryProfileId = 'leo-dragon' | 'lunar-orion' | 'mars-entry';
+
+export interface ReentryPlasmaResult {
+  profileLabel: string;
+  entryVelocityKmS: number;
+  flightPathAngleDeg: number;
+  peakHeatFluxWCm2: number;
+  stagnationTempK: number;
+  peakDecelerationG: number;
+  peakHeatingAltitudeKm: number;
+  radioBlackoutActive: boolean;
+  thermalOverloadRisk: boolean;
+  regime: 'NOMINAL GLIDE' | 'IONIZED BLACKOUT' | 'G-LOAD / ABLATION LIMIT';
+}
+
+/**
+ * Computes Sutton-Graves convective aerodynamic heating, Allen-Eggers peak g-load,
+ * plasma stagnation temperature, and S-band radio blackout window during atmospheric re-entry.
+ */
+export function calculateReentryPlasmaPhysics(
+  profile: ReentryProfileId,
+  entryVelocityKmS: number,
+  flightPathAngleDeg: number,
+  noseRadiusM: number,
+  ballisticCoeffKgM2: number
+): ReentryPlasmaResult {
+  const safeV = Math.max(4.0, Math.min(15.0, entryVelocityKmS));
+  const safeGammaDeg = Math.max(0.8, Math.min(14.0, flightPathAngleDeg));
+  const safeRn = Math.max(0.3, Math.min(8.0, noseRadiusM));
+  const safeBeta = Math.max(40, Math.min(1200, ballisticCoeffKgM2));
+
+  const gammaRad = (safeGammaDeg * Math.PI) / 180;
+  const sinG = Math.sin(gammaRad);
+
+  // Atmospheric parameters (Earth vs Mars CO2 Sutton-Graves constants)
+  const kSg = profile === 'mars-entry' ? 1.898e-4 : 1.7415e-4;
+  const scaleHeightM = profile === 'mars-entry' ? 11100 : 7200;
+  const surfaceRho = profile === 'mars-entry' ? 0.02 : 1.225;
+
+  // Allen-Eggers peak deceleration: g_peak = v^2 * sin(gamma) / (2 * e * H * g0)
+  const vMs = safeV * 1000;
+  const peakDecelerationG = (vMs * vMs * sinG) / (2 * Math.E * scaleHeightM * G0_STANDARD);
+
+  // Peak convective heating happens at air density rho_q = (beta * sin(gamma)) / (3 * H)
+  const rhoPeakHeating = Math.min(surfaceRho, (safeBeta * sinG) / (3 * scaleHeightM));
+  const peakHeatingAltitudeKm = Math.max(5, (-scaleHeightM * Math.log(Math.max(1e-8, rhoPeakHeating / surfaceRho))) / 1000);
+
+  // Sutton-Graves q_conv [W/m^2] -> / 1e4 [W/cm^2]
+  const qConvWm2 = kSg * Math.sqrt(rhoPeakHeating / safeRn) * Math.pow(vMs, 3);
+  const peakHeatFluxWCm2 = qConvWm2 / 1e4;
+
+  // Dissociating real-gas bow-shock stagnation plasma temp approximation (caps realistically via ionization endothermic sink)
+  const idealTemp = 280 + 0.00042 * vMs * vMs;
+  const stagnationTempK = Math.min(14500, idealTemp / (1 + idealTemp / 15500));
+
+  const radioBlackoutActive = stagnationTempK > 3200;
+  const thermalOverloadRisk = peakHeatFluxWCm2 > 450 || peakDecelerationG > 12.0;
+
+  let regime: ReentryPlasmaResult['regime'] = 'NOMINAL GLIDE';
+  if (thermalOverloadRisk) regime = 'G-LOAD / ABLATION LIMIT';
+  else if (radioBlackoutActive) regime = 'IONIZED BLACKOUT';
+
+  const profileLabel =
+    profile === 'lunar-orion'
+      ? 'Lunar Return (Orion / Apollo)'
+      : profile === 'mars-entry'
+      ? 'Mars CO₂ Entry (Curiosity / Starship)'
+      : 'LEO Return (Crew Dragon)';
+
+  return {
+    profileLabel,
+    entryVelocityKmS: safeV,
+    flightPathAngleDeg: safeGammaDeg,
+    peakHeatFluxWCm2,
+    stagnationTempK,
+    peakDecelerationG,
+    peakHeatingAltitudeKm,
+    radioBlackoutActive,
+    thermalOverloadRisk,
+    regime,
+  };
+}
+
+export type DeepPropulsionType = 'chemical' | 'hall-ion' | 'nerva' | 'solar-sail';
+
+export interface DeepSpacePropulsionResult {
+  thrusterName: string;
+  ispSec: number;
+  thrustN: number;
+  accelerationMmS2: number;
+  deltaVKmS: number;
+  exhaustSpeedKmS: number;
+  marsTransitDays: number;
+  massRatio: number;
+}
+
+/**
+ * Compares deep-space propulsion regimes: Chemical Methalox, Hall-Effect Xenon Ion,
+ * NERVA Nuclear Thermal Hydrogen, and Photon Solar Sail.
+ */
+export function calculateDeepSpacePropulsion(
+  thrusterType: DeepPropulsionType,
+  reactorPowerKw: number,
+  propellantMassKg: number,
+  dryMassKg: number,
+  sailAreaM2 = 10000
+): DeepSpacePropulsionResult {
+  const safePowerW = Math.max(5, Math.min(2000, reactorPowerKw)) * 1000;
+  const safePropKg = thrusterType === 'solar-sail' ? 0 : Math.max(50, Math.min(50000, propellantMassKg));
+  const safeDryKg = Math.max(200, Math.min(30000, dryMassKg));
+  const wetMassKg = safeDryKg + safePropKg;
+  const massRatio = wetMassKg / safeDryKg;
+
+  let thrusterName = 'Hall-Effect Xenon Ion';
+  let ispSec = 3000;
+  let thrustN = 1;
+  let deltaVKmS = 0;
+
+  if (thrusterType === 'chemical') {
+    thrusterName = 'Chemical LOX / CH4';
+    ispSec = 380;
+    thrustN = 120000;
+    deltaVKmS = (ispSec * G0_STANDARD * Math.log(massRatio)) / 1000;
+  } else if (thrusterType === 'nerva') {
+    thrusterName = 'Nuclear Thermal (NERVA LH2)';
+    ispSec = 900;
+    thrustN = 45000 * (reactorPowerKw / 250);
+    deltaVKmS = (ispSec * G0_STANDARD * Math.log(massRatio)) / 1000;
+  } else if (thrusterType === 'solar-sail') {
+    thrusterName = 'Reflective Solar Photon Sail';
+    ispSec = 99999; // propellantless photon momentum
+    const safeArea = Math.max(500, Math.min(250000, sailAreaM2));
+    // 1 AU solar radiation pressure (fully reflective) ~ 9.08e-6 N/m^2
+    thrustN = 9.08e-6 * safeArea;
+    // Integrated over 180 days at 1 AU average
+    const accelMs2 = thrustN / safeDryKg;
+    deltaVKmS = (accelMs2 * (180 * 86400)) / 1000;
+  } else {
+    thrusterName = 'Hall-Effect Xenon Ion';
+    ispSec = 3000;
+    const eta = 0.62;
+    thrustN = (2 * eta * safePowerW) / (ispSec * G0_STANDARD);
+    deltaVKmS = (ispSec * G0_STANDARD * Math.log(massRatio)) / 1000;
+  }
+
+  const avgMassKg = (wetMassKg + safeDryKg) / 2;
+  const accelMs2 = thrustN / avgMassKg;
+  const accelerationMmS2 = accelMs2 * 1000;
+  const exhaustSpeedKmS = thrusterType === 'solar-sail' ? 299792.458 : (ispSec * G0_STANDARD) / 1000;
+
+  // Approximate Mars transfer time scaling between classic 259-day Hohmann vs fast NERVA vs low-thrust spiral
+  const marsTransitDays =
+    thrusterType === 'nerva'
+      ? Math.max(95, 220 - deltaVKmS * 12)
+      : thrusterType === 'chemical'
+      ? Math.max(150, 265 - deltaVKmS * 8)
+      : thrusterType === 'solar-sail'
+      ? Math.max(190, 520 / Math.max(0.25, accelerationMmS2))
+      : Math.max(140, 420 / Math.max(0.25, Math.sqrt(Math.max(0.05, accelerationMmS2))));
+
+  return {
+    thrusterName,
+    ispSec,
+    thrustN,
+    accelerationMmS2,
+    deltaVKmS,
+    exhaustSpeedKmS,
+    marsTransitDays,
+    massRatio,
+  };
+}

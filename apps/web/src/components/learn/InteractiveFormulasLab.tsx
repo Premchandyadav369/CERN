@@ -14,6 +14,10 @@ import {
   calculateBlackHolePhysics,
   calculateRocketMissionPayload,
   calculateAeroAndJet,
+  calculateGravityAssistPhysics,
+  calculateTidalDisruptionPhysics,
+  calculateExoplanetTransitPhysics,
+  calculateSpaceWeatherPhysics,
   asimovSignificance,
 } from '@cern-x/sim-core';
 import {
@@ -41,7 +45,11 @@ type SimKind =
   | 'gr-lensing'
   | 'bh-dilation'
   | 'rocket'
-  | 'mach';
+  | 'mach'
+  | 'oberth-slingshot'
+  | 'tidal-spaghettification'
+  | 'exoplanet-transit'
+  | 'space-weather-cme';
 
 interface SimCanvasProps {
   kind: SimKind;
@@ -354,6 +362,100 @@ const FormulaSimCanvas: React.FC<SimCanvasProps> = ({ kind, paramA, paramB = 0, 
             14,
             22
           );
+        } else if (kind === 'oberth-slingshot') {
+          const cx = w * 0.5;
+          const cy = h * 0.55;
+          const burn = paramA;
+          const turnDeg = paramB;
+          drawAdditiveGlowDot(ctx, cx, cy, 24, '245, 158, 11', 0.8);
+          ctx.fillStyle = '#F59E0B';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+          ctx.fill();
+          const pts: { x: number; y: number }[] = [];
+          const tRad = (turnDeg * Math.PI) / 180;
+          for (let i = 0; i <= 28; i++) {
+            const u = (i / 28) * 2 - 1;
+            const ang = u * Math.max(0.5, tRad * 0.65);
+            const r = 34 * (1 + 1.5 * u * u);
+            pts.push({ x: cx + Math.cos(ang - Math.PI * 0.5) * r, y: cy + Math.sin(ang - Math.PI * 0.5) * r });
+          }
+          drawPhosphorCurve(ctx, pts, '#00E5FF', 2);
+          const pIdx = Math.floor(((t * 0.45) % 1) * (pts.length - 1));
+          const pos = pts[pIdx];
+          if (burn > 0.1 && Math.abs(pIdx - 14) < 4) drawAdditiveGlowDot(ctx, pos.x, pos.y, 16, '56, 189, 248', 0.9);
+          drawAdditiveGlowDot(ctx, pos.x, pos.y, 7, '0, 255, 102', 0.95);
+          ctx.fillStyle = '#00FF66';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`SLINGSHOT TURN=${turnDeg.toFixed(1)}° · OBERTH BURN=+${burn.toFixed(1)} km/s`, 14, 22);
+        } else if (kind === 'tidal-spaghettification') {
+          const bhX = 68;
+          const cy = h * 0.56;
+          drawAdditiveGlowDot(ctx, bhX, cy, 28, '168, 85, 247', 0.75);
+          ctx.fillStyle = '#000';
+          ctx.strokeStyle = '#FF0055';
+          ctx.beginPath();
+          ctx.arc(bhX, cy, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          const distFrac = Math.min(1, Math.max(0.1, paramA / 3500));
+          const objX = bhX + 36 + distFrac * (w - 135);
+          const stretch = Math.min(4.2, Math.max(1.0, 1 + paramB * 0.4));
+          ctx.save();
+          ctx.translate(objX, cy);
+          ctx.scale(stretch, 1 / Math.sqrt(stretch));
+          drawAdditiveGlowDot(ctx, 0, 0, 14, '248, 113, 113', 0.95);
+          ctx.restore();
+          ctx.fillStyle = stretch > 2.4 ? '#EF4444' : '#00E5FF';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`TIDAL GRADIENT Δa ~ 2GMΔr/r³ · STRETCH ${stretch.toFixed(1)}×`, 14, 22);
+        } else if (kind === 'exoplanet-transit') {
+          const cx = w * 0.25;
+          const cy = h * 0.55;
+          drawAdditiveGlowDot(ctx, cx, cy, 34, '251, 191, 36', 0.9);
+          ctx.fillStyle = '#FEF08A';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+          ctx.fill();
+          const pR = Math.max(3, Math.min(9, paramA * 0.8));
+          const orbX = cx + Math.cos(t * 1.4) * 58;
+          if (Math.sin(t * 1.4) > 0) {
+            ctx.fillStyle = '#38BDF8';
+            ctx.beginPath();
+            ctx.arc(orbX, cy, pR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const lcPts = Array.from({ length: 26 }, (_, i) => {
+            const u = i / 25;
+            const d = Math.abs(u - 0.5) < 0.22 ? Math.min(34, paramB * 20) : 0;
+            return { x: w * 0.52 + u * (w * 0.42), y: 54 + d };
+          });
+          drawPhosphorCurve(ctx, lcPts, '#00E5FF', 2);
+          ctx.fillStyle = '#00FF66';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`TRANSIT DEPTH ΔF = (Rp/R*)² = ${(paramB * 10000).toFixed(0)} ppm`, 14, 22);
+        } else if (kind === 'space-weather-cme') {
+          const sunX = 44;
+          const earthX = w - 68;
+          const cy = h * 0.56;
+          drawAdditiveGlowDot(ctx, sunX, cy, 24, '251, 146, 60', 0.9);
+          const mp = 26 + paramB * 7.5;
+          for (let i = 0; i < 12; i++) {
+            const f = (t * (0.4 + paramA / 3000) + i * 0.19) % 1;
+            drawAdditiveGlowDot(ctx, sunX + 18 + f * (earthX - mp - sunX), cy + Math.sin(i * 2) * 18, 5, '251, 191, 36', 0.8);
+          }
+          ctx.strokeStyle = paramB < 6.6 ? '#EF4444' : '#00E5FF';
+          ctx.beginPath();
+          ctx.arc(earthX + mp * 0.35, cy, mp * 1.15, Math.PI * 0.65, Math.PI * 1.35);
+          ctx.stroke();
+          drawAdditiveGlowDot(ctx, earthX, cy - 12, 10, '0, 255, 102', 0.85);
+          ctx.fillStyle = '#0284C7';
+          ctx.beginPath();
+          ctx.arc(earthX, cy, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = paramB < 6.6 ? '#EF4444' : '#00FF66';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`CME ${Math.round(paramA)} km/s -> MAGNETOPAUSE ${paramB.toFixed(1)} R_E`, 14, 22);
         }
       }
       if (!reduceMotion && visible) raf = requestAnimationFrame(render);
@@ -436,6 +538,22 @@ export const InteractiveFormulasLab: React.FC = () => {
   const [machNum, setMachNum] = useState<number>(2.0);
   const aeroMach = calculateAeroAndJet(machNum, 12, 6, 42, 'afterburner');
 
+  // 11. Gravity Assist & Oberth Slingshot
+  const [oberthBurnKmS, setOberthBurnKmS] = useState<number>(1.0);
+  const slingshot = calculateGravityAssistPhysics('jupiter', 180000, 8.2, oberthBurnKmS);
+
+  // 12. Tidal Spaghettification
+  const [tidalDistKm, setTidalDistKm] = useState<number>(1200);
+  const tidalRes = calculateTidalDisruptionPhysics(10, tidalDistKm, 'astronaut');
+
+  // 13. Exoplanet Transit Photometry
+  const [exoRadiusRe, setExoRadiusRe] = useState<number>(2.2);
+  const exoRes = calculateExoplanetTransitPhysics(1.0, exoRadiusRe, 365);
+
+  // 14. Space Weather Magnetopause
+  const [cmeSpeedKmS, setCmeSpeedKmS] = useState<number>(1500);
+  const cmeRes = calculateSpaceWeatherPhysics(cmeSpeedKmS, 28, -22);
+
   const showCard = (cat: Exclude<FormulaCategory, 'All'>, id: string) => {
     if (focusFormula && id === focusFormula) return true;
     return category === 'All' || category === cat;
@@ -456,7 +574,7 @@ export const InteractiveFormulasLab: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-black text-amber-300 font-mono text-[11px] font-semibold">
             <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Interactive Formula Lab — 10 Live Animated Physics Simulations + ELI5</span>
+            <span>Interactive Formula Lab — 14 Live Animated Physics Simulations + ELI5</span>
           </div>
           <FidelityBadge type="ANALYTIC" />
         </div>
@@ -876,6 +994,144 @@ export const InteractiveFormulasLab: React.FC = () => {
             </div>
             <Link href="/simulations?module=rocket-aero&sub=aero" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
               <Play className="w-3.5 h-3.5" /> <span>Launch Supersonic Wind Tunnel</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 11. Gravity Assist & Oberth Effect */}
+        {showCard('Rockets & Space', 'oberth-slingshot') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">11. Planetary Slingshot &amp; Oberth Burn</h3>
+                <span className="text-[11px] font-mono text-amber-300">Astrodynamics</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="\sin\!\left(\frac{\delta}{2}\right) = \frac{1}{1 + r_p v_\infty^2/\mu}, \qquad \Delta KE \approx m v_p\,\Delta v" displayMode />
+              </div>
+              <FormulaSimCanvas kind="oberth-slingshot" paramA={oberthBurnKmS} paramB={slingshot.turningAngleDeg} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Firing your thruster right at high-speed closest flyby around Jupiter multiplies free orbital kinetic energy!
+              </div>
+              <ThresholdSlider
+                label="Periapsis Oberth Burn (Δv)"
+                value={oberthBurnKmS}
+                min={0.0}
+                max={3.5}
+                step={0.1}
+                unit="km/s"
+                onChange={setOberthBurnKmS}
+                zones={[
+                  { upTo: 3.5, label: 'Slingshot Gain', tone: 'nominal', meaning: `Total solar Δv = +${slingshot.heliocentricGainKmS.toFixed(2)} km/s (${slingshot.oberthMultiplier.toFixed(2)}× leverage)!` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=rocket-aero&sub=slingshot" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Interplanetary Slingshot Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 12. Tidal Spaghettification Gradient */}
+        {showCard('Rockets & Space', 'tidal-spaghettification') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">12. Tidal Spaghettification Gradient (1/r³)</h3>
+                <span className="text-[11px] font-mono text-purple-400">Tidal GR</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="\Delta a_{\text{tidal}} = \frac{2GM\,\Delta r}{r^3}, \qquad r_R \approx 2.44\!\left(\frac{3M}{4\pi\rho}\right)^{1/3}" displayMode />
+              </div>
+              <FormulaSimCanvas kind="tidal-spaghettification" paramA={tidalDistKm} paramB={Math.log10(Math.max(1, tidalRes.tidalGradientG))} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Gravity drops fast with distance—so close to a 10-Sun black hole, your feet feel fiercely stronger pull than your head!
+              </div>
+              <ThresholdSlider
+                label="Black Hole Distance"
+                value={tidalDistKm}
+                min={200}
+                max={3500}
+                step={50}
+                unit="km"
+                onChange={setTidalDistKm}
+                zones={[
+                  { upTo: 3500, label: tidalRes.regime, tone: tidalRes.disruptionActive ? 'critical' : 'nominal', meaning: `Tidal pull = ${tidalRes.tidalGradientG.toFixed(1)} g across astronaut.` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=universe-laws&sub=spaghettification" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Full Spaghettification Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 13. Exoplanet Transit Photometry */}
+        {showCard('Rockets & Space', 'exoplanet-transit') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">13. Exoplanet Transit Light-Curve Dip</h3>
+                <span className="text-[11px] font-mono text-emerald-400">Exoplanets</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="\Delta F = \left(\frac{R_p}{R_*}\right)^2, \qquad a_{\text{AU}}^3 = M_*\left(\frac{P}{\text{yr}}\right)^2" displayMode />
+              </div>
+              <FormulaSimCanvas kind="exoplanet-transit" paramA={exoRadiusRe} paramB={exoRes.transitDepthPct} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> A planet crossing in front of its star blocks a tiny area ratio of starlight, betraying its exact size!
+              </div>
+              <ThresholdSlider
+                label="Exoplanet Radius"
+                value={exoRadiusRe}
+                min={0.5}
+                max={12.0}
+                step={0.2}
+                unit="R⊕"
+                onChange={setExoRadiusRe}
+                zones={[
+                  { upTo: 12.0, label: 'Light Dip', tone: 'nominal', meaning: `Starlight dims by ${exoRes.transitDepthPpm.toFixed(0)} ppm (${exoRes.transitDepthPct.toFixed(3)}%).` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=universe-laws&sub=exoplanets" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Full Exoplanet &amp; HZ Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 14. Solar CME Magnetopause Balance */}
+        {showCard('Rockets & Space', 'space-weather-cme') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">14. Solar CME Magnetopause Standoff</h3>
+                <span className="text-[11px] font-mono text-cern-cyan">Space Weather</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="r_{\text{mp}} = R_E\!\left(\frac{(2B_0)^2}{2\mu_0\,\rho v^2}\right)^{1/6}" displayMode />
+              </div>
+              <FormulaSimCanvas kind="space-weather-cme" paramA={cmeSpeedKmS} paramB={cmeRes.magnetopauseEarthRadii} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Fast solar plasma pushes Earth’s magnetic umbrella inward—lighting up Auroras when it squeezes below GEO!
+              </div>
+              <ThresholdSlider
+                label="CME Solar Wind Speed"
+                value={cmeSpeedKmS}
+                min={350}
+                max={2800}
+                step={50}
+                unit="km/s"
+                onChange={setCmeSpeedKmS}
+                thresholdValue={1800}
+                thresholdLabel="6.6 R_E GEO Risk"
+                zones={[
+                  { upTo: 2800, label: cmeRes.stormScale, tone: cmeRes.geoSatExposed ? 'critical' : 'nominal', meaning: `Magnetopause = ${cmeRes.magnetopauseEarthRadii.toFixed(1)} R_E (Aurora ±${Math.round(cmeRes.auroraLatitudeDeg)}°).` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=universe-laws&sub=space-weather" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Full Solar CME &amp; Aurora Lab</span> <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         )}

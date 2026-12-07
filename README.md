@@ -160,7 +160,7 @@ All **17 App Router routes** and **4 API endpoints** are audited live by [`scrip
 | `/ai-lab` | **LHC-TriggerMind & Groq AI Lab** | Browser TriggerMind MLP inference, SHAP explainability, and **GroqCloud `GPT-OSS 120B / 20B` Physics Copilot** |
 | `/open-data` | **Real CERN Open Data Lab** | Authentic $Z^0 \to \mu^+\mu^-$ dimuon spectrum, live **`/api/cern-live`** stream, and 1-click **`Inspect 3D`** detector handoff |
 | `/challenges` | **Physics Challenges & Law Limits** | **8 Interactive Parameter Challenges** + **8 Law Violation Interlocks** (`Break Laws & Hard Limitations`) explaining hard physical ceilings |
-| `/learn` | **10 Animated Formulas, 36-Term Glossary & Elements** | **10 live 60 FPS animated formula sims**, **118-Element Periodic Table & Create New Element Lab**, **End-to-End 36-Term Glossary** (`Accelerators`, `Detectors`, `Quantum & Higgs`, `Cosmos & Relativity`, `Nuclear & Data`), **Site Orchestrator**, & 1954–2030 Timeline |
+| `/learn` | **14 Animated Formulas, 45-Term Glossary & Elements** | **14 live 60 FPS animated formula sims**, **118-Element Periodic Table & Create New Element Lab**, **End-to-End 45-Term Glossary** (`Accelerators`, `Detectors`, `Quantum & Higgs`, `Cosmos & Relativity`, `Nuclear & Data`), **Site Orchestrator**, & 1954–2030 Timeline |
 | `/methodology` | **End-to-End Methodology & Proofs** | 5-stage pipeline, **Live Browser Physics Verifier**, full KaTeX ledger, and interactive `data/manifest.json` inspector |
 | `/brand` | **PARTON Logo, Icons & PWA Kit** | Minimalist PARTON emblem & icon ladder (`16px–512px`) with 1-click **SVG / PNG** exports |
 | `/about` | **Governance & Disclaimer** | Non-affiliation notice, permitted data classification charter, and fidelity badges (`ANALYTIC`, `TOY`, `MONTE CARLO`, `ILLUSTRATIVE`) |
@@ -172,22 +172,31 @@ All **17 App Router routes** and **4 API endpoints** are audited live by [`scrip
 
 Simulations on [`/simulations`](apps/web/src/app/simulations/page.tsx) are organized into **29 clean top-level hubs**, cleanly separating **Rockets, Propellant Testing & Aerodynamics (`?module=rocket-aero`)** from **Universe Laws & Deep Space (`?module=universe-laws`)**:
 
-### Rockets, Propellants & Aerodynamics Hub (`?module=rocket-aero` · 4 Interactive Labs)
+### Rockets, Spaceflight & Aerodynamics Hub (`?module=rocket-aero` · 7 Interactive Labs)
   1. **Rocket & Payload Centre (`rockets`)**: Compare real flight engines (**SpaceX** `Merlin 1D+` & `Raptor 3`, **NASA** `RS-25` & `F-1`, **ISRO** `CE-20` & `SCE-200`, **ESA** `Vulcain 2.1`, **JAXA** `LE-9`, **CNSA** `YF-100`) with a live **Launch Mission Sequence** (pad steam billows, Max-Q vapor cone, Stage-1 drop, fairing jettison, satellite deployment), cutaway turbopump & Mach diamonds, and real **Payloads** (`Chandrayaan-3`, `JWST`, `Crew Dragon`, `Starlink`, `Mega-Cargo`) to `LEO`/`GTO`/`Moon`/`Mars`.
   2. **Static Fire & Propellant Mixture Lab (`test-stand`)**: Horizontal flame-trench test bed evaluating `LOX/LH2`, `LOX/LCH4`, `LOX/RP-1`, `N2O4/UDMH`, `LOX/Ethanol`, and `APCP Solid` across live **O/F Mixture Ratio**, **Chamber Pressure (bar)**, and **Nozzle Area Ratio** ($A_e/A_t$) sliders with live exhaust flame chemistry shifts, Mach shock diamonds, deluge water spray, and oxidizer-rich melt warnings.
-  3. **Jet Propulsion Cycles (`jets`)**: Spinning compressor/turbine stages vs oblique supersonic intakes across **Turbofan**, **Afterburner**, **Ramjet**, and **Scramjet**.
-  4. **Aerodynamics & Shocks (`aero`)**: Wind-tunnel streamlines, aerodynamic stall ($>15^\circ$), Lift/Drag vectors, Mach shock cones ($\sin\mu = 1/M$), and hypersonic stagnation heating.
+  3. **Gravity Assist & Oberth Slingshot (`slingshot`)**: Hyperbolic planetary flybys (`Venus`, `Earth`, `Mars`, `Jupiter`, `Saturn`) demonstrating turning angle $\delta$, momentum transfer, and periapsis Oberth burn shock rings.
+  4. **Atmospheric Re-entry & Heat Shield Plasma (`reentry`)**: Sutton–Graves convective heat flux ($q_{\text{conv}} \propto v^3/\sqrt{R_n}$), Allen–Eggers peak deceleration ($g$), bow-shock plasma glow, ablative wake embers, and S-band radio blackout thresholds (`Crew Dragon LEO`, `Orion Lunar`, `Mars CO2`).
+  5. **Ion, Nuclear NERVA & Solar Sail Propulsion (`deep-propulsion`)**: Split-screen Hall-Effect Xenon Ion ($I_{\text{sp}} \approx 3{,}000\text{ s}$), Nuclear Thermal NERVA, Chemical Methalox, and Reflective Solar Sail thruster plumes + Mars transfer spiral.
+  6. **Jet Propulsion Cycles (`jets`)**: Spinning compressor/turbine stages vs oblique supersonic intakes across **Turbofan**, **Afterburner**, **Ramjet**, and **Scramjet**.
+  7. **Aerodynamics & Shocks (`aero`)**: Wind-tunnel streamlines, aerodynamic stall ($>15^\circ$), Lift/Drag vectors, Mach shock cones ($\sin\mu = 1/M$), and hypersonic stagnation heating.
 
-### Deep Space & Universe Laws Hub (`?module=universe-laws` · 11 Integrated Labs)
+### Deep Space & Universe Laws Hub (`?module=universe-laws` · 17 Integrated Labs)
   1. **Black Holes & Horizons (`black-hole`)**: Multi-ring relativistic Doppler-beamed accretion vortex, polar synchrotron jets, secondary gravitationally lensed halo arches, photon sphere ($1.5\,r_s$), and dual horizon-vs-Earth clocks.
   2. **Wormholes & Exotic Energy (`wormhole`)**: Rotating 3D Morris-Thorne embedding funnel with live interior Andromeda portal view through the throat, bidirectional shortcut transits, and negative-energy pinch collapse.
   3. **Why Gravity Bends Light (`lensing`)**: Curved 2D spacetime mesh, multi-ray null geodesics, Einstein Rings ($\alpha_{\text{GR}} = 2\alpha_{\text{Newton}}$), and $2.598\,r_s$ shadow capture.
   4. **Kerr Spinning Black Holes & Penrose (`kerr-bh`)**: Equatorial ergosphere frame-dragging vortex ($r_{\text{ergo}} = 2r_g$), prograde ISCO shrinkage ($6r_g \to 1.24r_g$), and $\le 29\%\,Mc^2$ Penrose energy extraction.
   5. **Lagrange Points & Orbital Transfers (`lagrange-orbits`)**: Rotating Sun–Earth balance points ($L_1\text{–}L_5$), **JWST** $L_2$ Lissajous halo orbit ($1.50\text{M km}$), and two-burn Hohmann orbital transfer $\Delta v$.
-  6. **Gravitational Waves (`gw-merger`)**: Binary compact merger spirals, deforming quadrupole $h_+$ spacetime grid, and rising LIGO chirp waveform $h(t)$.
-  7. **Pulsars & Neutron Stars (`pulsar-stars`)**: Rotating millisecond lighthouse jets flashing an Earth radio dish in sync, teaspoon density, and $2.17\,M_\odot$ TOV black-hole collapse.
-  8. **Hawking Radiation & Expanding Space (`cosmos-hawking`)**: Horizon virtual pair creation alongside an expanding Friedmann grid redshifting photon wavelengths.
-  9. **Big Bang Time Machine (`cosmic`)**, **Dark Matter & Axions (`dark-matter`)**, and **Antimatter & ALPHA-g (`antimatter`)** embedded seamlessly.
+  6. **Supernovae & Chandrasekhar Core Collapse (`supernova`)**: Fusion onion shells, $1.44\,M_\odot$ Chandrasekhar collapse trigger, expanding nebula filaments, and White Dwarf / Neutron Star / Stellar Black Hole fates.
+  7. **Tidal Spaghettification & Roche Radius (`spaghettification`)**: Longitudinal stretching and radial compression across differential $1/r^3$ tides comparing stellar vs supermassive black hole horizons.
+  8. **Exoplanets & Goldilocks Habitable Zone (`exoplanets`)**: Orbiting planet + live photometric transit light-curve dip ($\Delta F = (R_p/R_*)^2$), stellar radial-velocity wobble, and habitable zone bounds.
+  9. **Alcubierre Warp Drive Metric (`alcubierre`)**: Contracting spacetime grid ahead and expanding behind with negative Casimir torus and local flat bubble clock ($d\tau/dt = 1.000$).
+  10. **Solar CME Storms & Aurora Shield (`space-weather`)**: Solar plasma ram-pressure compression of Earth’s dipole magnetopause ($r_{\text{mp}}$) inside GEO orbits and shimmering polar Auroras.
+  11. **Kessler Syndrome & Orbital Debris Cascade (`kessler`)**: LEO/MEO satellite shell fragmentation cascade, reproduction ratio $R_0$, and 5-year de-orbit rule compliance.
+  12. **Gravitational Waves (`gw-merger`)**: Binary compact merger spirals, deforming quadrupole $h_+$ spacetime grid, and rising LIGO chirp waveform $h(t)$.
+  13. **Pulsars & Neutron Stars (`pulsar-stars`)**: Rotating millisecond lighthouse jets flashing an Earth radio dish in sync, teaspoon density, and $2.17\,M_\odot$ TOV black-hole collapse.
+  14. **Hawking Radiation & Expanding Space (`cosmos-hawking`)**: Horizon virtual pair creation alongside an expanding Friedmann grid redshifting photon wavelengths.
+  15. **Big Bang Time Machine (`cosmic`)**, **Dark Matter & Axions (`dark-matter`)**, and **Antimatter & ALPHA-g (`antimatter`)** embedded seamlessly.
 
 ### Stark & MCU Hubs (2 Unified Hubs · 15 Integrated Modules)
 - **Stark Industries Lab (`?module=stark-arc-reactor`)**: 5 First-Grade CAD modules — **Arc Reactor Core** (tokamak confinement & Palladium toxicity), **Basement Particle Accelerator** (UHV pump purity & synthesis prism), **Repulsor Thrusters** (Mach shock diamonds & thrust vector), **Nanotech & Heat Shield** (Stefan-Boltzmann $T^4$ cooling), and **Lift Human (Energy / kg)** (elevation gantry, $mgh$ work, air-rotor vs plasma hover power curve).

@@ -11,7 +11,14 @@ import {
   calculateRocketMissionPayload,
   calculateAeroAndJet,
   calculateStaticFireTest,
+  SLINGSHOT_PLANETS,
+  calculateGravityAssistPhysics,
+  calculateReentryPlasmaPhysics,
+  calculateDeepSpacePropulsion,
   type JetCycleType,
+  type SlingshotPlanetId,
+  type ReentryProfileId,
+  type DeepPropulsionType,
 } from '@cern-x/sim-core';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
@@ -38,9 +45,19 @@ import {
   ShieldCheck,
   AlertTriangle,
   BookOpen,
+  Compass,
+  Zap,
+  Sparkles,
 } from 'lucide-react';
 
-export type AeroSubTab = 'rockets' | 'test-stand' | 'jets' | 'aero';
+export type AeroSubTab =
+  | 'rockets'
+  | 'test-stand'
+  | 'slingshot'
+  | 'reentry'
+  | 'deep-propulsion'
+  | 'jets'
+  | 'aero';
 
 interface RocketAeroLabProps {
   activeSubTab?: AeroSubTab;
@@ -71,6 +88,36 @@ const ELI5_BY_AERO_TAB: Record<
       'Deluge water cannons blast thousands of gallons into the trench so roaring 200 dB sound shockwaves don’t tear the concrete test stand apart.',
     ],
     prompt: 'Switch between Hydrolox, Methalox, Kerolox & Solid boosters, then sweep the O/F Mixture Ratio from Fuel-Rich Soot to Oxidizer-Rich Erosion!',
+  },
+  slingshot: {
+    title: 'ELI5: Gravity Assist Slingshot & the Oberth Effect (Free Orbital Speed!)',
+    analogy:
+      'Imagine throwing a tennis ball straight at the front of a speeding train: it bounces back way faster than you threw it because it stole a tiny fraction of the train’s momentum! Spacecraft whip behind moving Jupiter or Saturn to gain massive speed without burning extra fuel—and firing your thruster right at closest approach (Oberth Effect) multiplies the kick!',
+    points: [
+      'Jupiter’s huge gravity swings Voyager-class probes by up to 80–120°, slingshotting them out of the Solar System!',
+      'Firing engines at maximum diving speed (periapsis) extracts extra kinetic energy because KE = ½mv² grows fastest when v is already huge.',
+    ],
+    prompt: 'Select Jupiter or Earth, lower Flyby Altitude close to the cloud tops, and crank Periapsis Oberth Burn to see speed multiply!',
+  },
+  reentry: {
+    title: 'ELI5: Atmospheric Re-entry & Blazing Bow-Shock Heat Shield',
+    analogy:
+      'Diving back into Earth’s air at 28,000–40,000 km/h squeezes the air molecules directly ahead of the capsule so violently that the air turns into 5,000–11,000 K glowing plasma! That superheated plasma barrier briefly blocks all radio signals (blackout) while the curved heat shield sheds blazing char particles until parachutes open.',
+    points: [
+      'Lunar returns (~11.2 km/s) generate nearly 4× the heating power of Space Station returns (~7.8 km/s) because heat flux scales with v³!',
+      'Too shallow = skip back out into space; too steep = lethal 12+ g deceleration crush and heat-shield burn-through!',
+    ],
+    prompt: 'Switch between Crew Dragon LEO, Orion Lunar Return & Mars Entry, and sweep Entry Angle from gentle skip to steep high-G!',
+  },
+  'deep-propulsion': {
+    title: 'ELI5: Chemical Rockets vs Xenon Ion Plasma, Nuclear Thermal & Solar Sails',
+    analogy:
+      'Chemical rockets are sprinting drag-racers: giant fireballs for 3 minutes, then coasting empty. A Hall-Effect Xenon Ion engine pushes gently like holding a single sheet of paper—yet running silently for months turns that gentle continuous push into blistering deep-space speed using 8× less fuel!',
+    points: [
+      'Hall-Effect Xenon Ion thrusters glow electric cyan as magnetic fields accelerate charged xenon atoms up to ~30 km/s exhaust velocity (Isp ~ 3,000 s)!',
+      'Solar Sails burn ZERO propellant—mirror-thin foils surf pure sunlight photon pressure all the way across the Solar System.',
+    ],
+    prompt: 'Toggle between Hall-Effect Ion, Nuclear NERVA, Chemical & Solar Sail and watch Δv vs propellant efficiency transform!',
   },
   jets: {
     title: 'ELI5: Jet Engines (Breathing Free Air vs Carrying Heavy Oxygen)',
@@ -103,11 +150,20 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
   const [internalTab, setInternalTab] = useState<AeroSubTab>('rockets');
   const subTab = activeSubTab ?? internalTab;
 
-  // Sync deep-linked sub-tab (?sub=test-stand, rockets, jets, aero)
+  // Sync deep-linked sub-tab (?sub=test-stand, rockets, slingshot, reentry, deep-propulsion, jets, aero)
   useEffect(() => {
     if (embedded || typeof window === 'undefined') return;
     const sub = new URLSearchParams(window.location.search).get('sub') as AeroSubTab | null;
-    if (sub && (sub === 'rockets' || sub === 'test-stand' || sub === 'jets' || sub === 'aero')) {
+    if (
+      sub &&
+      (sub === 'rockets' ||
+        sub === 'test-stand' ||
+        sub === 'slingshot' ||
+        sub === 'reentry' ||
+        sub === 'deep-propulsion' ||
+        sub === 'jets' ||
+        sub === 'aero')
+    ) {
       setInternalTab(sub);
     }
   }, [embedded]);
@@ -148,6 +204,39 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
   const [ofRatio, setOfRatio] = useState<number>(3.6);
   const [chamberPressureBar, setChamberPressureBar] = useState<number>(240);
   const [expansionRatio, setExpansionRatio] = useState<number>(38);
+
+  // Gravity Assist & Oberth Slingshot State
+  const [slingshotPlanetId, setSlingshotPlanetId] = useState<SlingshotPlanetId>('jupiter');
+  const [flybyAltKm, setFlybyAltKm] = useState<number>(180000);
+  const [incomingVInfKmS, setIncomingVInfKmS] = useState<number>(8.2);
+  const [oberthBurnKmS, setOberthBurnKmS] = useState<number>(0.8);
+
+  // Atmospheric Re-entry & Heat Shield State
+  const [reentryProfile, setReentryProfile] = useState<ReentryProfileId>('lunar-orion');
+  const [reentryVelKmS, setReentryVelKmS] = useState<number>(11.0);
+  const [reentryGammaDeg, setReentryGammaDeg] = useState<number>(4.2);
+  const [reentryNoseM, setReentryNoseM] = useState<number>(2.5);
+
+  // Deep Space Propulsion (Ion, NERVA, Solar Sail) State
+  const [deepPropType, setDeepPropType] = useState<DeepPropulsionType>('hall-ion');
+  const [reactorPowerKw, setReactorPowerKw] = useState<number>(150);
+  const [deepPropKg, setDeepPropKg] = useState<number>(1400);
+  const [deepDryKg, setDeepDryKg] = useState<number>(1800);
+
+  const slingshot = useMemo(
+    () => calculateGravityAssistPhysics(slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS),
+    [slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS]
+  );
+
+  const reentry = useMemo(
+    () => calculateReentryPlasmaPhysics(reentryProfile, reentryVelKmS, reentryGammaDeg, reentryNoseM, 360),
+    [reentryProfile, reentryVelKmS, reentryGammaDeg, reentryNoseM]
+  );
+
+  const deepProp = useMemo(
+    () => calculateDeepSpacePropulsion(deepPropType, reactorPowerKw, deepPropKg, deepDryKg, 18000),
+    [deepPropType, reactorPowerKw, deepPropKg, deepDryKg]
+  );
 
   const selectedMixture = useMemo(
     () => PROPELLANT_MIXTURES.find((m) => m.id === mixtureId) ?? PROPELLANT_MIXTURES[0],
@@ -245,6 +334,60 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         threshLabel: `Peak O/F ${selectedMixture.optimalOfRatio.toFixed(2)}`,
       };
     }
+    if (subTab === 'slingshot') {
+      for (let i = 0; i <= 28; i++) {
+        const b = (i / 28) * 4.0;
+        const gain = calculateGravityAssistPhysics(slingshotPlanetId, flybyAltKm, incomingVInfKmS, b).heliocentricGainKmS;
+        const x = 14 + (b / 4.0) * 252;
+        const y = 84 - Math.min(72, (gain / 25) * 72);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: `${slingshot.planetName} Heliocentric Δv Gain vs Oberth Burn`,
+        legend: 'km/s Gain',
+        path: pts.join(' '),
+        dotX: 14 + (Math.min(4.0, oberthBurnKmS) / 4.0) * 252,
+        dotY: 84 - Math.min(72, (slingshot.heliocentricGainKmS / 25) * 72),
+        threshY: null as number | null,
+        threshLabel: '',
+      };
+    }
+    if (subTab === 'reentry') {
+      for (let i = 0; i <= 28; i++) {
+        const gDeg = 1.0 + (i / 28) * 11.0;
+        const q = calculateReentryPlasmaPhysics(reentryProfile, reentryVelKmS, gDeg, reentryNoseM, 360).peakHeatFluxWCm2;
+        const x = 14 + ((gDeg - 1.0) / 11.0) * 252;
+        const y = 84 - Math.min(72, (q / 900) * 72);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: 'Sutton-Graves Peak Heat Flux vs Entry Angle',
+        legend: 'W/cm²',
+        path: pts.join(' '),
+        dotX: 14 + ((Math.max(1, Math.min(12, reentryGammaDeg)) - 1.0) / 11.0) * 252,
+        dotY: 84 - Math.min(72, (reentry.peakHeatFluxWCm2 / 900) * 72),
+        threshY: 84 - Math.min(72, (450 / 900) * 72),
+        threshLabel: '450 W/cm² Shield Limit',
+      };
+    }
+    if (subTab === 'deep-propulsion') {
+      for (let i = 0; i <= 28; i++) {
+        const pKg = 200 + (i / 28) * 4800;
+        const dv = calculateDeepSpacePropulsion(deepPropType, reactorPowerKw, pKg, deepDryKg, 18000).deltaVKmS;
+        const x = 14 + ((pKg - 200) / 4800) * 252;
+        const y = 84 - Math.min(72, (dv / 45) * 72);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: `${deepProp.thrusterName} Total Δv vs Fuel Tank Mass`,
+        legend: 'km/s Δv',
+        path: pts.join(' '),
+        dotX: 14 + ((Math.max(200, Math.min(5000, deepPropKg)) - 200) / 4800) * 252,
+        dotY: 84 - Math.min(72, (deepProp.deltaVKmS / 45) * 72),
+        threshY: 84 - Math.min(72, (6.0 / 45) * 72),
+        threshLabel: 'Mars Transfer (~6 km/s)',
+      };
+    }
     if (subTab === 'jets') {
       for (let i = 0; i <= 30; i++) {
         const m = 0.2 + (i / 30) * 6.8;
@@ -279,7 +422,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       threshY: null as number | null,
       threshLabel: '',
     };
-  }, [subTab, selectedEngine, clusterCount, propellantTons, selectedOrbit, payloadTons, mission.twoStageDeltaVKmS, jetAltKm, aoaDeg, wingAreaM2, jetCycle, mach, aero, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire]);
+  }, [subTab, selectedEngine, clusterCount, propellantTons, selectedOrbit, payloadTons, mission.twoStageDeltaVKmS, jetAltKm, aoaDeg, wingAreaM2, jetCycle, mach, aero, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire, slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS, slingshot, reentryProfile, reentryVelKmS, reentryGammaDeg, reentryNoseM, reentry, deepPropType, reactorPowerKw, deepPropKg, deepDryKg, deepProp]);
 
   // Cinema-Grade HiDPI 60 FPS Aerospace & Launch Pad Mission Canvas
   useEffect(() => {
@@ -785,7 +928,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
           24,
           stripTop + 21
         );
-      } else {
+      } else if (subTab === 'aero') {
         // === SUPERSONIC AERODYNAMICS WIND TUNNEL ===
         const cy = h * 0.45;
         const wingCx = w * 0.47;
@@ -889,6 +1032,282 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
           24,
           stripTop + 21
         );
+      } else if (subTab === 'slingshot') {
+        const cx = w * 0.52;
+        const cy = h * 0.5;
+        const planetSpec = SLINGSHOT_PLANETS.find((p) => p.id === slingshotPlanetId) ?? SLINGSHOT_PLANETS[3];
+
+        // Starfield + gravitational potential concentric wells
+        for (let s = 0; s < 36; s++) {
+          const sx = ((s * 97 + 19) % (w - 40)) + 20;
+          const sy = ((s * 61 + 29) % (h - 90)) + 30;
+          ctx.fillStyle = `rgba(226, 232, 240, ${0.22 + (s % 4) * 0.14})`;
+          ctx.fillRect(sx, sy, 1.5, 1.5);
+        }
+
+        // Planet orbital motion vector (why slingshots work: planet moves right at orbitalSpeedKmS)
+        drawVectorArrow(ctx, cx, cy - 86, cx + 88, cy - 86, planetSpec.colorHex, 2.5, 7);
+        ctx.fillStyle = planetSpec.colorHex;
+        ctx.font = '600 9px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`PLANET ORBITAL MOTION v = ${planetSpec.orbitalSpeedKmS.toFixed(1)} km/s`, cx - 72, cy - 94);
+
+        const pRad = slingshotPlanetId === 'jupiter' ? 38 : slingshotPlanetId === 'saturn' ? 32 : 24;
+        for (let ring = 1; ring <= 4; ring++) {
+          ctx.strokeStyle = `rgba(0, 229, 255, ${0.22 - ring * 0.04})`;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, pRad + ring * 26, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        if (slingshotPlanetId === 'saturn') {
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 56, 16, -0.25, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.lineWidth = 1.5;
+        }
+        drawAdditiveGlowDot(ctx, cx, cy, pRad * 2.1, slingshotPlanetId === 'earth' ? '56, 189, 248' : '245, 158, 11', 0.45);
+        const pGrad = ctx.createRadialGradient(cx - pRad * 0.3, cy - pRad * 0.3, 4, cx, cy, pRad);
+        pGrad.addColorStop(0, '#FFFFFF');
+        pGrad.addColorStop(0.28, planetSpec.colorHex);
+        pGrad.addColorStop(1, '#1E293B');
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, pRad, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hyperbolic trajectory curve bending by turningAngleDeg
+        const turnRad = (slingshot.turningAngleDeg * Math.PI) / 180;
+        const flyPx = pRad + Math.min(82, 16 + (flybyAltKm / 500000) * 65);
+        const hypPts: { x: number; y: number }[] = [];
+        for (let i = 0; i <= 48; i++) {
+          const u = (i / 48) * 2 - 1; // -1..1
+          const theta = u * Math.max(0.45, turnRad * 0.72 + 0.35);
+          const r = flyPx * (1 + 1.45 * u * u);
+          const x = cx + Math.cos(theta - Math.PI * 0.5) * r;
+          const y = cy + Math.sin(theta - Math.PI * 0.5) * r;
+          hypPts.push({ x, y });
+        }
+        drawPhosphorCurve(ctx, hypPts, slingshot.crashesIntoPlanet ? '#EF4444' : '#00E5FF', 2.4);
+
+        // Moving Probe along hyperbolic slingshot
+        const prog = (t * 0.28) % 1;
+        const pIdx = Math.min(hypPts.length - 1, Math.floor(prog * (hypPts.length - 1)));
+        const probePos = hypPts[pIdx];
+
+        // Oberth Burn flash near periapsis (prog between 0.42 and 0.58)
+        if (oberthBurnKmS > 0.05 && prog > 0.4 && prog < 0.62) {
+          drawAdditiveGlowDot(ctx, probePos.x, probePos.y, 26 + oberthBurnKmS * 6, '56, 189, 248', 0.9);
+          ctx.strokeStyle = '#38BDF8';
+          ctx.beginPath();
+          ctx.arc(probePos.x, probePos.y, 16 + Math.sin(t * 14) * 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#FFE600';
+          ctx.font = '700 9px monospace';
+          ctx.fillText(`OBERTH BURN +${oberthBurnKmS.toFixed(1)} km/s!`, probePos.x + 14, probePos.y - 10);
+        }
+        drawAdditiveGlowDot(ctx, probePos.x, probePos.y, 12, '0, 255, 102', 0.95);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(probePos.x, probePos.y, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        const stripTop = h - 50;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 34);
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+        ctx.strokeRect(16, stripTop, w - 32, 34);
+        ctx.fillStyle = slingshot.crashesIntoPlanet ? '#EF4444' : '#00FF66';
+        ctx.font = '600 9.5px monospace';
+        ctx.fillText(
+          `SLINGSHOT ${slingshot.planetName.toUpperCase()} · BEND δ=${slingshot.turningAngleDeg.toFixed(1)}° · PERIAPSIS=${slingshot.periapsisSpeedKmS.toFixed(1)} km/s · GAIN=+${slingshot.heliocentricGainKmS.toFixed(2)} km/s`,
+          24,
+          stripTop + 21
+        );
+      } else if (subTab === 'reentry') {
+        const cx = w * 0.44;
+        const cy = h * 0.48;
+        const isMars = reentryProfile === 'mars-entry';
+
+        // Atmospheric Entry Density Background Gradient
+        const atmoGrad = ctx.createLinearGradient(0, 0, w, h);
+        atmoGrad.addColorStop(0, '#020612');
+        atmoGrad.addColorStop(0.55, isMars ? 'rgba(154, 52, 18, 0.35)' : 'rgba(14, 116, 144, 0.25)');
+        atmoGrad.addColorStop(1, isMars ? 'rgba(234, 88, 12, 0.55)' : 'rgba(56, 189, 248, 0.38)');
+        ctx.fillStyle = atmoGrad;
+        ctx.fillRect(10, 10, w - 20, h - 70);
+
+        // High-speed oncoming air molecules streaming past capsule
+        for (let i = 0; i < 38; i++) {
+          const streamX = ((i * 53 - t * (110 + reentryVelKmS * 18)) % (w - 40) + (w - 40)) % (w - 40) + 20;
+          const streamY = 48 + ((i * 31) % (h - 135));
+          ctx.strokeStyle = streamY > cy - 55 && streamY < cy + 55 ? 'rgba(251, 191, 36, 0.72)' : 'rgba(148, 163, 184, 0.3)';
+          ctx.beginPath();
+          ctx.moveTo(streamX, streamY);
+          ctx.lineTo(streamX - 24, streamY + Math.sin(reentryGammaDeg * 0.08) * 6);
+          ctx.stroke();
+        }
+
+        // Bow-Shock Plasma Sheath wrapping blunt heat shield (rightward velocity vector)
+        const plasmaHot = Math.min(1, reentry.peakHeatFluxWCm2 / 550);
+        const plasmaRgb = reentry.thermalOverloadRisk ? '239, 68, 68' : plasmaHot > 0.5 ? '251, 146, 60' : '56, 189, 248';
+        drawAdditiveGlowDot(ctx, cx + 32, cy, 78 + plasmaHot * 34, plasmaRgb, 0.42 + plasmaHot * 0.35);
+
+        ctx.strokeStyle = reentry.thermalOverloadRisk ? '#EF4444' : '#FBBF24';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(cx + 8, cy, 52, -Math.PI * 0.42, Math.PI * 0.42);
+        ctx.stroke();
+        ctx.lineWidth = 1.5;
+
+        // Ablative Char / Plasma Wake Sparks streaming left behind capsule
+        for (let k = 0; k < 22; k++) {
+          const wakeProg = ((t * 1.4 + k * 0.13) % 1);
+          const wx = cx + 38 - wakeProg * 210;
+          const wy = cy + (k % 2 === 0 ? -1 : 1) * (34 + wakeProg * 26 + Math.sin(t * 7 + k) * 4);
+          drawAdditiveGlowDot(ctx, wx, wy, 5 * (1 - wakeProg * 0.6), plasmaRgb, 0.8 * (1 - wakeProg));
+        }
+
+        // Blunt Re-entry Capsule Body (Orion/Dragon cone + glowing PICA-X shield)
+        ctx.fillStyle = '#E2E8F0';
+        ctx.beginPath();
+        ctx.moveTo(cx + 28, cy - 26);
+        ctx.lineTo(cx - 26, cy - 14);
+        ctx.lineTo(cx - 26, cy + 14);
+        ctx.lineTo(cx + 28, cy + 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#000';
+        ctx.stroke();
+
+        // Glowing Front Heat Shield Tile Cap
+        ctx.strokeStyle = reentry.thermalOverloadRisk ? '#FCA5A5' : '#FB923C';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(cx + 12, cy, 30, -0.82, 0.82);
+        ctx.stroke();
+        ctx.lineWidth = 1.5;
+
+        // Radio Blackout Indicator (pulsing antenna wave blocked by ionized plasma)
+        if (reentry.radioBlackoutActive) {
+          ctx.fillStyle = '#EF4444';
+          ctx.font = '700 10px monospace';
+          ctx.fillText('✖ S-BAND RADIO BLACKOUT (PLASMA IONIZED)', cx - 108, cy - 72);
+        } else {
+          ctx.fillStyle = '#00FF66';
+          ctx.font = '600 10px monospace';
+          ctx.fillText('✓ TELEMETRY LINK CLEAR', cx - 64, cy - 72);
+        }
+
+        const stripTop = h - 50;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 34);
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.45)';
+        ctx.strokeRect(16, stripTop, w - 32, 34);
+        ctx.fillStyle = reentry.thermalOverloadRisk ? '#EF4444' : '#FBBF24';
+        ctx.font = '600 9.5px monospace';
+        ctx.fillText(
+          `HEAT FLUX ${Math.round(reentry.peakHeatFluxWCm2)} W/cm² · STAGNATION ${Math.round(reentry.stagnationTempK).toLocaleString()} K · PEAK G = ${reentry.peakDecelerationG.toFixed(1)} g`,
+          24,
+          stripTop + 21
+        );
+      } else if (subTab === 'deep-propulsion') {
+        const leftX = w * 0.3;
+        const cy = h * 0.48;
+
+        // Left: Spacecraft + Thruster Plume (Ion vs NERVA vs Chemical vs Solar Sail)
+        if (deepPropType === 'solar-sail') {
+          // Giant Diamond Mirror Sail + Sun Photon Beams
+          ctx.fillStyle = '#FBBF24';
+          drawAdditiveGlowDot(ctx, 48, cy, 34, '251, 191, 36', 0.85);
+          for (let ray = -3; ray <= 3; ray++) {
+            const pX = 64 + ((t * 95 + Math.abs(ray) * 35) % (leftX - 55));
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.5)';
+            ctx.beginPath();
+            ctx.moveTo(pX, cy + ray * 18);
+            ctx.lineTo(pX + 24, cy + ray * 18);
+            ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(leftX + 12, cy - 68);
+          ctx.lineTo(leftX + 32, cy);
+          ctx.lineTo(leftX + 12, cy + 68);
+          ctx.lineTo(leftX - 4, cy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          const isIon = deepPropType === 'hall-ion';
+          const isNerva = deepPropType === 'nerva';
+          const plumeRgb = isIon ? '0, 229, 255' : isNerva ? '168, 85, 247' : '251, 146, 60';
+          const plumeLen = isIon ? 145 : isNerva ? 120 : 88;
+          for (let p = 0; p < 18; p++) {
+            const frac = ((t * 1.9 + p * 0.17) % 1);
+            const px = leftX - 24 - frac * plumeLen;
+            const py = cy + Math.sin(t * 8 + p) * (isIon ? 8 + frac * 14 : 6 + frac * 18);
+            drawAdditiveGlowDot(ctx, px, py, isIon ? 9 : 13, plumeRgb, 0.72 * (1 - frac));
+          }
+          // Probe Bus + Solar/Reactor Wings
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillRect(leftX + 4, cy - 58, 22, 42);
+          ctx.fillRect(leftX + 4, cy + 16, 22, 42);
+          ctx.fillStyle = '#CBD5E1';
+          ctx.fillRect(leftX - 18, cy - 16, 48, 32);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(leftX - 28, cy - 10, 10, 20);
+        }
+
+        // Right Half: Earth -> Mars Low-Thrust Spiral / Transfer Map
+        const sunX = w * 0.74;
+        const sunY = h * 0.46;
+        drawAdditiveGlowDot(ctx, sunX, sunY, 26, '251, 191, 36', 0.9);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 52, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.4)';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 90, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Spiral Trajectory Arc
+        const spiralPts: { x: number; y: number }[] = [];
+        const loops = deepPropType === 'hall-ion' || deepPropType === 'solar-sail' ? 1.8 : 0.55;
+        for (let i = 0; i <= 40; i++) {
+          const u = i / 40;
+          const r = 52 + u * 38;
+          const ang = -Math.PI * 0.5 + u * Math.PI * loops;
+          spiralPts.push({ x: sunX + Math.cos(ang) * r, y: sunY + Math.sin(ang) * r });
+        }
+        drawPhosphorCurve(ctx, spiralPts, '#00FF66', 2);
+        const shipIdx = Math.floor(((t * 0.35) % 1) * (spiralPts.length - 1));
+        drawAdditiveGlowDot(ctx, spiralPts[shipIdx].x, spiralPts[shipIdx].y, 9, '0, 229, 255', 0.95);
+
+        ctx.fillStyle = '#38BDF8';
+        ctx.font = '600 9px monospace';
+        ctx.fillText('EARTH (1 AU)', sunX - 30, sunY + 64);
+        ctx.fillStyle = '#F97316';
+        ctx.fillText('MARS (1.52 AU)', sunX - 36, sunY + 104);
+
+        const stripTop = h - 50;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 34);
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+        ctx.strokeRect(16, stripTop, w - 32, 34);
+        ctx.fillStyle = '#00E5FF';
+        ctx.font = '600 9.5px monospace';
+        ctx.fillText(
+          `${deepProp.thrusterName.toUpperCase()} · Isp=${deepPropType === 'solar-sail' ? '∞ (PHOTON)' : `${deepProp.ispSec} s`} · Δv=${deepProp.deltaVKmS.toFixed(1)} km/s · MARS TRANSIT ~${Math.round(deepProp.marsTransitDays)}d`,
+          24,
+          stripTop + 21
+        );
       }
 
       // Top Left Telemetry Badge
@@ -907,7 +1326,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       cancelAnimationFrame(raf);
       cleanupVis();
     };
-  }, [subTab, isPlaying, selectedEngine, clusterCount, throttlePct, rocket, mission, aero, mach, aoaDeg, jetCycle, payloadTons, selectedOrbit, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire, reduceMotion]);
+  }, [subTab, isPlaying, selectedEngine, clusterCount, throttlePct, rocket, mission, aero, mach, aoaDeg, jetCycle, payloadTons, selectedOrbit, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire, reduceMotion, slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS, slingshot, reentryProfile, reentryVelKmS, reentryGammaDeg, reentryNoseM, reentry, deepPropType, reactorPowerKw, deepPropKg, deepDryKg, deepProp]);
 
   const eli5 = ELI5_BY_AERO_TAB[subTab];
 
@@ -927,10 +1346,13 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             {[
-              { id: 'rockets' as const, label: 'Rocket & Payload Centre (Merlin, Raptor, CE-20, RS-25, LE-9, YF-100)', icon: Rocket },
-              { id: 'test-stand' as const, label: 'Static Fire & Propellant Mixtures (Hydrolox, Methalox, Kerolox, Hypergolic)', icon: FlaskConical },
-              { id: 'jets' as const, label: 'Jet Engines (Turbofan to Scramjet)', icon: Flame },
-              { id: 'aero' as const, label: 'Supersonic Aerodynamics & Shock Waves', icon: Wind },
+              { id: 'rockets' as const, label: 'Rocket & Payload Centre', icon: Rocket },
+              { id: 'test-stand' as const, label: 'Static Fire Propellant Stand', icon: FlaskConical },
+              { id: 'slingshot' as const, label: 'Gravity Assist & Oberth Slingshot', icon: Compass },
+              { id: 'reentry' as const, label: 'Re-entry Heat Shield Plasma', icon: Sparkles },
+              { id: 'deep-propulsion' as const, label: 'Ion, Nuclear NERVA & Solar Sail', icon: Zap },
+              { id: 'jets' as const, label: 'Jet Engines (Fan -> Scramjet)', icon: Flame },
+              { id: 'aero' as const, label: 'Supersonic Wind Tunnel', icon: Wind },
             ].map((t) => {
               const Icon = t.icon;
               const active = subTab === t.id;
@@ -1278,6 +1700,197 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             </>
           )}
 
+          {subTab === 'slingshot' && (
+            <>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 text-[10px] font-mono">
+                {SLINGSHOT_PLANETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setSlingshotPlanetId(p.id);
+                      setFlybyAltKm(p.id === 'jupiter' ? 180000 : p.id === 'saturn' ? 120000 : 1200);
+                    }}
+                    className={`py-2 px-1 border border-black uppercase cursor-pointer ${
+                      slingshotPlanetId === p.id ? 'bg-cern-cyan text-black font-bold' : 'bg-canvas-sub text-white'
+                    }`}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+              <ThresholdSlider
+                label="Flyby Periapsis Altitude"
+                value={flybyAltKm}
+                min={80}
+                max={450000}
+                step={200}
+                unit="km"
+                onChange={setFlybyAltKm}
+                thresholdValue={120}
+                thresholdLabel="120 km Atmosphere"
+                zones={[
+                  { upTo: 120, label: 'Impact Risk!', tone: 'critical', meaning: 'Probe grazes upper atmosphere—increase flyby altitude!' },
+                  { upTo: 450000, label: 'Gravity Slingshot', tone: 'nominal', meaning: `Bend angle δ = ${slingshot.turningAngleDeg.toFixed(1)}° around ${slingshot.planetName}.` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Incoming Excess Speed (v∞)"
+                value={incomingVInfKmS}
+                min={2.0}
+                max={20.0}
+                step={0.2}
+                unit="km/s"
+                onChange={setIncomingVInfKmS}
+                zones={[
+                  { upTo: 20, label: 'Hyperbolic Approach', tone: 'discovery', meaning: `Dives through periapsis at ${slingshot.periapsisSpeedKmS.toFixed(1)} km/s!` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Periapsis Oberth Burn (Δv)"
+                value={oberthBurnKmS}
+                min={0.0}
+                max={3.5}
+                step={0.1}
+                unit="km/s"
+                onChange={setOberthBurnKmS}
+                zones={[
+                  { upTo: 3.5, label: 'Oberth Multiply', tone: 'nominal', meaning: `Oberth leverage = ${slingshot.oberthMultiplier.toFixed(2)}× boost! Total Δv = +${slingshot.heliocentricGainKmS.toFixed(2)} km/s.` },
+                ]}
+              />
+            </>
+          )}
+
+          {subTab === 'reentry' && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[10px] font-mono">
+                {[
+                  { id: 'leo-dragon' as const, label: 'LEO Dragon (7.8 km/s)', v: 7.8, g: 1.8, r: 2.0 },
+                  { id: 'lunar-orion' as const, label: 'Lunar Orion (11.0 km/s)', v: 11.0, g: 4.2, r: 2.5 },
+                  { id: 'mars-entry' as const, label: 'Mars CO2 Entry (6.2 km/s)', v: 6.2, g: 5.5, r: 3.2 },
+                ].map((pr) => (
+                  <button
+                    key={pr.id}
+                    type="button"
+                    onClick={() => {
+                      setReentryProfile(pr.id);
+                      setReentryVelKmS(pr.v);
+                      setReentryGammaDeg(pr.g);
+                      setReentryNoseM(pr.r);
+                    }}
+                    className={`py-2 px-1.5 border border-black cursor-pointer ${
+                      reentryProfile === pr.id ? 'bg-amber-300 text-black font-bold' : 'bg-canvas-sub text-white'
+                    }`}
+                  >
+                    {pr.label}
+                  </button>
+                ))}
+              </div>
+              <ThresholdSlider
+                label="Entry Velocity"
+                value={reentryVelKmS}
+                min={4.5}
+                max={13.5}
+                step={0.1}
+                unit="km/s"
+                onChange={setReentryVelKmS}
+                thresholdValue={10.5}
+                thresholdLabel="Lunar v³ Regime"
+                zones={[
+                  { upTo: 9.0, label: 'Orbital Return', tone: 'nominal', meaning: `Heat flux = ${Math.round(reentry.peakHeatFluxWCm2)} W/cm².` },
+                  { upTo: 13.5, label: 'Extreme v³ Heating', tone: 'critical', meaning: `Bow-shock plasma temp hits ${Math.round(reentry.stagnationTempK).toLocaleString()} K!` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Flight-Path Dive Angle (γ)"
+                value={reentryGammaDeg}
+                min={1.0}
+                max={12.0}
+                step={0.2}
+                unit="°"
+                onChange={setReentryGammaDeg}
+                thresholdValue={6.5}
+                thresholdLabel="Steep G Limit"
+                zones={[
+                  { upTo: 6.5, label: 'Corridor Safe', tone: 'nominal', meaning: `Peak deceleration = ${reentry.peakDecelerationG.toFixed(1)} g.` },
+                  { upTo: 12.0, label: 'Over-G Risk', tone: 'critical', meaning: `Extreme ${reentry.peakDecelerationG.toFixed(1)} g load stresses crew & tiles!` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Heat Shield Blunt Nose Radius (Rn)"
+                value={reentryNoseM}
+                min={0.5}
+                max={5.0}
+                step={0.1}
+                unit="m"
+                onChange={setReentryNoseM}
+                zones={[
+                  { upTo: 5.0, label: 'Blunt Bow Shock', tone: 'discovery', meaning: 'Wider nose pushes shock plasma away—cutting peak flux via 1/√Rn!' },
+                ]}
+              />
+            </>
+          )}
+
+          {subTab === 'deep-propulsion' && (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] font-mono">
+                {[
+                  { id: 'hall-ion' as const, label: 'Hall Xenon Ion' },
+                  { id: 'nerva' as const, label: 'Nuclear NERVA' },
+                  { id: 'chemical' as const, label: 'Chemical Methalox' },
+                  { id: 'solar-sail' as const, label: 'Solar Photon Sail' },
+                ].map((dt) => (
+                  <button
+                    key={dt.id}
+                    type="button"
+                    onClick={() => setDeepPropType(dt.id)}
+                    className={`py-2 px-1 border border-black cursor-pointer ${
+                      deepPropType === dt.id ? 'bg-cern-cyan text-black font-bold' : 'bg-canvas-sub text-white'
+                    }`}
+                  >
+                    {dt.label}
+                  </button>
+                ))}
+              </div>
+              <ThresholdSlider
+                label="Power Supply / Thermal Flux"
+                value={reactorPowerKw}
+                min={15}
+                max={1200}
+                step={15}
+                unit="kW"
+                onChange={setReactorPowerKw}
+                zones={[
+                  { upTo: 1200, label: 'Active Power', tone: 'nominal', meaning: `Thrust = ${deepProp.thrustN.toFixed(2)} N · Mars trip ~${Math.round(deepProp.marsTransitDays)} days.` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Propellant Tank / Sail Reserve"
+                value={deepPropKg}
+                min={200}
+                max={5000}
+                step={50}
+                unit="kg"
+                onChange={setDeepPropKg}
+                zones={[
+                  { upTo: 5000, label: 'Mass Fraction', tone: 'discovery', meaning: `Δv budget = ${deepProp.deltaVKmS.toFixed(1)} km/s.` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Spacecraft Dry Bus Mass"
+                value={deepDryKg}
+                min={400}
+                max={6000}
+                step={100}
+                unit="kg"
+                onChange={setDeepDryKg}
+                zones={[
+                  { upTo: 6000, label: 'Bus Mass', tone: 'nominal', meaning: `Acceleration = ${deepProp.accelerationMmS2.toFixed(2)} mm/s².` },
+                ]}
+              />
+            </>
+          )}
+
           {/* Quantitative SVG Curve */}
           <div className="p-2.5 bg-canvas-sub border border-black space-y-1.5">
             <div className="flex items-center justify-between text-[10px] font-mono text-text-muted">
@@ -1313,6 +1926,12 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                   ? '\\Delta v = I_{\\text{sp}}\\,g_0\\,\\ln\\left(\\frac{m_{\\text{wet}}}{m_{\\text{dry}}}\\right), \\qquad \\text{TWR} = \\frac{F_{\\text{cluster}}}{m_{\\text{pad}}\\,g_0}'
                   : subTab === 'test-stand'
                   ? 'c^* = \\frac{P_c\\,A_t}{\\dot{m}} \\propto \\sqrt{\\frac{T_c}{M_{\\text{mol}}}}, \\qquad I_{\\text{sp}} = \\frac{c^*\\,C_F}{g_0}'
+                  : subTab === 'slingshot'
+                  ? '\\sin\\left(\\frac{\\delta}{2}\\right) = \\frac{1}{1 + r_p v_\\infty^2 / \\mu}, \\qquad \\Delta KE \\propto v_p\\,\\Delta v_{\\text{burn}}'
+                  : subTab === 'reentry'
+                  ? 'q_{\\text{conv}} = k_{\\text{SG}}\\sqrt{\\frac{\\rho}{R_n}}\\,v^3, \\qquad g_{\\text{peak}} = \\frac{v_E^2\\sin\\gamma}{2 e H g_0}'
+                  : subTab === 'deep-propulsion'
+                  ? 'F_{\\text{ion}} = \\frac{2\\eta P}{g_0 I_{\\text{sp}}}, \\qquad I_{\\text{sp}} \\approx 3{,}000\\text{ s}'
                   : subTab === 'jets'
                   ? 'T_0 = T_a\\left(1 + \\frac{\\gamma - 1}{2}M^2\\right), \\qquad F = \\dot{m}(v_j - V)'
                   : '\\sin\\mu = \\frac{1}{M}, \\qquad L = \\tfrac{1}{2}\\rho V^2 A\\,C_L'
@@ -1329,6 +1948,9 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
               <span className="text-white font-semibold">
                 {subTab === 'rockets' && `Mission Control: ${clusterCount}× ${selectedEngine.name} -> ${selectedPayload.name}`}
                 {subTab === 'test-stand' && `Static-Fire Stand: ${selectedMixture.name} @ O/F ${ofRatio.toFixed(2)} (${chamberPressureBar} bar)`}
+                {subTab === 'slingshot' && `Interplanetary Slingshot: ${slingshot.planetName} Gravity Assist + Oberth`}
+                {subTab === 'reentry' && `Heat-Shield Tunnel: ${reentry.profileLabel} (${reentryVelKmS.toFixed(1)} km/s)`}
+                {subTab === 'deep-propulsion' && `Deep-Space Thruster Bench: ${deepProp.thrusterName}`}
                 {subTab === 'jets' && `Compressible Air-Breathing Cycle (${jetCycle.toUpperCase()})`}
                 {subTab === 'aero' && 'Supersonic Wind Tunnel & Shock Cone Analyzer'}
               </span>
@@ -1406,6 +2028,69 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                     </span>
                   </div>
                 </>
+              ) : subTab === 'slingshot' ? (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Turn Angle (δ)</span>
+                    <span className="text-cern-cyan font-semibold">{slingshot.turningAngleDeg.toFixed(1)}°</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Periapsis Speed</span>
+                    <span className="text-white font-semibold">{slingshot.periapsisSpeedKmS.toFixed(2)} km/s</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Oberth Gain Multiplier</span>
+                    <span className="text-amber-300 font-semibold">{slingshot.oberthMultiplier.toFixed(2)}×</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Total Helio Δv</span>
+                    <span className={slingshot.crashesIntoPlanet ? 'text-red-400 font-semibold' : 'text-emerald-400 font-semibold'}>
+                      +{slingshot.heliocentricGainKmS.toFixed(2)} km/s
+                    </span>
+                  </div>
+                </>
+              ) : subTab === 'reentry' ? (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Sutton-Graves Flux</span>
+                    <span className="text-amber-300 font-semibold">{Math.round(reentry.peakHeatFluxWCm2)} W/cm²</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Bow-Shock Temp</span>
+                    <span className="text-white font-semibold">{Math.round(reentry.stagnationTempK).toLocaleString()} K</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Peak G-Load</span>
+                    <span className="text-cern-cyan font-semibold">{reentry.peakDecelerationG.toFixed(1)} g</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Flight Regime</span>
+                    <span className={reentry.thermalOverloadRisk ? 'text-red-400 font-semibold' : 'text-emerald-400 font-semibold'}>
+                      {reentry.regime}
+                    </span>
+                  </div>
+                </>
+              ) : subTab === 'deep-propulsion' ? (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Exhaust Velocity</span>
+                    <span className="text-cern-cyan font-semibold">
+                      {deepPropType === 'solar-sail' ? 'c (Photons)' : `${deepProp.exhaustSpeedKmS.toFixed(1)} km/s`}
+                    </span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Continuous Thrust</span>
+                    <span className="text-white font-semibold">{deepProp.thrustN.toFixed(2)} N</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Mission Δv Budget</span>
+                    <span className="text-emerald-400 font-semibold">{deepProp.deltaVKmS.toFixed(1)} km/s</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Est. Mars Transit</span>
+                    <span className="text-amber-300 font-semibold">~{Math.round(deepProp.marsTransitDays)} Days</span>
+                  </div>
+                </>
               ) : (
                 <>
                   <div className="p-2.5 bg-canvas-sub border border-black">
@@ -1435,6 +2120,8 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
               className={`p-3 border-2 border-black text-xs font-sans flex items-start gap-2 ${
                 (subTab === 'rockets' && !mission.payloadDelivered) ||
                 (subTab === 'test-stand' && staticFire.chamberMeltWarning) ||
+                (subTab === 'slingshot' && slingshot.crashesIntoPlanet) ||
+                (subTab === 'reentry' && reentry.thermalOverloadRisk) ||
                 (subTab === 'aero' && aero.stalled) ||
                 (subTab === 'jets' && aero.jetEfficiencyPct < 30)
                   ? 'bg-amber-950/85 text-amber-100'
@@ -1443,6 +2130,8 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             >
               {(subTab === 'rockets' && !mission.payloadDelivered) ||
               (subTab === 'test-stand' && staticFire.chamberMeltWarning) ||
+              (subTab === 'slingshot' && slingshot.crashesIntoPlanet) ||
+              (subTab === 'reentry' && reentry.thermalOverloadRisk) ||
               (subTab === 'aero' && aero.stalled) ||
               (subTab === 'jets' && aero.jetEfficiencyPct < 30) ? (
                 <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
@@ -1459,6 +2148,15 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                     (staticFire.chamberMeltWarning
                       ? `TEST STAND ABORT ALERT: Oxidizer-Rich / Overpressure Chamber Melt Risk (${Math.round(staticFire.chamberTempK)} K)`
                       : `Nominal Static Fire Complete: ${selectedMixture.name} @ ${Math.round(staticFire.thrustKn)} kN`)}
+                  {subTab === 'slingshot' &&
+                    (slingshot.crashesIntoPlanet
+                      ? `GRAZE ALERT: Altitude ${flybyAltKm} km dips inside ${slingshot.planetName}'s atmosphere!`
+                      : `${slingshot.planetName} Flyby Successful: +${slingshot.heliocentricGainKmS.toFixed(2)} km/s Free Solar Gain!`)}
+                  {subTab === 'reentry' &&
+                    (reentry.thermalOverloadRisk
+                      ? `ABLATION / G-LIMIT WARNING: ${reentry.peakDecelerationG.toFixed(1)} g / ${Math.round(reentry.peakHeatFluxWCm2)} W/cm²!`
+                      : `Heat Shield Holding Nominal (${reentry.regime})`)}
+                  {subTab === 'deep-propulsion' && `${deepProp.thrusterName}: ${deepProp.deltaVKmS.toFixed(1)} km/s Interplanetary Budget`}
                   {subTab === 'jets' && `${jetCycle.toUpperCase()} Regime Analysis`}
                   {subTab === 'aero' && (aero.stalled ? 'Wing Stall Warning (>15° AoA)' : 'Compressible Flow & Sonic Shock Check')}
                 </strong>
@@ -1467,6 +2165,12 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                     `${selectedEngine.agency} ${selectedEngine.name}: ${selectedPayload.summary} Payload accounts for just ${mission.payloadFractionPct.toFixed(2)}% of the ${Math.round(mission.padTotalMassTons)}t total pad stack!`}
                   {subTab === 'test-stand' &&
                     `${selectedMixture.description} At O/F = ${ofRatio.toFixed(2)} and ${chamberPressureBar} bar, choked mass flow is ${Math.round(staticFire.massFlowKgS)} kg/s with ${staticFire.shockDiamondCount} visible Mach shock diamonds.`}
+                  {subTab === 'slingshot' &&
+                    `Bending ${slingshot.turningAngleDeg.toFixed(1)}° around ${slingshot.planetName} converts planetary orbital velocity into +${slingshot.heliocentricGainKmS.toFixed(2)} km/s heliocentric Δv (${slingshot.oberthMultiplier.toFixed(2)}× Oberth burn leverage).`}
+                  {subTab === 'reentry' &&
+                    `At ${reentry.peakHeatingAltitudeKm.toFixed(1)} km altitude, Sutton-Graves flux peaks at ${Math.round(reentry.peakHeatFluxWCm2)} W/cm² with ${Math.round(reentry.stagnationTempK).toLocaleString()} K ionized air.`}
+                  {subTab === 'deep-propulsion' &&
+                    `Mass ratio ${deepProp.massRatio.toFixed(2)} yields ${deepProp.deltaVKmS.toFixed(1)} km/s total Δv at ${deepProp.accelerationMmS2.toFixed(2)} mm/s² acceleration toward Mars (~${Math.round(deepProp.marsTransitDays)} days).`}
                   {subTab === 'jets' && aero.jetOperationalNote}
                   {subTab === 'aero' &&
                     `At Mach ${mach.toFixed(2)} and ${jetAltKm} km altitude, dynamic Max-Q pressure is ${aero.dynamicPressureKpa.toFixed(1)} kPa and stagnation temp reaches ${Math.round(aero.stagnationTempK)} K.`}

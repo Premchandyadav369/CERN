@@ -58,6 +58,12 @@ import {
   calculateNeutronStarPhysics,
   calculateKerrBlackHolePhysics,
   calculateOrbitalAndLagrangePhysics,
+  calculateSupernovaPhysics,
+  calculateTidalDisruptionPhysics,
+  calculateExoplanetTransitPhysics,
+  calculateAlcubierreWarpPhysics,
+  calculateSpaceWeatherPhysics,
+  calculateKesslerCascadePhysics,
 } from '../src/physics/universe.js';
 import {
   ROCKET_ENGINES,
@@ -68,6 +74,9 @@ import {
   calculateAeroAndJet,
   PROPELLANT_MIXTURES,
   calculateStaticFireTest,
+  calculateGravityAssistPhysics,
+  calculateReentryPlasmaPhysics,
+  calculateDeepSpacePropulsion,
 } from '../src/physics/aerospace.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
@@ -513,6 +522,71 @@ describe('Physics Validation Suite', () => {
       expect(optTest.ispVacSec).toBeGreaterThan(420);
       expect(optTest.cStarMs).toBeGreaterThan(richTest.cStarMs);
       expect(oxTest.chamberMeltWarning).toBe(true);
+    });
+
+    it('validates Gravity Assist Oberth gain, Sutton-Graves re-entry, Hall-Ion/NERVA propulsion & 6 deep-space physics engines', () => {
+      // 1. Gravity Assist + Oberth
+      const jupNoBurn = calculateGravityAssistPhysics('jupiter', 300000, 8.0, 0);
+      const jupOberth = calculateGravityAssistPhysics('jupiter', 300000, 8.0, 1.0);
+      expect(jupNoBurn.turningAngleDeg).toBeGreaterThan(60);
+      expect(jupOberth.heliocentricGainKmS).toBeGreaterThan(jupNoBurn.heliocentricGainKmS + 2.0);
+      expect(jupOberth.oberthMultiplier).toBeGreaterThan(2.0);
+
+      // 2. Sutton-Graves Re-entry Plasma
+      const dragon = calculateReentryPlasmaPhysics('leo-dragon', 7.8, 1.8, 2.0, 350);
+      const orion = calculateReentryPlasmaPhysics('lunar-orion', 11.2, 6.2, 2.5, 400);
+      expect(dragon.radioBlackoutActive).toBe(true);
+      expect(dragon.peakDecelerationG).toBeLessThan(8);
+      expect(orion.peakHeatFluxWCm2).toBeGreaterThan(dragon.peakHeatFluxWCm2 * 2);
+
+      // 3. Deep Space Propulsion (Ion vs Chemical)
+      const ion = calculateDeepSpacePropulsion('hall-ion', 100, 1000, 2000);
+      const chem = calculateDeepSpacePropulsion('chemical', 100, 1000, 2000);
+      expect(ion.ispSec).toBe(3000);
+      expect(ion.deltaVKmS).toBeGreaterThan(chem.deltaVKmS * 6);
+      expect(chem.thrustN).toBeGreaterThan(ion.thrustN * 1000);
+
+      // 4. Supernova & Chandrasekhar Core Collapse
+      const sunFate = calculateSupernovaPhysics(1.0);
+      const snNeutron = calculateSupernovaPhysics(14.0);
+      const hyperBh = calculateSupernovaPhysics(32.0);
+      expect(sunFate.triggersCoreCollapse).toBe(false);
+      expect(sunFate.remnantType).toBe('WHITE DWARF');
+      expect(snNeutron.triggersCoreCollapse).toBe(true);
+      expect(snNeutron.remnantType).toBe('NEUTRON STAR / PULSAR');
+      expect(hyperBh.remnantType).toBe('STELLAR BLACK HOLE');
+
+      // 5. Tidal Spaghettification
+      const stellarBhClose = calculateTidalDisruptionPhysics(10, 500, 'astronaut');
+      const smbhHorizon = calculateTidalDisruptionPhysics(1e8, 3.0e8, 'astronaut');
+      expect(stellarBhClose.spaghettifiesOutsideHorizon).toBe(true);
+      expect(stellarBhClose.disruptionActive).toBe(true);
+      expect(smbhHorizon.spaghettifiesOutsideHorizon).toBe(false);
+
+      // 6. Exoplanet Transit & Goldilocks Zone
+      const earthAnalog = calculateExoplanetTransitPhysics(1.0, 1.0, 365.25, 90.0, 1.0);
+      expect(earthAnalog.semiMajorAxisAu).toBeCloseTo(1.0, 2);
+      expect(earthAnalog.transitDepthPpm).toBeCloseTo(84, 0);
+      expect(earthAnalog.habitabilityZone).toBe('HABITABLE GOLDILOCKS ZONE');
+
+      // 7. Alcubierre Warp Metric
+      const warp10 = calculateAlcubierreWarpPhysics(10, 100, 5);
+      expect(warp10.proximaCentauriDays).toBeCloseTo(155, 0);
+      expect(warp10.localProperTimeRate).toBe(1.0);
+
+      // 8. Space Weather CME Compression
+      const quietWind = calculateSpaceWeatherPhysics(400, 5, 2);
+      const g5Storm = calculateSpaceWeatherPhysics(2200, 45, -35);
+      expect(quietWind.magnetopauseEarthRadii).toBeGreaterThan(9);
+      expect(g5Storm.magnetopauseEarthRadii).toBeLessThan(6.6);
+      expect(g5Storm.geoSatExposed).toBe(true);
+
+      // 9. Kessler Syndrome Cascade
+      const cleanShell = calculateKesslerCascadePhysics(450, 2000, 1, 5);
+      const congestedLeo = calculateKesslerCascadePhysics(850, 28000, 8, 120);
+      expect(cleanShell.kesslerRunaway).toBe(false);
+      expect(congestedLeo.kesslerRunaway).toBe(true);
+      expect(congestedLeo.projectedFragmentsYear20).toBeGreaterThan(10000);
     });
   });
 });

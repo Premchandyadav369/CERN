@@ -392,3 +392,368 @@ export function calculateOrbitalAndLagrangePhysics(
     sunEarthL2DistanceMillionKm,
   };
 }
+
+export interface SupernovaEvolutionResult {
+  initialMassSolar: number;
+  mainSequenceLifetimeMyr: number;
+  luminositySolar: number;
+  ironCoreMassSolar: number;
+  remnantType: 'WHITE DWARF' | 'NEUTRON STAR / PULSAR' | 'STELLAR BLACK HOLE';
+  remnantMassSolar: number;
+  shockSpeedKmS: number;
+  neutrinoEnergy10e46J: number;
+  triggersCoreCollapse: boolean;
+}
+
+/**
+ * Evaluates stellar fusion lifetime, Chandrasekhar (1.44 M_sun) iron-core collapse trigger,
+ * Type II supernova shock velocity, neutrino burst energy, and compact remnant fate.
+ */
+export function calculateSupernovaPhysics(initialMassSolar: number): SupernovaEvolutionResult {
+  const safeM = Math.max(0.8, Math.min(45, initialMassSolar));
+  const luminositySolar = Math.pow(safeM, 3.5);
+  const mainSequenceLifetimeMyr = 10000 * Math.pow(safeM, -2.5);
+
+  const triggersCoreCollapse = safeM >= 8.0;
+  let remnantType: SupernovaEvolutionResult['remnantType'] = 'WHITE DWARF';
+  let remnantMassSolar = 0.55 + (safeM - 0.8) * 0.085;
+  let ironCoreMassSolar = 0;
+  let shockSpeedKmS = 35; // gentle planetary nebula shell expansion
+  let neutrinoEnergy10e46J = 0;
+
+  if (safeM >= 8.0 && safeM < 20.0) {
+    remnantType = 'NEUTRON STAR / PULSAR';
+    ironCoreMassSolar = 1.44 + (safeM - 8) * 0.032;
+    remnantMassSolar = Math.min(2.1, 1.35 + (safeM - 8) * 0.055);
+    shockSpeedKmS = 10500 + (safeM - 8) * 550;
+    neutrinoEnergy10e46J = 2.5 + (safeM - 8) * 0.12;
+  } else if (safeM >= 20.0) {
+    remnantType = 'STELLAR BLACK HOLE';
+    ironCoreMassSolar = 1.82 + (safeM - 20) * 0.04;
+    remnantMassSolar = 3.2 + (safeM - 20) * 0.55;
+    shockSpeedKmS = 18000 + (safeM - 20) * 420;
+    neutrinoEnergy10e46J = 4.2 + (safeM - 20) * 0.18;
+  }
+
+  return {
+    initialMassSolar: safeM,
+    mainSequenceLifetimeMyr,
+    luminositySolar,
+    ironCoreMassSolar,
+    remnantType,
+    remnantMassSolar,
+    shockSpeedKmS,
+    neutrinoEnergy10e46J,
+    triggersCoreCollapse,
+  };
+}
+
+export type TidalObjectType = 'astronaut' | 'probe' | 'star';
+
+export interface TidalDisruptionResult {
+  bhMassSolar: number;
+  schwarzschildRadiusKm: number;
+  rocheLimitKm: number;
+  orbitDistanceKm: number;
+  tidalAccelerationMS2: number;
+  tidalGradientG: number;
+  spaghettifiesOutsideHorizon: boolean;
+  disruptionActive: boolean;
+  regime: 'SAFE TIDAL TUG' | 'TIDAL STRETCHING' | 'SPAGHETTIFICATION (TDE)';
+}
+
+/**
+ * Computes gravitational tidal acceleration gradient across an astronaut, probe, or star,
+ * Roche disruption limit, and whether tidal tearing occurs outside vs inside the event horizon.
+ */
+export function calculateTidalDisruptionPhysics(
+  bhMassSolar: number,
+  orbitDistanceKm: number,
+  objectType: TidalObjectType
+): TidalDisruptionResult {
+  const safeM = Math.max(1, Math.min(1e9, bhMassSolar));
+  const mKg = safeM * SOLAR_MASS_KG;
+  const rsKm = (2 * G_NEWTON * mKg) / (SPEED_OF_LIGHT_M_S * SPEED_OF_LIGHT_M_S * 1000);
+
+  const objectSpanM = objectType === 'star' ? 6.96e8 : objectType === 'probe' ? 8.0 : 1.8;
+  const objectDensityKgM3 = objectType === 'star' ? 1408 : objectType === 'probe' ? 2700 : 985;
+
+  // Stars are fluid self-gravitating (Roche limit); probes/astronauts fail at material tensile tidal limit (12g / 500g)
+  const rocheMeters =
+    objectType === 'star'
+      ? 2.44 * Math.cbrt((3 * mKg) / (4 * Math.PI * objectDensityKgM3))
+      : Math.cbrt((2 * G_NEWTON * mKg * objectSpanM) / ((objectType === 'probe' ? 500 : 12) * 9.80665));
+  const rocheLimitKm = rocheMeters / 1000;
+
+  const safeDistKm = Math.max(rsKm * 1.02, orbitDistanceKm);
+  const rM = safeDistKm * 1000;
+
+  // Tidal gradient across objectSpanM: delta_a = 2 * G * M * delta_r / r^3
+  const tidalAccelerationMS2 = (2 * G_NEWTON * mKg * objectSpanM) / Math.pow(rM, 3);
+  const tidalGradientG = tidalAccelerationMS2 / 9.80665;
+
+  const spaghettifiesOutsideHorizon = rocheLimitKm > rsKm;
+  const disruptionActive = safeDistKm <= rocheLimitKm;
+
+  let regime: TidalDisruptionResult['regime'] = 'SAFE TIDAL TUG';
+  if (disruptionActive) regime = 'SPAGHETTIFICATION (TDE)';
+  else if (tidalGradientG > 1.5 || safeDistKm < rocheLimitKm * 1.6) regime = 'TIDAL STRETCHING';
+
+  return {
+    bhMassSolar: safeM,
+    schwarzschildRadiusKm: rsKm,
+    rocheLimitKm,
+    orbitDistanceKm: safeDistKm,
+    tidalAccelerationMS2,
+    tidalGradientG,
+    spaghettifiesOutsideHorizon,
+    disruptionActive,
+    regime,
+  };
+}
+
+export interface ExoplanetTransitResult {
+  starMassSolar: number;
+  starTempK: number;
+  semiMajorAxisAu: number;
+  transitDepthPct: number;
+  transitDepthPpm: number;
+  equilibriumTempK: number;
+  habitableInnerAu: number;
+  habitableOuterAu: number;
+  radialVelocityWobbleMS: number;
+  isTransiting: boolean;
+  habitabilityZone: 'TOO HOT (VENUS RUNAWAY)' | 'HABITABLE GOLDILOCKS ZONE' | 'FROZEN (ICE WORLD)';
+}
+
+/**
+ * Evaluates Keplerian exoplanet orbit, photometric transit light-curve dip (Rp/R*)^2,
+ * habitable zone boundaries, equilibrium temperature, and stellar radial-velocity wobble.
+ */
+export function calculateExoplanetTransitPhysics(
+  starMassSolar: number,
+  planetRadiusEarth: number,
+  orbitPeriodDays: number,
+  inclinationDeg = 89.2,
+  planetMassEarth = 1.5
+): ExoplanetTransitResult {
+  const safeM = Math.max(0.15, Math.min(2.2, starMassSolar));
+  const safeRpE = Math.max(0.4, Math.min(18, planetRadiusEarth));
+  const safeP = Math.max(1.5, Math.min(600, orbitPeriodDays));
+  const safeInc = Math.max(75, Math.min(90, inclinationDeg));
+
+  // Stellar homology scaling
+  const starRadiusSolar = Math.pow(safeM, 0.8);
+  const starLumiSolar = Math.pow(safeM, 3.5);
+  const starTempK = 5778 * Math.pow(safeM, 0.55);
+
+  // Kepler 3rd Law: a [AU] = (M_star * (P/365.25)^2)^(1/3)
+  const semiMajorAxisAu = Math.cbrt(safeM * Math.pow(safeP / 365.25, 2));
+
+  // Earth radius / Solar radius = 6371 / 696340 = 0.009149
+  const rpOverRstar = (safeRpE * 0.009149) / starRadiusSolar;
+  const transitDepthFrac = Math.min(0.35, rpOverRstar * rpOverRstar);
+  const transitDepthPct = transitDepthFrac * 100;
+  const transitDepthPpm = transitDepthFrac * 1e6;
+
+  // Geometry: impact parameter b = (a / R*) * cos(i)
+  const aInSolarRadii = (semiMajorAxisAu * 149597870.7) / (696340 * starRadiusSolar);
+  const impactB = Math.abs(aInSolarRadii * Math.cos((safeInc * Math.PI) / 180));
+  const isTransiting = impactB <= 1.0 + rpOverRstar;
+
+  // Habitable zone bounds (Kasting/Kopparapu scaling)
+  const habitableInnerAu = 0.95 * Math.sqrt(starLumiSolar);
+  const habitableOuterAu = 1.67 * Math.sqrt(starLumiSolar);
+
+  // Bond albedo A = 0.30 equilibrium temp
+  const equilibriumTempK =
+    starTempK * Math.sqrt((starRadiusSolar * 696340) / (2 * semiMajorAxisAu * 149597870.7)) * Math.pow(0.7, 0.25);
+
+  let habitabilityZone: ExoplanetTransitResult['habitabilityZone'] = 'HABITABLE GOLDILOCKS ZONE';
+  if (semiMajorAxisAu < habitableInnerAu) habitabilityZone = 'TOO HOT (VENUS RUNAWAY)';
+  else if (semiMajorAxisAu > habitableOuterAu) habitabilityZone = 'FROZEN (ICE WORLD)';
+
+  // Stellar radial velocity amplitude K [m/s]
+  const radialVelocityWobbleMS =
+    (28.4329 * Math.sin((safeInc * Math.PI) / 180) * (planetMassEarth / 317.83)) /
+    (Math.pow(safeM, 2 / 3) * Math.cbrt(safeP / 365.25));
+
+  return {
+    starMassSolar: safeM,
+    starTempK,
+    semiMajorAxisAu,
+    transitDepthPct,
+    transitDepthPpm,
+    equilibriumTempK,
+    habitableInnerAu,
+    habitableOuterAu,
+    radialVelocityWobbleMS,
+    isTransiting,
+    habitabilityZone,
+  };
+}
+
+export interface AlcubierreWarpResult {
+  warpFactorC: number;
+  bubbleRadiusM: number;
+  wallThicknessM: number;
+  negativeEnergyDensityJm3: number;
+  solarMassEquivalent: number;
+  proximaCentauriDays: number;
+  andromedaYears: number;
+  localProperTimeRate: number;
+}
+
+/**
+ * Evaluates Alcubierre spacetime warp metric parameters: wall York curvature scalar,
+ * required negative-energy density magnitude, thick-wall torus reduction, and interstellar travel times.
+ */
+export function calculateAlcubierreWarpPhysics(
+  warpFactorC: number,
+  bubbleRadiusM: number,
+  wallThicknessM: number
+): AlcubierreWarpResult {
+  const safeBeta = Math.max(0.2, Math.min(500, warpFactorC));
+  const safeR = Math.max(10, Math.min(1000, bubbleRadiusM));
+  const safeSigma = Math.max(0.5, Math.min(100, wallThicknessM));
+
+  // Negative energy density |T00| scales with c^4/(8 pi G) * (v_s^2 / sigma^2)
+  const coeff = Math.pow(SPEED_OF_LIGHT_M_S, 4) / (8 * Math.PI * G_NEWTON);
+  const negativeEnergyDensityJm3 = coeff * Math.pow(safeBeta / safeSigma, 2) * 0.25;
+
+  // Characteristic bubble shell volume ~ 4 pi R^2 * sigma
+  const shellVolM3 = 4 * Math.PI * safeR * safeR * safeSigma;
+  const totalEnergyJ = negativeEnergyDensityJm3 * shellVolM3;
+  const solarMassEquivalent = totalEnergyJ / (SOLAR_MASS_KG * SPEED_OF_LIGHT_M_S * SPEED_OF_LIGHT_M_S);
+
+  const proximaCentauriDays = (4.246 * 365.25) / safeBeta;
+  const andromedaYears = 2537000 / safeBeta;
+
+  return {
+    warpFactorC: safeBeta,
+    bubbleRadiusM: safeR,
+    wallThicknessM: safeSigma,
+    negativeEnergyDensityJm3,
+    solarMassEquivalent,
+    proximaCentauriDays,
+    andromedaYears,
+    localProperTimeRate: 1.0, // Zero time dilation inside flat bubble core
+  };
+}
+
+export interface SpaceWeatherResult {
+  cmeSpeedKmS: number;
+  ramPressureNPa: number;
+  magnetopauseEarthRadii: number;
+  kpIndex: number;
+  auroraLatitudeDeg: number;
+  geoSatExposed: boolean;
+  stormScale: 'QUIET WIND' | 'G2 MODERATE AURORA' | 'G5 EXTREME COMPRESSION';
+}
+
+/**
+ * Evaluates solar Coronal Mass Ejection (CME) ram pressure, Chapman-Ferraro magnetopause standoff,
+ * geomagnetic Kp storm level, and polar aurora oval expansion latitude.
+ */
+export function calculateSpaceWeatherPhysics(
+  cmeSpeedKmS: number,
+  protonDensityCm3: number,
+  bzSouthNt: number
+): SpaceWeatherResult {
+  const safeV = Math.max(250, Math.min(3500, cmeSpeedKmS));
+  const safeN = Math.max(1, Math.min(120, protonDensityCm3));
+  const safeBz = Math.max(-60, Math.min(15, bzSouthNt));
+
+  const M_PROTON_KG = 1.6726219e-27;
+  const densityKgM3 = safeN * 1e6 * M_PROTON_KG;
+  const vMs = safeV * 1000;
+  // Ram pressure P_dyn = rho * v^2 (in Pascals * 1e9 -> nPa)
+  const ramPressurePa = densityKgM3 * vMs * vMs;
+  const ramPressureNPa = ramPressurePa * 1e9;
+
+  // Chapman-Ferraro balance: (2 * B0)^2 / (2 * mu0 * r_mp^6) = P_dyn -> B0_dipole ~ 3.12e-5 T
+  const B0 = 3.12e-5;
+  const mu0 = 4 * Math.PI * 1e-7;
+  const magneticSurfacePressure = (2 * B0 * 2 * B0) / (2 * mu0);
+  const magnetopauseEarthRadii = Math.max(2.6, Math.min(15, Math.pow(magneticSurfacePressure / Math.max(1e-12, ramPressurePa), 1 / 6)));
+
+  const southFactor = Math.max(0, -safeBz);
+  const rawKp = 1.2 + Math.log2(1 + ramPressureNPa) * 1.15 + southFactor * 0.11;
+  const kpIndex = Math.min(9.0, Math.round(rawKp * 10) / 10);
+
+  // Aurora oval equatorward latitude shifts from ~67 deg down toward ~35 deg in Carrington-scale G5 storms
+  const auroraLatitudeDeg = Math.max(28, 67.5 - kpIndex * 3.8);
+  const geoSatExposed = magnetopauseEarthRadii < 6.6;
+
+  let stormScale: SpaceWeatherResult['stormScale'] = 'QUIET WIND';
+  if (kpIndex >= 7.5 || geoSatExposed) stormScale = 'G5 EXTREME COMPRESSION';
+  else if (kpIndex >= 4.5) stormScale = 'G2 MODERATE AURORA';
+
+  return {
+    cmeSpeedKmS: safeV,
+    ramPressureNPa,
+    magnetopauseEarthRadii,
+    kpIndex,
+    auroraLatitudeDeg,
+    geoSatExposed,
+    stormScale,
+  };
+}
+
+export interface KesslerCascadeResult {
+  shellAltitudeKm: number;
+  orbitalVelocityKmS: number;
+  meanCollisionVelocityKmS: number;
+  activeSatellitesCount: number;
+  deorbitYears: number;
+  reproductionNumberR0: number;
+  annualCollisionProbPct: number;
+  projectedFragmentsYear20: number;
+  kesslerRunaway: boolean;
+}
+
+/**
+ * Evaluates orbital debris density, Kessler syndrome runaway reproduction ratio R0,
+ * hypervelocity fragment proliferation over 20 years, and safe de-orbit compliance.
+ */
+export function calculateKesslerCascadePhysics(
+  shellAltitudeKm: number,
+  activeSatellitesCount: number,
+  initialCollisions: number,
+  deorbitYears: number
+): KesslerCascadeResult {
+  const safeAlt = Math.max(300, Math.min(35786, shellAltitudeKm));
+  const safeSats = Math.max(100, Math.min(50000, activeSatellitesCount));
+  const safeHits = Math.max(1, Math.min(25, initialCollisions));
+  const safeDeorbit = Math.max(1, Math.min(500, deorbitYears));
+
+  const EARTH_MU_M3_S2 = 3.986004418e14;
+  const EARTH_R_M = 6371000;
+  const rM = (6371 + safeAlt) * 1000;
+  const orbitalVelocityKmS = Math.sqrt(EARTH_MU_M3_S2 / rM) / 1000;
+  const meanCollisionVelocityKmS = orbitalVelocityKmS * 1.35;
+
+  // Shell volume density factor normalized around dense 750-950 km LEO band (low drag = long debris life)
+  const naturalDragDecayYears = safeAlt < 450 ? 2.5 : safeAlt < 700 ? 18 : safeAlt < 1200 ? 250 : 2000;
+  const effectiveResidenceYrs = Math.min(safeDeorbit, naturalDragDecayYears);
+  const densityFactor = (safeSats / 6000) * Math.pow(EARTH_R_M / rM, 2) * (meanCollisionVelocityKmS / 10);
+
+  // Critical threshold R0 > 1 triggers self-sustaining runaway cascade
+  const reproductionNumberR0 = Math.max(0.05, densityFactor * (effectiveResidenceYrs / 22));
+  const annualCollisionProbPct = Math.min(99.5, (1 - Math.exp(-0.045 * safeHits * reproductionNumberR0)) * 100);
+  const growthExponent = Math.max(-0.5, (reproductionNumberR0 - 1.0) * 0.48);
+  const initialFrag = safeHits * 140;
+  const projectedFragmentsYear20 = Math.min(5_000_000, Math.round(initialFrag * Math.exp(Math.min(7.5, growthExponent * 5))));
+
+  return {
+    shellAltitudeKm: safeAlt,
+    orbitalVelocityKmS,
+    meanCollisionVelocityKmS,
+    activeSatellitesCount: safeSats,
+    deorbitYears: safeDeorbit,
+    reproductionNumberR0,
+    annualCollisionProbPct,
+    projectedFragmentsYear20,
+    kesslerRunaway: reproductionNumberR0 >= 1.0,
+  };
+}

@@ -79,7 +79,7 @@ function MissMinutesInner() {
         badge: 'SIMULATION ORCHESTRATOR',
         text: 'Step seamlessly from Collider Beams -> Detectors -> AI Triggers -> Rocket Static Fire -> Deep Space, or press Next Lab below each simulator!',
         nextHref: '/learn?tab=formulas',
-        nextLabel: 'Open 10 Animated Formulas',
+        nextLabel: 'Open 14 Animated Formulas',
       };
     }
     if (pathname.startsWith('/accelerators')) {
@@ -117,7 +117,7 @@ function MissMinutesInner() {
     if (pathname.startsWith('/learn')) {
       return {
         badge: 'LEARNING & FORMULA ORCHESTRATOR',
-        text: 'Play with 10 animated Formula Sims, browse 36 end-to-end Glossary dossiers (click any card or paper badge!), create Z=119 nuclei, or jump to 2026+ CERN Research!',
+        text: 'Play with 14 animated Formula Sims, browse 45 end-to-end Glossary dossiers (click any card or paper badge!), create Z=119 nuclei, or jump to 2026+ CERN Research!',
         nextHref: '/research',
         nextLabel: 'Next: 2026+ CERN Research',
       };
@@ -132,7 +132,7 @@ function MissMinutesInner() {
     }
     return {
       badge: 'PARTON PLATFORM ORCHESTRATOR',
-      text: 'Navigate end-to-end across CERN Colliders, 10 Animated Formulas, Complete Glossary, Rocket Propellants, Black Holes & 2026 Research—or press ? for shortcuts.',
+      text: 'Navigate end-to-end across CERN Colliders, 14 Animated Formulas, 45 Glossary Terms, Rockets, Re-entry, Exoplanets, Black Holes & 2026 Research—or press ? for shortcuts.',
       nextHref: '/simulations?module=lhc',
       nextLabel: 'Start Collider Sim',
     };
@@ -179,14 +179,14 @@ function MissMinutesInner() {
           onClick={() => setOpen(false)}
           className="px-2 py-1 bg-[#23160A] hover:bg-black border border-[#4A2E10] text-cern-cyan truncate"
         >
-          10 Animated Formulas →
+          14 Animated Formulas →
         </Link>
         <Link
           href="/learn?tab=glossary"
           onClick={() => setOpen(false)}
           className="px-2 py-1 bg-[#23160A] hover:bg-black border border-[#4A2E10] text-emerald-400 truncate"
         >
-          Full 36-Term Glossary →
+          Full 45-Term Glossary →
         </Link>
         <Link
           href="/simulations?module=rocket-aero&sub=test-stand"

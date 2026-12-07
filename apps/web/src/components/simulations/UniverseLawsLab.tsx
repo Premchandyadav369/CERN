@@ -13,6 +13,13 @@ import {
   calculateNeutronStarPhysics,
   calculateKerrBlackHolePhysics,
   calculateOrbitalAndLagrangePhysics,
+  calculateSupernovaPhysics,
+  calculateTidalDisruptionPhysics,
+  calculateExoplanetTransitPhysics,
+  calculateAlcubierreWarpPhysics,
+  calculateSpaceWeatherPhysics,
+  calculateKesslerCascadePhysics,
+  type TidalObjectType,
 } from '@cern-x/sim-core';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
@@ -58,6 +65,12 @@ export type UniverseMode =
   | 'lensing'
   | 'kerr-bh'
   | 'lagrange-orbits'
+  | 'supernova'
+  | 'spaghettification'
+  | 'exoplanets'
+  | 'alcubierre'
+  | 'space-weather'
+  | 'kessler'
   | 'gw-merger'
   | 'pulsar-stars'
   | 'cosmos-hawking'
@@ -71,6 +84,12 @@ const UNIVERSE_MODES: { id: UniverseMode; subtitle: string; label: string; group
   { id: 'lensing', subtitle: 'Curved Geodesics', label: 'Why Gravity Bends Light', group: 'native', icon: Eye },
   { id: 'kerr-bh', subtitle: 'Spin a* · Ergosphere Jets', label: 'Kerr Black Holes & Penrose', group: 'native', icon: Sparkles },
   { id: 'lagrange-orbits', subtitle: 'L1–L5 · JWST Halo · Hohmann', label: 'Lagrange Points & Orbits', group: 'native', icon: Compass },
+  { id: 'supernova', subtitle: 'Chandrasekhar · Remnants', label: 'Supernovae & Star Fates', group: 'native', icon: Flame },
+  { id: 'spaghettification', subtitle: 'Roche Limit · Tidal Tear', label: 'Spaghettification (TDE)', group: 'native', icon: GitMerge },
+  { id: 'exoplanets', subtitle: 'Transit Dip · Goldilocks HZ', label: 'Exoplanets & Biosignatures', group: 'native', icon: Eye },
+  { id: 'alcubierre', subtitle: 'Warp Bubble · Negative Energy', label: 'Alcubierre Warp Drive', group: 'native', icon: Rocket },
+  { id: 'space-weather', subtitle: 'CME Bow Shock · Auroras', label: 'Solar CME & Magnetosphere', group: 'native', icon: Radio },
+  { id: 'kessler', subtitle: 'LEO Shell · Runaway R₀', label: 'Kessler Debris Cascade', group: 'native', icon: AlertTriangle },
   { id: 'gw-merger', subtitle: 'LIGO Chirp & Ripples', label: 'Gravitational Waves', group: 'native', icon: Waves },
   { id: 'pulsar-stars', subtitle: 'Teaspoon Density & c', label: 'Pulsars & Neutron Stars', group: 'native', icon: Radio },
   { id: 'cosmos-hawking', subtitle: 'Hawking & Redshift', label: 'Expanding Space & Pairs', group: 'native', icon: Flame },
@@ -138,6 +157,33 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
   const [startOrbitKm, setStartOrbitKm] = useState<number>(400);
   const [targetOrbitKm, setTargetOrbitKm] = useState<number>(35786);
 
+  // 9. Supernova & Stellar Fates
+  const [starMassSolar, setStarMassSolar] = useState<number>(15.0);
+
+  // 10. Tidal Spaghettification (TDE)
+  const [tidalBhSolar, setTidalBhSolar] = useState<number>(10);
+  const [tidalDistKm, setTidalDistKm] = useState<number>(1400);
+  const [tidalObj, setTidalObj] = useState<TidalObjectType>('astronaut');
+
+  // 11. Exoplanets & Goldilocks Zone
+  const [exoStarSolar, setExoStarSolar] = useState<number>(1.0);
+  const [exoPlanetRe, setExoPlanetRe] = useState<number>(2.4);
+  const [exoPeriodDays, setExoPeriodDays] = useState<number>(365);
+
+  // 12. Alcubierre Warp Bubble
+  const [warpFactorC, setWarpFactorC] = useState<number>(12.0);
+  const [warpSigmaM, setWarpSigmaM] = useState<number>(6.0);
+
+  // 13. Space Weather CME & Magnetosphere
+  const [cmeSpeedKmS, setCmeSpeedKmS] = useState<number>(1450);
+  const [cmeDensityCm3, setCmeDensityCm3] = useState<number>(28);
+  const [bzSouthNt, setBzSouthNt] = useState<number>(-22);
+
+  // 14. Kessler Syndrome Debris Cascade
+  const [kesslerAltKm, setKesslerAltKm] = useState<number>(780);
+  const [kesslerSats, setKesslerSats] = useState<number>(18000);
+  const [kesslerDeorbitYrs, setKesslerDeorbitYrs] = useState<number>(45);
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef<number>(0);
   const pulseRef = useRef<number>(1);
@@ -180,6 +226,27 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
   const lagrange = useMemo(
     () => calculateOrbitalAndLagrangePhysics(startOrbitKm, targetOrbitKm),
     [startOrbitKm, targetOrbitKm]
+  );
+  const supernova = useMemo(() => calculateSupernovaPhysics(starMassSolar), [starMassSolar]);
+  const tidal = useMemo(
+    () => calculateTidalDisruptionPhysics(tidalBhSolar, tidalDistKm, tidalObj),
+    [tidalBhSolar, tidalDistKm, tidalObj]
+  );
+  const exoplanet = useMemo(
+    () => calculateExoplanetTransitPhysics(exoStarSolar, exoPlanetRe, exoPeriodDays, 89.6, Math.pow(exoPlanetRe, 2.1)),
+    [exoStarSolar, exoPlanetRe, exoPeriodDays]
+  );
+  const warp = useMemo(
+    () => calculateAlcubierreWarpPhysics(warpFactorC, 100, warpSigmaM),
+    [warpFactorC, warpSigmaM]
+  );
+  const spaceWeather = useMemo(
+    () => calculateSpaceWeatherPhysics(cmeSpeedKmS, cmeDensityCm3, bzSouthNt),
+    [cmeSpeedKmS, cmeDensityCm3, bzSouthNt]
+  );
+  const kessler = useMemo(
+    () => calculateKesslerCascadePhysics(kesslerAltKm, kesslerSats, 5, kesslerDeorbitYrs),
+    [kesslerAltKm, kesslerSats, kesslerDeorbitYrs]
   );
 
   // Live Quantitative SVG Curve for Left Control Deck
@@ -312,6 +379,114 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         threshLabel: 'GEO 35,786km',
       };
     }
+    if (mode === 'supernova') {
+      for (let i = 0; i <= 30; i++) {
+        const m = 0.8 + (i / 30) * 39.2;
+        const rm = calculateSupernovaPhysics(m).remnantMassSolar;
+        const x = 14 + ((m - 0.8) / 39.2) * 252;
+        const y = 84 - Math.min(72, (rm / 15) * 70);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: 'Compact Remnant Mass (WD -> NS -> BH) vs Star Mass',
+        legend: 'M☉ Remnant',
+        path: pts.join(' '),
+        dotX: 14 + ((Math.min(40, starMassSolar) - 0.8) / 39.2) * 252,
+        dotY: 84 - Math.min(72, (supernova.remnantMassSolar / 15) * 70),
+        threshX: 14 + ((8.0 - 0.8) / 39.2) * 252,
+        threshLabel: '8 M☉ SN Trigger',
+      };
+    }
+    if (mode === 'spaghettification') {
+      for (let i = 0; i <= 30; i++) {
+        const d = Math.max(40, tidal.schwarzschildRadiusKm * 1.1) + (i / 30) * 9000;
+        const gGrad = Math.log10(Math.max(1, calculateTidalDisruptionPhysics(tidalBhSolar, d, tidalObj).tidalGradientG));
+        const x = 14 + (i / 30) * 252;
+        const y = 84 - Math.min(72, (gGrad / 7) * 70);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: 'Log10 Tidal Acceleration Gradient (1/r³) vs Distance',
+        legend: 'log10(g)',
+        path: pts.join(' '),
+        dotX: 14 + Math.min(1, tidalDistKm / 9000) * 252,
+        dotY: 84 - Math.min(72, (Math.log10(Math.max(1, tidal.tidalGradientG)) / 7) * 70),
+        threshX: 14 + Math.min(1, tidal.rocheLimitKm / 9000) * 252,
+        threshLabel: 'Tidal Disruption',
+      };
+    }
+    if (mode === 'exoplanets') {
+      for (let i = 0; i <= 30; i++) {
+        const rp = 0.5 + (i / 30) * 11.5;
+        const depth = calculateExoplanetTransitPhysics(exoStarSolar, rp, exoPeriodDays).transitDepthPct;
+        const x = 14 + ((rp - 0.5) / 11.5) * 252;
+        const y = 84 - Math.min(72, (depth / 2.5) * 70);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: 'Starlight Transit Dip ΔF = (Rp/R*)² vs Planet Radius',
+        legend: '% Light Dip',
+        path: pts.join(' '),
+        dotX: 14 + ((Math.min(12, exoPlanetRe) - 0.5) / 11.5) * 252,
+        dotY: 84 - Math.min(72, (exoplanet.transitDepthPct / 2.5) * 70),
+        threshX: 14 + ((1.0 - 0.5) / 11.5) * 252,
+        threshLabel: '1.0 R⊕ Earth',
+      };
+    }
+    if (mode === 'alcubierre') {
+      for (let i = 0; i <= 30; i++) {
+        const wc = 1 + (i / 30) * 49;
+        const days = calculateAlcubierreWarpPhysics(wc, 100, warpSigmaM).proximaCentauriDays;
+        const x = 14 + ((wc - 1) / 49) * 252;
+        const y = 84 - Math.min(72, (days / 1600) * 70);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: 'Proxima Centauri (4.25 ly) Transit Days vs Warp Factor',
+        legend: 'Days',
+        path: pts.join(' '),
+        dotX: 14 + ((Math.min(50, warpFactorC) - 1) / 49) * 252,
+        dotY: 84 - Math.min(72, (warp.proximaCentauriDays / 1600) * 70),
+        threshX: 14 + ((10 - 1) / 49) * 252,
+        threshLabel: '10c Cruise',
+      };
+    }
+    if (mode === 'space-weather') {
+      for (let i = 0; i <= 30; i++) {
+        const v = 300 + (i / 30) * 2700;
+        const rmp = calculateSpaceWeatherPhysics(v, cmeDensityCm3, bzSouthNt).magnetopauseEarthRadii;
+        const x = 14 + ((v - 300) / 2700) * 252;
+        const y = 84 - Math.min(72, (rmp / 13) * 70);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: 'Magnetopause Standoff (R_E) vs CME Solar Wind Speed',
+        legend: 'Earth Radii',
+        path: pts.join(' '),
+        dotX: 14 + ((Math.min(3000, cmeSpeedKmS) - 300) / 2700) * 252,
+        dotY: 84 - Math.min(72, (spaceWeather.magnetopauseEarthRadii / 13) * 70),
+        threshX: 14 + ((1800 - 300) / 2700) * 252,
+        threshLabel: '6.6 R_E GEO Danger',
+      };
+    }
+    if (mode === 'kessler') {
+      for (let i = 0; i <= 30; i++) {
+        const sats = 1000 + (i / 30) * 39000;
+        const r0 = calculateKesslerCascadePhysics(kesslerAltKm, sats, 5, kesslerDeorbitYrs).reproductionNumberR0;
+        const x = 14 + ((sats - 1000) / 39000) * 252;
+        const y = 84 - Math.min(72, (r0 / 4.0) * 70);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: 'Debris Reproduction Factor R₀ vs Satellite Count',
+        legend: 'R₀ (>=1 Runaway)',
+        path: pts.join(' '),
+        dotX: 14 + ((Math.min(40000, kesslerSats) - 1000) / 39000) * 252,
+        dotY: 84 - Math.min(72, (kessler.reproductionNumberR0 / 4.0) * 70),
+        threshX: 140,
+        threshLabel: 'R₀ = 1.0 Runaway',
+      };
+    }
     // cosmos-hawking: H(a) evolution
     for (let i = 0; i <= 30; i++) {
       const a = 0.25 + (i / 30) * 1.45;
@@ -352,6 +527,29 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
     kerr.progradeIscoRg,
     targetOrbitKm,
     lagrange.hohmannTotalDeltaVKmS,
+    starMassSolar,
+    supernova.remnantMassSolar,
+    tidalBhSolar,
+    tidalDistKm,
+    tidalObj,
+    tidal.tidalGradientG,
+    tidal.rocheLimitKm,
+    tidal.schwarzschildRadiusKm,
+    exoStarSolar,
+    exoPlanetRe,
+    exoPeriodDays,
+    exoplanet.transitDepthPct,
+    warpFactorC,
+    warpSigmaM,
+    warp.proximaCentauriDays,
+    cmeSpeedKmS,
+    cmeDensityCm3,
+    bzSouthNt,
+    spaceWeather.magnetopauseEarthRadii,
+    kesslerAltKm,
+    kesslerSats,
+    kesslerDeorbitYrs,
+    kessler.reproductionNumberR0,
   ]);
 
   // First-Grade HiDPI 60 FPS Universe Canvas using shared @/lib/cernVisuals
@@ -362,6 +560,12 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       mode !== 'kerr-bh' &&
       mode !== 'wormhole' &&
       mode !== 'lagrange-orbits' &&
+      mode !== 'supernova' &&
+      mode !== 'spaghettification' &&
+      mode !== 'exoplanets' &&
+      mode !== 'alcubierre' &&
+      mode !== 'space-weather' &&
+      mode !== 'kessler' &&
       mode !== 'gw-merger' &&
       mode !== 'pulsar-stars' &&
       mode !== 'cosmos-hawking'
@@ -1250,6 +1454,389 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           24,
           stripTop + 23
         );
+      } else if (mode === 'supernova') {
+        const cx = w * 0.5;
+        const cy = h * 0.45;
+        const burst = ((t * 0.28) % 1);
+
+        if (!supernova.triggersCoreCollapse) {
+          // Gentle Red Giant shedding Emerald/Cyan Planetary Nebula around White Dwarf
+          const shellR = 38 + burst * 110;
+          drawAdditiveGlowDot(ctx, cx, cy, shellR, '56, 189, 248', 0.35 * (1 - burst * 0.5));
+          ctx.strokeStyle = 'rgba(0, 255, 102, 0.5)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, shellR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          drawAdditiveGlowDot(ctx, cx, cy, 18, '224, 242, 254', 0.95);
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Onion-shell pre-collapse phase (burst < 0.25) -> Violent Shockwave + Crab Nebula Filaments
+          if (burst < 0.25) {
+            const shellColors = ['#38BDF8', '#00FF66', '#FBBF24', '#F97316', '#EF4444'];
+            for (let s = 4; s >= 0; s--) {
+              ctx.fillStyle = shellColors[s];
+              ctx.beginPath();
+              ctx.arc(cx, cy, 18 + s * 13 * (1 - burst * 2.2), 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#94A3B8';
+            ctx.font = '600 9px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('IRON CORE REACHING 1.44 M☉ CHANDRASEKHAR LIMIT...', cx, cy - 82);
+          } else {
+            const shockP = (burst - 0.25) / 0.75;
+            const shockR = 14 + shockP * 145;
+            const isBh = supernova.remnantType === 'STELLAR BLACK HOLE';
+            drawAdditiveGlowDot(ctx, cx, cy, shockR * 1.15, isBh ? '168, 85, 247' : '56, 189, 248', 0.55 * (1 - shockP * 0.4));
+
+            // Expanding Supernova Nebula Filaments
+            for (let f = 0; f < 16; f++) {
+              const ang = (f * Math.PI) / 8 + Math.sin(t + f) * 0.08;
+              ctx.strokeStyle = f % 2 === 0 ? 'rgba(0, 229, 255, 0.72)' : 'rgba(251, 146, 60, 0.68)';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(ang) * (shockR * 0.45), cy + Math.sin(ang) * (shockR * 0.45));
+              ctx.lineTo(cx + Math.cos(ang) * shockR, cy + Math.sin(ang) * shockR);
+              ctx.stroke();
+            }
+
+            if (isBh) {
+              ctx.fillStyle = '#000';
+              ctx.strokeStyle = '#A855F7';
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            } else {
+              drawAdditiveGlowDot(ctx, cx, cy, 16, '0, 229, 255', 0.98);
+              ctx.fillStyle = '#FFFFFF';
+              ctx.beginPath();
+              ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        const stripTop = h - 54;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.45)';
+        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.fillStyle = '#FBBF24';
+        ctx.font = '600 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `STAR ${starMassSolar.toFixed(1)} M☉ -> REMNANT: ${supernova.remnantType} (${supernova.remnantMassSolar.toFixed(2)} M☉) · BLAST ${Math.round(supernova.shockSpeedKmS).toLocaleString()} km/s`,
+          24,
+          stripTop + 23
+        );
+      } else if (mode === 'spaghettification') {
+        const bhX = w * 0.25;
+        const cy = h * 0.46;
+        const bhR = 34;
+
+        // Horizon + Roche / Tensile Disruption Boundary Ring
+        const rochePx = tidal.spaghettifiesOutsideHorizon ? 148 : 26;
+        ctx.strokeStyle = tidal.spaghettifiesOutsideHorizon ? '#EF4444' : '#38BDF8';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(bhX, cy, rochePx, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = tidal.spaghettifiesOutsideHorizon ? '#EF4444' : '#38BDF8';
+        ctx.font = '600 8.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(tidal.spaghettifiesOutsideHorizon ? 'TIDAL TEAR LIMIT (OUTSIDE HORIZON!)' : 'SMBH: CROSSES HORIZON INTACT', bhX + 22, cy - rochePx + 14);
+
+        drawAdditiveGlowDot(ctx, bhX, cy, 62, '168, 85, 247', 0.6);
+        ctx.fillStyle = '#000';
+        ctx.strokeStyle = '#FF0055';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(bhX, cy, bhR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Infaling object (Astronaut / Probe / Star) stretching longitudinally into spaghetti filaments
+        const distNorm = Math.min(1, Math.max(0.05, tidalDistKm / 5000));
+        const objX = bhX + bhR + 24 + distNorm * (w - bhX - 150);
+        const stretchFactor = tidal.disruptionActive ? 4.8 : Math.min(3.5, 1 + Math.log10(Math.max(1, tidal.tidalGradientG)) * 0.75);
+        const baseColor = tidalObj === 'star' ? '251, 191, 36' : tidalObj === 'probe' ? '0, 229, 255' : '248, 113, 113';
+
+        if (tidal.disruptionActive) {
+          // Luminous tidal stream spiraling into black hole
+          for (let k = 0; k < 28; k++) {
+            const u = k / 27;
+            const sx = objX - u * (objX - bhX - bhR);
+            const sy = cy + Math.sin(u * 4 + t * 4) * (12 * (1 - u));
+            drawAdditiveGlowDot(ctx, sx, sy, 6 + (1 - u) * 5, baseColor, 0.85);
+          }
+        }
+        ctx.save();
+        ctx.translate(objX, cy);
+        ctx.scale(stretchFactor, 1 / Math.sqrt(stretchFactor));
+        drawAdditiveGlowDot(ctx, 0, 0, 22, baseColor, 0.9);
+        ctx.fillStyle = tidalObj === 'star' ? '#FBBF24' : '#E2E8F0';
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const stripTop = h - 54;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.strokeStyle = tidal.disruptionActive ? 'rgba(239, 68, 68, 0.55)' : 'rgba(0, 229, 255, 0.35)';
+        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.fillStyle = tidal.disruptionActive ? '#EF4444' : '#00E5FF';
+        ctx.font = '600 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `${tidal.regime} · TIDAL GRADIENT = ${tidal.tidalGradientG > 1000 ? tidal.tidalGradientG.toExponential(1) : tidal.tidalGradientG.toFixed(1)} g · ROCHE = ${Math.round(tidal.rocheLimitKm).toLocaleString()} km`,
+          24,
+          stripTop + 23
+        );
+      } else if (mode === 'exoplanets') {
+        const cx = w * 0.36;
+        const cy = h * 0.42;
+        const starR = 26 * Math.min(1.5, Math.pow(exoStarSolar, 0.5));
+        const starRgb = exoStarSolar < 0.6 ? '248, 113, 113' : exoStarSolar > 1.3 ? '147, 197, 253' : '251, 191, 36';
+
+        // Habitable Goldilocks Ring
+        const hzInnerPx = 56 * Math.sqrt(exoplanet.habitableInnerAu);
+        const hzOuterPx = 66 * Math.sqrt(exoplanet.habitableOuterAu);
+        ctx.strokeStyle = 'rgba(0, 255, 102, 0.25)';
+        ctx.lineWidth = Math.max(8, hzOuterPx - hzInnerPx);
+        ctx.beginPath();
+        ctx.arc(cx, cy, (hzInnerPx + hzOuterPx) * 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 1.5;
+
+        const orbitPx = Math.min(145, Math.max(36, exoplanet.semiMajorAxisAu * 60));
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, orbitPx, orbitPx * 0.28, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Wobble Star around barycenter
+        const orbAng = t * 1.1;
+        const wobX = cx - Math.cos(orbAng) * 3;
+        drawAdditiveGlowDot(ctx, wobX, cy, starR * 1.8, starRgb, 0.9);
+        ctx.fillStyle = exoStarSolar < 0.6 ? '#FCA5A5' : '#FEF08A';
+        ctx.beginPath();
+        ctx.arc(wobX, cy, starR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const px = cx + Math.cos(orbAng) * orbitPx;
+        const py = cy + Math.sin(orbAng) * orbitPx * 0.28;
+        const planetR = Math.max(3.5, Math.min(13, 2.5 + exoPlanetRe * 0.75));
+        const transitingNow = Math.sin(orbAng) > 0 && Math.abs(px - wobX) < starR + planetR;
+        if (Math.sin(orbAng) >= 0) {
+          ctx.fillStyle = exoplanet.habitabilityZone.includes('GOLDILOCKS') ? '#38BDF8' : '#94A3B8';
+          ctx.beginPath();
+          ctx.arc(px, py, planetR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Right Panel: Live Photometric Transit Light Curve
+        const lcX = w * 0.68;
+        const lcW = w * 0.28;
+        const lcPts: { x: number; y: number }[] = [];
+        for (let i = 0; i <= 40; i++) {
+          const u = i / 40;
+          const phase = (u - 0.5) * 2;
+          const inDip = Math.abs(phase) < 0.22;
+          const dipFrac = inDip ? Math.cos((phase / 0.22) * Math.PI * 0.5) : 0;
+          const dipPx = Math.min(55, 8 + dipFrac * exoplanet.transitDepthPct * 26);
+          lcPts.push({ x: lcX + u * lcW, y: 88 + dipPx });
+        }
+        drawPhosphorCurve(ctx, lcPts, '#00E5FF', 2.2);
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '600 8.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('TRANSIT LIGHT CURVE (ΔF)', lcX, 68);
+        ctx.fillStyle = transitingNow ? '#FFE600' : '#00FF66';
+        ctx.fillText(transitingNow ? '● TRANSIT DIP LIVE!' : 'OUT OF TRANSIT (100% FLUX)', lcX, 168);
+
+        const stripTop = h - 54;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.strokeStyle = 'rgba(0, 255, 102, 0.35)';
+        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.fillStyle = '#00FF66';
+        ctx.font = '600 9.5px monospace';
+        ctx.fillText(
+          `${exoplanet.habitabilityZone} · T_eq=${Math.round(exoplanet.equilibriumTempK)} K · DIP=${exoplanet.transitDepthPpm.toFixed(0)} ppm`,
+          24,
+          stripTop + 23
+        );
+      } else if (mode === 'alcubierre') {
+        const cx = w * 0.5;
+        const cy = h * 0.45;
+        const shipLen = 42;
+
+        // Flowing Spacetime Grid compressed ahead (+x) & expanded behind (-x)
+        for (let gx = 0; gx < 22; gx++) {
+          const rawX = (((gx / 22) - ((t * 0.16 * Math.min(4, warpFactorC * 0.25)) % 1)) + 1) % 1;
+          const x = 24 + rawX * (w - 48);
+          const dx = (x - cx) / 75;
+          const warpCompress = Math.exp(-dx * dx) * 14 * (dx > 0 ? -1 : 1);
+          const pts: { x: number; y: number }[] = [];
+          for (let iy = 0; iy <= 14; iy++) {
+            const y = 38 + (iy / 14) * (h - 110);
+            const dy = (y - cy) / 70;
+            const pinch = Math.exp(-(dx * dx + dy * dy)) * 18;
+            pts.push({ x: x + warpCompress + (dx > 0 ? -pinch : pinch) * 0.4, y });
+          }
+          drawPhosphorCurve(ctx, pts, 'rgba(56, 189, 248, 0.42)', 1.1, 0.6);
+        }
+
+        // Negative-Energy Warp Torus Ring surrounding flat local ship bubble
+        drawAdditiveGlowDot(ctx, cx, cy, 86, '168, 85, 247', 0.45);
+        ctx.strokeStyle = '#A855F7';
+        ctx.lineWidth = Math.max(2, Math.min(7, 14 / Math.max(1, warpSigmaM)));
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 78, 52, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 1.5;
+
+        // Starship sitting inside flat center (zero local G-force!)
+        ctx.fillStyle = '#E2E8F0';
+        ctx.beginPath();
+        ctx.moveTo(cx + shipLen * 0.65, cy);
+        ctx.lineTo(cx - shipLen * 0.45, cy - 14);
+        ctx.lineTo(cx - shipLen * 0.25, cy);
+        ctx.lineTo(cx - shipLen * 0.45, cy + 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#00E5FF';
+        ctx.font = '600 8.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('LOCAL FLAT BUBBLE (dτ/dt = 1.000)', cx, cy - 64);
+
+        const stripTop = h - 54;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.fillStyle = '#C084FC';
+        ctx.font = '600 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `WARP ${warpFactorC.toFixed(1)}c · PROXIMA CENTAURI = ${Math.round(warp.proximaCentauriDays)} DAYS · |ρ_exotic| = ${warp.negativeEnergyDensityJm3.toExponential(1)} J/m³`,
+          24,
+          stripTop + 23
+        );
+      } else if (mode === 'space-weather') {
+        const sunX = 54;
+        const earthX = w * 0.72;
+        const cy = h * 0.45;
+
+        // Flaring Sun on Left + CME Plasma Wave Fronts
+        drawAdditiveGlowDot(ctx, sunX, cy, 46, '251, 146, 60', 0.95);
+        ctx.fillStyle = '#FBBF24';
+        ctx.beginPath();
+        ctx.arc(sunX, cy, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        const mpDistPx = 42 + spaceWeather.magnetopauseEarthRadii * 11;
+        for (let p = 0; p < 24; p++) {
+          const frac = ((t * (0.45 + cmeSpeedKmS / 2500) + p * 0.13) % 1);
+          const px = sunX + 26 + frac * (earthX - mpDistPx - sunX - 18);
+          const py = cy + Math.sin(p * 1.9 + t * 2) * (18 + frac * 72);
+          drawAdditiveGlowDot(ctx, px, py, 6, spaceWeather.geoSatExposed ? '239, 68, 68' : '251, 191, 36', 0.75);
+        }
+
+        // Bow Shock & Compressed Magnetopause Parabolic Arc
+        ctx.strokeStyle = spaceWeather.geoSatExposed ? '#EF4444' : '#00E5FF';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(earthX + mpDistPx * 0.35, cy, mpDistPx * 1.25, Math.PI * 0.65, Math.PI * 1.35);
+        ctx.stroke();
+        ctx.lineWidth = 1.5;
+
+        // Dipolar Field Loops & Shimmering Polar Aurora Curtains
+        for (const sign of [-1, 1]) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(earthX, cy + sign * 24, 28, 18, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          drawAdditiveGlowDot(ctx, earthX, cy + sign * 20, 14 + spaceWeather.kpIndex * 1.4, '0, 255, 102', 0.85);
+        }
+
+        // Earth Core
+        ctx.fillStyle = '#0284C7';
+        ctx.beginPath();
+        ctx.arc(earthX, cy, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#38BDF8';
+        ctx.stroke();
+
+        const stripTop = h - 54;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.strokeStyle = spaceWeather.geoSatExposed ? 'rgba(239, 68, 68, 0.55)' : 'rgba(0, 255, 102, 0.35)';
+        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.fillStyle = spaceWeather.geoSatExposed ? '#EF4444' : '#00FF66';
+        ctx.font = '600 9.5px monospace';
+        ctx.fillText(
+          `${spaceWeather.stormScale} · Kp=${spaceWeather.kpIndex.toFixed(1)} · MAGNETOPAUSE=${spaceWeather.magnetopauseEarthRadii.toFixed(1)} R_E · AURORA=${Math.round(spaceWeather.auroraLatitudeDeg)}° LAT`,
+          24,
+          stripTop + 23
+        );
+      } else if (mode === 'kessler') {
+        const cx = w * 0.5;
+        const cy = h * 0.45;
+        const earthR = 44;
+
+        drawAdditiveGlowDot(ctx, cx, cy, 62, '56, 189, 248', 0.45);
+        ctx.fillStyle = '#0369A1';
+        ctx.beginPath();
+        ctx.arc(cx, cy, earthR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#38BDF8';
+        ctx.stroke();
+
+        const shellR = earthR + 22 + Math.min(82, (kesslerAltKm / 2000) * 58);
+        ctx.strokeStyle = kessler.kesslerRunaway ? 'rgba(239, 68, 68, 0.45)' : 'rgba(0, 255, 102, 0.35)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, shellR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const visSats = Math.min(48, Math.max(8, Math.round(kesslerSats / 650)));
+        for (let i = 0; i < visSats; i++) {
+          const ang = (i / visSats) * Math.PI * 2 + t * (0.65 + (i % 3) * 0.14);
+          const sx = cx + Math.cos(ang) * shellR;
+          const sy = cy + Math.sin(ang) * (shellR * 0.62);
+          ctx.fillStyle = '#00FF66';
+          ctx.fillRect(sx - 2, sy - 2, 4, 4);
+        }
+
+        const fragCount = kessler.kesslerRunaway ? 46 : 10;
+        for (let f = 0; f < fragCount; f++) {
+          const ang = (f / fragCount) * Math.PI * 2 - t * (0.95 + (f % 4) * 0.15);
+          const rJit = shellR + Math.sin(f * 3.1 + t) * (kessler.kesslerRunaway ? 24 : 8);
+          const fx = cx + Math.cos(ang) * rJit;
+          const fy = cy + Math.sin(ang) * (rJit * 0.62);
+          drawAdditiveGlowDot(ctx, fx, fy, kessler.kesslerRunaway ? 6 : 4, '239, 68, 68', 0.85);
+        }
+
+        const stripTop = h - 54;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 38);
+        ctx.strokeStyle = kessler.kesslerRunaway ? 'rgba(239, 68, 68, 0.55)' : 'rgba(0, 255, 102, 0.35)';
+        ctx.strokeRect(16, stripTop, w - 32, 38);
+        ctx.fillStyle = kessler.kesslerRunaway ? '#EF4444' : '#00FF66';
+        ctx.font = '600 9.5px monospace';
+        ctx.fillText(
+          `${kessler.kesslerRunaway ? 'KESSLER RUNAWAY' : 'STABLE SHELL'} · R₀=${kessler.reproductionNumberR0.toFixed(2)} · 20-YR FRAGS=${kessler.projectedFragmentsYear20.toLocaleString()} · IMPACT=${kessler.meanCollisionVelocityKmS.toFixed(1)} km/s`,
+          24,
+          stripTop + 23
+        );
       }
 
       // Top Left Telemetry Badge
@@ -1300,6 +1887,27 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
     startOrbitKm,
     targetOrbitKm,
     lagrange,
+    starMassSolar,
+    supernova,
+    tidalBhSolar,
+    tidalDistKm,
+    tidalObj,
+    tidal,
+    exoStarSolar,
+    exoPlanetRe,
+    exoPeriodDays,
+    exoplanet,
+    warpFactorC,
+    warpSigmaM,
+    warp,
+    cmeSpeedKmS,
+    cmeDensityCm3,
+    bzSouthNt,
+    spaceWeather,
+    kesslerAltKm,
+    kesslerSats,
+    kesslerDeorbitYrs,
+    kessler,
     reduceMotion,
   ]);
 
@@ -1309,6 +1917,12 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
     mode === 'kerr-bh' ||
     mode === 'wormhole' ||
     mode === 'lagrange-orbits' ||
+    mode === 'supernova' ||
+    mode === 'spaghettification' ||
+    mode === 'exoplanets' ||
+    mode === 'alcubierre' ||
+    mode === 'space-weather' ||
+    mode === 'kessler' ||
     mode === 'gw-merger' ||
     mode === 'pulsar-stars' ||
     mode === 'cosmos-hawking';
@@ -1320,10 +1934,10 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-mono font-semibold text-white">
-              Deep Space, General Relativity &amp; Cosmology Hub (11 Integrated Labs)
+              Deep Space, General Relativity &amp; Cosmology Hub (17 Integrated Labs)
             </span>
             <span className="px-2 py-0.5 bg-canvas-sub border border-black text-[10px] font-mono text-cern-cyan">
-              8 Space/GR Labs + 3 CERN Cosmos Labs
+              14 Space/GR Labs + 3 CERN Cosmos Labs
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -1383,6 +1997,18 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             ? 'ELI5: Wormholes & Why Exotic Negative Energy Stops Collapse'
             : mode === 'lagrange-orbits'
             ? 'ELI5: Lagrange Points (Cosmic Parking Spots) & Orbital Hohmann Transfers'
+            : mode === 'supernova'
+            ? 'ELI5: Stellar Fusion Onion Shells & Supernova Explosions'
+            : mode === 'spaghettification'
+            ? 'ELI5: Tidal Spaghettification (Stretched Like Noodle Dough!)'
+            : mode === 'exoplanets'
+            ? 'ELI5: Hunting Exoplanets by Tiny Starlight Shadows (Transits!)'
+            : mode === 'alcubierre'
+            ? 'ELI5: Alcubierre Warp Bubble (Shrinking Space Ahead, Stretching Behind)'
+            : mode === 'space-weather'
+            ? 'ELI5: Solar Storms (CMEs) & Earth’s Invisible Magnetic Shield'
+            : mode === 'kessler'
+            ? 'ELI5: Kessler Syndrome (The Cosmic Space-Junk Domino Chain)'
             : mode === 'gw-merger'
             ? 'ELI5: LIGO Gravitational Waves (Ripples in Spacetime Itself!)'
             : mode === 'pulsar-stars'
@@ -1400,6 +2026,18 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             ? 'Draw two dots at opposite ends of a sheet of paper: normally you walk all the way across. Fold the paper and poke a short pencil tunnel between them—you can literally look through the tunnel mouth into another galaxy, needing negative quantum energy so gravity doesn’t slam it shut!'
             : mode === 'lagrange-orbits'
             ? 'Between two giant tugging magnets (Sun and Earth), there are 5 special balance pockets (L1–L5) where a telescope like James Webb can park using almost zero fuel! To jump between orbits efficiently, rockets ride an elliptical Hohmann bridge using just two short engine burns.'
+            : mode === 'supernova'
+            ? 'Stars burn heavier elements in onion layers just to hold back their own crushing weight. Once a giant star fuses Silicon into Iron (> 1.44 Suns Chandrasekhar limit), Iron cannot make energy—so the core collapses in milliseconds and blasts its outer layers out faster than 10,000 km/s!'
+            : mode === 'spaghettification'
+            ? 'Gravity pulls harder on your feet than your head if your feet are closer to a black hole! Near a small black hole, that difference stretches an astronaut or whole star into a glowing spaghetti stream OUTSIDE the horizon—whereas a giant galactic black hole lets you cross smoothly intact!'
+            : mode === 'exoplanets'
+            ? 'We cannot easily see a dim planet next to a blinding star light-years away—but when the planet passes right in front of its star like a tiny moth flying past a stadium floodlight, telescopes measure the tiny 0.01%–1% dip in brightness!'
+            : mode === 'alcubierre'
+            ? 'Even if a runner cannot sprint faster than light on a treadmill, what if the treadmill carpet itself shrinks in front of you and stretches behind you? Inside the calm flat bubble center, passengers feel ZERO g-force and their clocks tick normally!'
+            : mode === 'space-weather'
+            ? 'Every so often the Sun hurls billion-ton ionized magnetic plasma clouds (CMEs) at Earth at millions of km/h. Earth’s magnetic dipole catches the blast like a cosmic umbrella—channeling charged particles to the poles to paint neon-green Auroras!'
+            : mode === 'kessler'
+            ? 'At 28,000 km/h in Low Earth Orbit, even a 1 cm aluminum bolt hits with hand-grenade energy! If dense satellite shells let junk linger too long (R₀ ≥ 1), each crash spawns hundreds more bullets in a runaway orbital chain reaction!'
             : mode === 'gw-merger'
             ? 'Drop two spinning stones closer and closer together on a still lake: the water ripples faster and faster until splash! When two black holes collide, they ripple actual distances across Earth by a fraction of a proton width!'
             : mode === 'pulsar-stars'
@@ -1413,6 +2051,18 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             ? 'Rapid spin (a* → 0.998) shrinks the stable inner orbit from 6 r_g all the way down to 1.24 r_g!'
             : mode === 'lagrange-orbits'
             ? 'Sun–Earth L2 sits 1.50 million km behind Earth—protecting JWST from Sun & Earth heat simultaneously.'
+            : mode === 'supernova'
+            ? 'Sub-8 M☉ stars shed gentle Planetary Nebulae & White Dwarfs; ≥8 M☉ collapse at 1.44 M☉ Chandrasekhar limit!'
+            : mode === 'spaghettification'
+            ? 'Tidal force gradient drops steeply with black hole horizon size: supermassive BHs have gentle horizon tides!'
+            : mode === 'exoplanets'
+            ? 'Transit depth ΔF = (Rp / R*)² measures planet radius; Habitable Zone glows emerald where liquid water survives!'
+            : mode === 'alcubierre'
+            ? 'Locally v = 0 inside bubble core (no special relativity violation), but walls demand negative Casimir energy density.'
+            : mode === 'space-weather'
+            ? 'Magnetopause compresses inward under solar ram pressure ρv²—threatening GEO satellites inside 6.6 R_E!'
+            : mode === 'kessler'
+            ? 'Keeping de-orbit lifetime short (<5 yr at low LEO) keeps R₀ < 1 and prevents self-sustaining debris cascades!'
             : mode === 'gw-merger'
             ? 'LIGO hears binary mergers as rising frequency "chirps" carrying 10⁴⁹ Watts of pure spacetime wave energy.'
             : 'Every parameter below computes live relativistic metrics directly inside @cern-x/sim-core.',
@@ -1626,6 +2276,48 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                   >
                     Crew Rendezvous
                   </button>
+                </>
+              )}
+              {mode === 'supernova' && (
+                <>
+                  <button type="button" onClick={() => { setStarMassSolar(1.0); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-emerald-400 cursor-pointer">Sun (1 M☉ WD)</button>
+                  <button type="button" onClick={() => { setStarMassSolar(15.0); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-cern-cyan cursor-pointer">Crab SN (15 M☉)</button>
+                  <button type="button" onClick={() => { setStarMassSolar(34.0); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-purple-400 cursor-pointer">Hypernova BH (34 M☉)</button>
+                </>
+              )}
+              {mode === 'spaghettification' && (
+                <>
+                  <button type="button" onClick={() => { setTidalBhSolar(10); setTidalDistKm(900); setTidalObj('astronaut'); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-red-400 cursor-pointer">Astronaut Noodle</button>
+                  <button type="button" onClick={() => { setTidalBhSolar(100000); setTidalDistKm(2e5); setTidalObj('star'); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-amber-300 cursor-pointer">Star TDE Shred</button>
+                  <button type="button" onClick={() => { setTidalBhSolar(4300000); setTidalDistKm(1.4e7); setTidalObj('astronaut'); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-emerald-400 cursor-pointer">Sgr A* Safe Cross</button>
+                </>
+              )}
+              {mode === 'exoplanets' && (
+                <>
+                  <button type="button" onClick={() => { setExoStarSolar(1.0); setExoPlanetRe(1.0); setExoPeriodDays(365); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-emerald-400 cursor-pointer">Earth Twin</button>
+                  <button type="button" onClick={() => { setExoStarSolar(0.18); setExoPlanetRe(1.1); setExoPeriodDays(11); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-cern-cyan cursor-pointer">TRAPPIST-1e</button>
+                  <button type="button" onClick={() => { setExoStarSolar(1.15); setExoPlanetRe(13.5); setExoPeriodDays(3.5); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-amber-300 cursor-pointer">Hot Jupiter</button>
+                </>
+              )}
+              {mode === 'alcubierre' && (
+                <>
+                  <button type="button" onClick={() => { setWarpFactorC(2.0); setWarpSigmaM(20); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-cern-cyan cursor-pointer">2c Thick Torus</button>
+                  <button type="button" onClick={() => { setWarpFactorC(12.0); setWarpSigmaM(6); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-purple-400 cursor-pointer">12c Proxima (~129d)</button>
+                  <button type="button" onClick={() => { setWarpFactorC(45.0); setWarpSigmaM(2); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-amber-300 cursor-pointer">45c Thin Wall</button>
+                </>
+              )}
+              {mode === 'space-weather' && (
+                <>
+                  <button type="button" onClick={() => { setCmeSpeedKmS(420); setCmeDensityCm3(5); setBzSouthNt(2); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-emerald-400 cursor-pointer">Quiet Wind</button>
+                  <button type="button" onClick={() => { setCmeSpeedKmS(1200); setCmeDensityCm3(22); setBzSouthNt(-18); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-cern-cyan cursor-pointer">G3 Aurora Storm</button>
+                  <button type="button" onClick={() => { setCmeSpeedKmS(2400); setCmeDensityCm3(55); setBzSouthNt(-42); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-red-400 cursor-pointer">1859 Carrington G5</button>
+                </>
+              )}
+              {mode === 'kessler' && (
+                <>
+                  <button type="button" onClick={() => { setKesslerAltKm(450); setKesslerSats(5000); setKesslerDeorbitYrs(5); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-emerald-400 cursor-pointer">5-Yr Deorbit Safe</button>
+                  <button type="button" onClick={() => { setKesslerAltKm(850); setKesslerSats(18000); setKesslerDeorbitYrs(45); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-amber-300 cursor-pointer">Busy 850km LEO</button>
+                  <button type="button" onClick={() => { setKesslerAltKm(950); setKesslerSats(36000); setKesslerDeorbitYrs(180); triggerPulse(); }} className="p-2 bg-canvas-sub hover:bg-canvas-raised border border-black text-red-400 cursor-pointer">Kessler Runaway!</button>
                 </>
               )}
             </div>
@@ -1899,6 +2591,212 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             </>
           )}
 
+          {mode === 'supernova' && (
+            <ThresholdSlider
+              label="Initial Star Mass"
+              value={starMassSolar}
+              min={0.8}
+              max={42.0}
+              step={0.4}
+              unit="M☉"
+              onChange={setStarMassSolar}
+              thresholdValue={8.0}
+              thresholdLabel="8 M☉ SN Trigger"
+              zones={[
+                { upTo: 7.9, label: 'Planetary Nebula', tone: 'nominal', meaning: `Becomes ${supernova.remnantMassSolar.toFixed(2)} M☉ White Dwarf after ${Math.round(supernova.mainSequenceLifetimeMyr).toLocaleString()} Myr.` },
+                { upTo: 19.9, label: 'Supernova → Pulsar', tone: 'discovery', meaning: `Iron core hits 1.44 M☉ Chandrasekhar limit, blasting outward at ${Math.round(supernova.shockSpeedKmS).toLocaleString()} km/s!` },
+                { upTo: 42.0, label: 'Hypernova → BH', tone: 'critical', meaning: `Collapses directly into ${supernova.remnantMassSolar.toFixed(1)} M☉ Black Hole!` },
+              ]}
+            />
+          )}
+
+          {mode === 'spaghettification' && (
+            <>
+              <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
+                {(['astronaut', 'probe', 'star'] as TidalObjectType[]).map((ob) => (
+                  <button
+                    key={ob}
+                    type="button"
+                    onClick={() => setTidalObj(ob)}
+                    className={`py-1.5 border border-black uppercase cursor-pointer ${tidalObj === ob ? 'bg-cern-cyan text-black font-bold' : 'bg-canvas-sub text-white'}`}
+                  >
+                    {ob}
+                  </button>
+                ))}
+              </div>
+              <ThresholdSlider
+                label="Black Hole Mass"
+                value={tidalBhSolar}
+                min={5}
+                max={10000000}
+                step={50}
+                unit="M☉"
+                onChange={setTidalBhSolar}
+                zones={[
+                  { upTo: 10000000, label: 'Tidal Geometry', tone: 'discovery', meaning: tidal.spaghettifiesOutsideHorizon ? 'Shreds object BEFORE reaching the horizon!' : 'Supermassive horizon swallows object before lethal tides!' },
+                ]}
+              />
+              <ThresholdSlider
+                label="Approach Distance"
+                value={tidalDistKm}
+                min={60}
+                max={20000000}
+                step={50}
+                unit="km"
+                onChange={setTidalDistKm}
+                zones={[
+                  { upTo: 20000000, label: tidal.regime, tone: tidal.disruptionActive ? 'critical' : 'nominal', meaning: `Tidal pull difference = ${tidal.tidalGradientG > 1000 ? tidal.tidalGradientG.toExponential(1) : tidal.tidalGradientG.toFixed(1)} g.` },
+                ]}
+              />
+            </>
+          )}
+
+          {mode === 'exoplanets' && (
+            <>
+              <ThresholdSlider
+                label="Host Star Mass (Spectral Class)"
+                value={exoStarSolar}
+                min={0.15}
+                max={1.8}
+                step={0.05}
+                unit="M☉"
+                onChange={setExoStarSolar}
+                zones={[
+                  { upTo: 1.8, label: 'Goldilocks HZ Shift', tone: 'nominal', meaning: `Star temp = ${Math.round(exoplanet.starTempK)} K · HZ spans ${exoplanet.habitableInnerAu.toFixed(2)}–${exoplanet.habitableOuterAu.toFixed(2)} AU.` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Planet Radius"
+                value={exoPlanetRe}
+                min={0.5}
+                max={15.0}
+                step={0.2}
+                unit="R⊕"
+                onChange={setExoPlanetRe}
+                zones={[
+                  { upTo: 15, label: 'Transit Signal', tone: 'discovery', meaning: `Dims star by ${exoplanet.transitDepthPpm.toFixed(0)} ppm (${exoplanet.transitDepthPct.toFixed(3)}%).` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Orbital Period (Year Length)"
+                value={exoPeriodDays}
+                min={2}
+                max={500}
+                step={3}
+                unit="d"
+                onChange={setExoPeriodDays}
+                zones={[
+                  { upTo: 500, label: exoplanet.habitabilityZone, tone: exoplanet.habitabilityZone.includes('GOLDILOCKS') ? 'nominal' : 'caution', meaning: `Orbit radius a = ${exoplanet.semiMajorAxisAu.toFixed(2)} AU · T_eq = ${Math.round(exoplanet.equilibriumTempK)} K.` },
+                ]}
+              />
+            </>
+          )}
+
+          {mode === 'alcubierre' && (
+            <>
+              <ThresholdSlider
+                label="Coordinate Warp Speed Factor"
+                value={warpFactorC}
+                min={0.5}
+                max={60.0}
+                step={0.5}
+                unit="c"
+                onChange={setWarpFactorC}
+                zones={[
+                  { upTo: 60, label: 'Proxima Sprint', tone: 'discovery', meaning: `Reaches Alpha/Proxima Centauri in ${Math.round(warp.proximaCentauriDays)} Earth & Ship days!` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Warp Wall Thickness (σ)"
+                value={warpSigmaM}
+                min={1.0}
+                max={30.0}
+                step={0.5}
+                unit="m"
+                onChange={setWarpSigmaM}
+                zones={[
+                  { upTo: 30, label: 'White Torus Tune', tone: 'nominal', meaning: 'Thicker wall lowers exotic negative-energy gradient steeply (~1/σ²)!' },
+                ]}
+              />
+            </>
+          )}
+
+          {mode === 'space-weather' && (
+            <>
+              <ThresholdSlider
+                label="Solar CME Plasma Speed"
+                value={cmeSpeedKmS}
+                min={300}
+                max={3000}
+                step={50}
+                unit="km/s"
+                onChange={setCmeSpeedKmS}
+                thresholdValue={1800}
+                thresholdLabel="GEO Compress"
+                zones={[
+                  { upTo: 3000, label: spaceWeather.stormScale, tone: spaceWeather.geoSatExposed ? 'critical' : 'nominal', meaning: `Magnetopause pushed to ${spaceWeather.magnetopauseEarthRadii.toFixed(1)} R_E (Kp ${spaceWeather.kpIndex.toFixed(1)}).` },
+                ]}
+              />
+              <ThresholdSlider
+                label="IMF Southward Field (Bz)"
+                value={bzSouthNt}
+                min={-50}
+                max={15}
+                step={1}
+                unit="nT"
+                onChange={setBzSouthNt}
+                zones={[
+                  { upTo: 15, label: 'Magnetic Reconnection', tone: bzSouthNt < -15 ? 'critical' : 'nominal', meaning: `Aurora oval drops down to ±${Math.round(spaceWeather.auroraLatitudeDeg)}° latitude!` },
+                ]}
+              />
+            </>
+          )}
+
+          {mode === 'kessler' && (
+            <>
+              <ThresholdSlider
+                label="Active Satellite Count"
+                value={kesslerSats}
+                min={1000}
+                max={45000}
+                step={500}
+                unit="sats"
+                onChange={setKesslerSats}
+                zones={[
+                  { upTo: 45000, label: kessler.kesslerRunaway ? 'Runaway R₀≥1' : 'Managed Shell', tone: kessler.kesslerRunaway ? 'critical' : 'nominal', meaning: `Reproduction R₀ = ${kessler.reproductionNumberR0.toFixed(2)}.` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Orbit Shell Altitude"
+                value={kesslerAltKm}
+                min={350}
+                max={2000}
+                step={25}
+                unit="km"
+                onChange={setKesslerAltKm}
+                thresholdValue={650}
+                thresholdLabel="Self-Clean Limit"
+                zones={[
+                  { upTo: 2000, label: 'Orbital Speed', tone: 'discovery', meaning: `Impact speed = ${kessler.meanCollisionVelocityKmS.toFixed(1)} km/s; 20-yr fragments ~ ${kessler.projectedFragmentsYear20.toLocaleString()}.` },
+                ]}
+              />
+              <ThresholdSlider
+                label="Post-Mission Deorbit Rule"
+                value={kesslerDeorbitYrs}
+                min={1}
+                max={150}
+                step={2}
+                unit="yr"
+                onChange={setKesslerDeorbitYrs}
+                thresholdValue={5}
+                thresholdLabel="FCC 5-Yr Rule"
+                zones={[
+                  { upTo: 150, label: 'Compliance', tone: kesslerDeorbitYrs <= 5 ? 'nominal' : 'caution', meaning: 'Faster deorbit drains debris before collisions multiply!' },
+                ]}
+              />
+            </>
+          )}
+
           {/* Quantitative SVG Plot */}
           <div className="p-2.5 bg-canvas-sub border border-black space-y-1.5">
             <div className="flex items-center justify-between text-[10px] font-mono text-text-muted">
@@ -1943,6 +2841,18 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                   ? 'ds^2 = -c^2 dt^2 + dl^2 + (b_0^2 + l^2)\\,d\\Omega^2'
                   : mode === 'lagrange-orbits'
                   ? 'v_{\\text{orb}} = \\sqrt{\\frac{\\mu}{r}}, \\qquad R_H \\approx a\\!\\left(\\frac{M_2}{3M_1}\\right)^{1/3}'
+                  : mode === 'supernova'
+                  ? 'M_{\\text{Ch}} = 1.44\\,M_\\odot, \\qquad E_{\\nu} \\approx 3\\times 10^{46}\\text{ J}'
+                  : mode === 'spaghettification'
+                  ? '\\Delta a_{\\text{tidal}} = \\frac{2GM\\,\\Delta r}{r^3}, \\qquad r_R \\approx 2.44\\!\\left(\\frac{3M}{4\\pi\\rho}\\right)^{1/3}'
+                  : mode === 'exoplanets'
+                  ? '\\Delta F = \\left(\\frac{R_p}{R_*}\\right)^2, \\qquad P^2 = \\frac{4\\pi^2}{GM_*}a^3'
+                  : mode === 'alcubierre'
+                  ? 'ds^2 = -c^2 dt^2 + (dx - v_s f(r_s)\\,dt)^2 + dy^2 + dz^2'
+                  : mode === 'space-weather'
+                  ? 'r_{\\text{mp}} = R_E\\!\\left(\\frac{(2B_0)^2}{2\\mu_0\\,\\rho v^2}\\right)^{1/6}'
+                  : mode === 'kessler'
+                  ? 'R_0 = \\sigma_{\\text{shell}}\\,v_{\\text{rel}}\\,N_{\\text{sat}}\\,\\tau_{\\text{deorbit}} \\ge 1'
                   : mode === 'gw-merger'
                   ? 'f_{\\text{GW}} = \\frac{1}{\\pi}\\sqrt{\\frac{G(M_1+M_2)}{r^3}}, \\qquad \\mathcal{M}_c = \\frac{(M_1 M_2)^{3/5}}{(M_1+M_2)^{1/5}}'
                   : mode === 'pulsar-stars'
@@ -1964,6 +2874,12 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                 {mode === 'kerr-bh' && 'Rotating Kerr Ergosphere Frame-Dragging & Penrose Extractor'}
                 {mode === 'wormhole' && 'Morris-Thorne Interstellar Portal & Stress-Energy Verifier'}
                 {mode === 'lagrange-orbits' && 'Sun–Earth Lagrange L1–L5 Balance & Hohmann Transfer Lab'}
+                {mode === 'supernova' && 'Stellar Evolution & Chandrasekhar Core-Collapse Supernova'}
+                {mode === 'spaghettification' && 'Tidal Disruption Radius & Relativistic Spaghettification'}
+                {mode === 'exoplanets' && 'Kepler/JWST Transit Photometry & Goldilocks Biosignature Lab'}
+                {mode === 'alcubierre' && 'Alcubierre Spacetime Warp Metric & Negative-Energy Torus'}
+                {mode === 'space-weather' && 'Solar CME Plasma Ram Pressure & Aurora Magnetosphere'}
+                {mode === 'kessler' && 'LEO/MEO Orbital Shell & Kessler Debris Cascade Simulator'}
                 {mode === 'gw-merger' && 'LIGO Binary Coalescence & Quadrupole Ripples'}
                 {mode === 'pulsar-stars' && 'Millisecond Pulsar & TOV Collapse Horizon'}
                 {mode === 'cosmos-hawking' && 'Horizon Quantum Pair Evaporation & Expanding Grid'}
@@ -2164,6 +3080,126 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                   </div>
                 </>
               )}
+              {mode === 'supernova' && (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Remnant Outcome</span>
+                    <span className="text-cern-cyan font-semibold">{supernova.remnantType}</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Remnant Mass</span>
+                    <span className="text-white font-semibold">{supernova.remnantMassSolar.toFixed(2)} M☉</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Ejecta Speed</span>
+                    <span className="text-amber-300 font-semibold">{Math.round(supernova.shockSpeedKmS).toLocaleString()} km/s</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Neutrino Flash</span>
+                    <span className="text-emerald-400 font-semibold">{supernova.neutrinoEnergy10e46J.toFixed(1)}×10⁴⁶ J</span>
+                  </div>
+                </>
+              )}
+              {mode === 'spaghettification' && (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Tidal Δa Gradient</span>
+                    <span className="text-amber-300 font-semibold">{tidal.tidalGradientG > 1000 ? tidal.tidalGradientG.toExponential(1) : tidal.tidalGradientG.toFixed(1)} g</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Disruption Limit</span>
+                    <span className="text-white font-semibold">{Math.round(tidal.rocheLimitKm).toLocaleString()} km</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Horizon Size (r_s)</span>
+                    <span className="text-cern-cyan font-semibold">{Math.round(tidal.schwarzschildRadiusKm).toLocaleString()} km</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Tidal Verdict</span>
+                    <span className={tidal.disruptionActive ? 'text-red-400 font-semibold' : 'text-emerald-400 font-semibold'}>{tidal.regime}</span>
+                  </div>
+                </>
+              )}
+              {mode === 'exoplanets' && (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Transit Depth (ΔF)</span>
+                    <span className="text-cern-cyan font-semibold">{exoplanet.transitDepthPpm.toFixed(0)} ppm</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Equilibrium Temp</span>
+                    <span className="text-white font-semibold">{Math.round(exoplanet.equilibriumTempK)} K</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Orbit Distance (a)</span>
+                    <span className="text-amber-300 font-semibold">{exoplanet.semiMajorAxisAu.toFixed(2)} AU</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Wobble Signal K</span>
+                    <span className="text-emerald-400 font-semibold">{exoplanet.radialVelocityWobbleMS.toFixed(2)} m/s</span>
+                  </div>
+                </>
+              )}
+              {mode === 'alcubierre' && (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Effective Speed</span>
+                    <span className="text-purple-400 font-semibold">{warp.warpFactorC.toFixed(1)}c</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Proxima Centauri</span>
+                    <span className="text-cern-cyan font-semibold">{Math.round(warp.proximaCentauriDays)} d</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Negative Energy |ρ|</span>
+                    <span className="text-amber-300 font-semibold">{warp.negativeEnergyDensityJm3.toExponential(1)}</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Crew Clock dτ/dt</span>
+                    <span className="text-emerald-400 font-semibold">1.000 (Flat Core)</span>
+                  </div>
+                </>
+              )}
+              {mode === 'space-weather' && (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Magnetopause Standoff</span>
+                    <span className={spaceWeather.geoSatExposed ? 'text-red-400 font-semibold' : 'text-cern-cyan font-semibold'}>{spaceWeather.magnetopauseEarthRadii.toFixed(1)} R_E</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">CME Ram Pressure</span>
+                    <span className="text-white font-semibold">{spaceWeather.ramPressureNPa.toFixed(1)} nPa</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Geomagnetic Kp</span>
+                    <span className="text-amber-300 font-semibold">{spaceWeather.kpIndex.toFixed(1)} / 9</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Aurora Oval Lat</span>
+                    <span className="text-emerald-400 font-semibold">±{Math.round(spaceWeather.auroraLatitudeDeg)}°</span>
+                  </div>
+                </>
+              )}
+              {mode === 'kessler' && (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Reproduction R₀</span>
+                    <span className={kessler.kesslerRunaway ? 'text-red-400 font-semibold' : 'text-emerald-400 font-semibold'}>{kessler.reproductionNumberR0.toFixed(2)}</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Impact Velocity</span>
+                    <span className="text-cern-cyan font-semibold">{kessler.meanCollisionVelocityKmS.toFixed(1)} km/s</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Annual Risk</span>
+                    <span className="text-amber-300 font-semibold">{kessler.annualCollisionProbPct.toFixed(1)}%</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">20-Yr Debris</span>
+                    <span className="text-white font-semibold">{kessler.projectedFragmentsYear20.toLocaleString()}</span>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Scientific Intuition & Principle Verdict */}
@@ -2171,6 +3207,9 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
               className={`p-3 border-2 border-black text-xs font-sans flex items-start gap-2 ${
                 (mode === 'lensing' && lensing.capturesPhoton) ||
                 (mode === 'wormhole' && !wormhole.stableThroat) ||
+                (mode === 'spaghettification' && tidal.disruptionActive) ||
+                (mode === 'space-weather' && spaceWeather.geoSatExposed) ||
+                (mode === 'kessler' && kessler.kesslerRunaway) ||
                 (mode === 'pulsar-stars' && pulsar.collapsesToBlackHole)
                   ? 'bg-amber-950/85 text-amber-100'
                   : 'bg-emerald-950/85 text-emerald-100'
@@ -2178,6 +3217,9 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             >
               {(mode === 'lensing' && lensing.capturesPhoton) ||
               (mode === 'wormhole' && !wormhole.stableThroat) ||
+              (mode === 'spaghettification' && tidal.disruptionActive) ||
+              (mode === 'space-weather' && spaceWeather.geoSatExposed) ||
+              (mode === 'kessler' && kessler.kesslerRunaway) ||
               (mode === 'pulsar-stars' && pulsar.collapsesToBlackHole) ? (
                 <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
               ) : (
@@ -2193,6 +3235,12 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                       ? 'Exotic Negative Energy Keeps the Morris-Thorne Portal Traversable'
                       : 'Positive-Energy Instability: Throat Pinches Into Black Hole')}
                   {mode === 'lagrange-orbits' && 'Five Cosmic Balance Points (L1–L5) & Two-Burn Hohmann Efficiency'}
+                  {mode === 'supernova' && `Chandrasekhar Iron-Core Fate: ${supernova.remnantType}`}
+                  {mode === 'spaghettification' && `Tidal Horizon Check: ${tidal.regime}`}
+                  {mode === 'exoplanets' && `Photometric Transit Detection: ${exoplanet.habitabilityZone}`}
+                  {mode === 'alcubierre' && 'Contract Ahead, Expand Behind: Local Flat Bubble Geometry'}
+                  {mode === 'space-weather' && `Geomagnetic Shield Status: ${spaceWeather.stormScale}`}
+                  {mode === 'kessler' && (kessler.kesslerRunaway ? 'KESSLER CASCADE RUNAWAY THRESHOLD EXCEEDED (R₀ ≥ 1)' : 'Orbital Debris Shell Below Cascade Threshold')}
                   {mode === 'gw-merger' && 'Quadrupole Spacetime Ripples Confirmed by LIGO'}
                   {mode === 'pulsar-stars' &&
                     (pulsar.collapsesToBlackHole
@@ -2211,6 +3259,18 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
                     'General Relativity allows wormhole tunnels math-wise, yet ordinary positive energy pinches them shut before anything crosses—demanding quantum negative stress-energy (ρ + p < 0).'}
                   {mode === 'lagrange-orbits' &&
                     `Circular speed at ${startOrbitKm} km is ${lagrange.orbitalVelocityKmS.toFixed(2)} km/s (${lagrange.orbitalPeriodHours.toFixed(2)} h orbit); hopping via elliptical Hohmann transfer to ${targetOrbitKm.toLocaleString()} km costs Δv = ${lagrange.hohmannTotalDeltaVKmS.toFixed(2)} km/s, while JWST hovers at Sun–Earth L2 (${lagrange.sunEarthL2DistanceMillionKm.toFixed(2)}M km).`}
+                  {mode === 'supernova' &&
+                    `A ${starMassSolar.toFixed(1)} M☉ star burns ${Math.round(supernova.mainSequenceLifetimeMyr).toLocaleString()} Myr before yielding a ${supernova.remnantMassSolar.toFixed(2)} M☉ ${supernova.remnantType} (${supernova.triggersCoreCollapse ? `blast ~${Math.round(supernova.shockSpeedKmS).toLocaleString()} km/s` : 'gentle outer envelope shedding'}).`}
+                  {mode === 'spaghettification' &&
+                    `At ${Math.round(tidalDistKm).toLocaleString()} km from a ${tidalBhSolar.toLocaleString()} M☉ hole, differential 1/r³ pull is ${tidal.tidalGradientG > 1000 ? tidal.tidalGradientG.toExponential(1) : tidal.tidalGradientG.toFixed(1)} g across the ${tidalObj} (disruption occurs ${tidal.spaghettifiesOutsideHorizon ? 'OUTSIDE' : 'safely INSIDE'} r_s = ${Math.round(tidal.schwarzschildRadiusKm).toLocaleString()} km).`}
+                  {mode === 'exoplanets' &&
+                    `Orbiting at ${exoplanet.semiMajorAxisAu.toFixed(2)} AU dims the star by ${exoplanet.transitDepthPpm.toFixed(0)} ppm while inducing ${exoplanet.radialVelocityWobbleMS.toFixed(2)} m/s star wobble (Goldilocks band: ${exoplanet.habitableInnerAu.toFixed(2)}–${exoplanet.habitableOuterAu.toFixed(2)} AU).`}
+                  {mode === 'alcubierre' &&
+                    `Riding an effective ${warp.warpFactorC.toFixed(1)}c bubble with ${warpSigmaM.toFixed(1)} m wall thickness cuts Proxima Centauri to ${Math.round(warp.proximaCentauriDays)} days while preserving dτ/dt = 1.000 flat local time.`}
+                  {mode === 'space-weather' &&
+                    `At ${cmeSpeedKmS} km/s and Bz = ${bzSouthNt} nT, CME ram pressure (${spaceWeather.ramPressureNPa.toFixed(1)} nPa) compresses Earth’s magnetopause to ${spaceWeather.magnetopauseEarthRadii.toFixed(1)} R_E and expands Auroras to ±${Math.round(spaceWeather.auroraLatitudeDeg)}° latitude.`}
+                  {mode === 'kessler' &&
+                    `With ${kesslerSats.toLocaleString()} satellites at ${kesslerAltKm} km (${kesslerDeorbitYrs}-yr deorbit rule), reproduction ratio R₀ = ${kessler.reproductionNumberR0.toFixed(2)} projects ~${kessler.projectedFragmentsYear20.toLocaleString()} fragments over 20 years.`}
                   {mode === 'gw-merger' &&
                     `As two black holes spiral inward at ${gwSepKm} km, spacetime itself ripples at ${gw.frequencyHz.toFixed(1)} Hz—radiating ${gw.gwLuminosityWatts.toExponential(1)} W while stretching Earth mirrors by ΔL/L ≈ ${gw.strainAt100Mpc.toExponential(1)}.`}
                   {mode === 'pulsar-stars' &&

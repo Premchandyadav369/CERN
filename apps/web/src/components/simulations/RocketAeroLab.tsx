@@ -102,9 +102,24 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const [internalTab, setInternalTab] = useState<AeroSubTab>('rockets');
   const subTab = activeSubTab ?? internalTab;
+
+  // Sync deep-linked sub-tab (?sub=test-stand, rockets, jets, aero)
+  useEffect(() => {
+    if (embedded || typeof window === 'undefined') return;
+    const sub = new URLSearchParams(window.location.search).get('sub') as AeroSubTab | null;
+    if (sub && (sub === 'rockets' || sub === 'test-stand' || sub === 'jets' || sub === 'aero')) {
+      setInternalTab(sub);
+    }
+  }, [embedded]);
+
   const setSubTab = (t: AeroSubTab) => {
     setInternalTab(t);
     onSubTabChange?.(t);
+    if (!embedded && typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('sub', t);
+      window.history.replaceState(null, '', url.toString());
+    }
   };
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);

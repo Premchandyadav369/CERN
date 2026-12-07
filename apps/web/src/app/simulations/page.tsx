@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { LabExportBar } from '@/components/ui/LabExportBar';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import { BeginnerWelcomeCard } from '@/components/ui/BeginnerWelcomeCard';
+import { SiteOrchestratorStrip } from '@/components/navigation/SiteOrchestratorStrip';
 import { PhysicsBetArena } from '@/components/simulations/PhysicsBetArena';
 import { useGlobalStore } from '@/lib/store';
 import {
@@ -441,6 +442,9 @@ function SimulationsContent() {
           </div>
         );
       })()}
+
+      {/* End-to-End Platform Orchestrator */}
+      <SiteOrchestratorStrip />
 
       {/* Per-Module Technical Term Info Cards */}
       <TechnicalTermDeck

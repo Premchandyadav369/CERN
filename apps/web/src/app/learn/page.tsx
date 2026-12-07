@@ -9,18 +9,27 @@ import { GlossaryExplorer } from '@/components/learn/GlossaryExplorer';
 import { PeriodicTableLab } from '@/components/simulations/PeriodicTableLab';
 import { CreateNewElementLab } from '@/components/simulations/CreateNewElementLab';
 import { Eli5Card } from '@/components/ui/Eli5Card';
+import { SiteOrchestratorStrip } from '@/components/navigation/SiteOrchestratorStrip';
 import { BookOpen, Atom, Calendar, FileText, Calculator, Layers, Sparkles } from 'lucide-react';
 
+type LearnTab = 'formulas' | 'periodic' | 'create' | 'glossary' | 'particles' | 'timeline' | 'literature';
+const VALID_TABS: LearnTab[] = ['formulas', 'periodic', 'create', 'glossary', 'particles', 'timeline', 'literature'];
+
 export default function LearnPage() {
-  const [activeTab, setActiveTab] = useState<'formulas' | 'periodic' | 'create' | 'glossary' | 'particles' | 'timeline' | 'literature'>('formulas');
+  const [activeTab, setActiveTab] = useState<LearnTab>('formulas');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const p = new URLSearchParams(window.location.search);
-    if (p.get('term') || p.get('tab') === 'glossary') {
+    const tabParam = p.get('tab') as LearnTab | null;
+    if (tabParam && VALID_TABS.includes(tabParam)) {
+      setActiveTab(tabParam);
+    } else if (p.get('term')) {
       setActiveTab('glossary');
     } else if (p.get('particle')) {
       setActiveTab('particles');
+    } else if (p.get('formula')) {
+      setActiveTab('formulas');
     }
   }, []);
 
@@ -162,11 +171,14 @@ export default function LearnPage() {
       {/* Tab 2: 3D Standard Model & Particles Explorer */}
       {activeTab === 'particles' && <StandardModelLab />}
 
-      {/* Tab 3: Timeline */}
+      {/* Tab 3: Historical Timeline */}
       {activeTab === 'timeline' && <TimelineView />}
 
-      {/* Tab 4: Peer-Reviewed Literature & arXiv Bridge */}
+      {/* Tab 4: Science Literature Bridge */}
       {activeTab === 'literature' && <ScienceLiteratureBridge />}
+
+      {/* End-to-End Platform Orchestrator */}
+      <SiteOrchestratorStrip />
     </div>
   );
 }

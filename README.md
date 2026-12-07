@@ -160,7 +160,7 @@ All **17 App Router routes** and **4 API endpoints** are audited live by [`scrip
 | `/ai-lab` | **LHC-TriggerMind & Groq AI Lab** | Browser TriggerMind MLP inference, SHAP explainability, and **GroqCloud `GPT-OSS 120B / 20B` Physics Copilot** |
 | `/open-data` | **Real CERN Open Data Lab** | Authentic $Z^0 \to \mu^+\mu^-$ dimuon spectrum, live **`/api/cern-live`** stream, and 1-click **`Inspect 3D`** detector handoff |
 | `/challenges` | **Physics Challenges & Law Limits** | **8 Interactive Parameter Challenges** + **8 Law Violation Interlocks** (`Break Laws & Hard Limitations`) explaining hard physical ceilings |
-| `/learn` | **Formulas, Periodic Table & Glossary** | Key interactive formulas, **118-Element Periodic Table & Create New Element Lab**, **End-to-End Glossary** (`Accelerators`, `Detectors`, `Quantum & Higgs`, `Cosmos & Relativity`, `Nuclear & Data`), & 1954–2026+ Timeline |
+| `/learn` | **10 Animated Formulas, 36-Term Glossary & Elements** | **10 live 60 FPS animated formula sims**, **118-Element Periodic Table & Create New Element Lab**, **End-to-End 36-Term Glossary** (`Accelerators`, `Detectors`, `Quantum & Higgs`, `Cosmos & Relativity`, `Nuclear & Data`), **Site Orchestrator**, & 1954–2030 Timeline |
 | `/methodology` | **End-to-End Methodology & Proofs** | 5-stage pipeline, **Live Browser Physics Verifier**, full KaTeX ledger, and interactive `data/manifest.json` inspector |
 | `/brand` | **PARTON Logo, Icons & PWA Kit** | Minimalist PARTON emblem & icon ladder (`16px–512px`) with 1-click **SVG / PNG** exports |
 | `/about` | **Governance & Disclaimer** | Non-affiliation notice, permitted data classification charter, and fidelity badges (`ANALYTIC`, `TOY`, `MONTE CARLO`, `ILLUSTRATIVE`) |

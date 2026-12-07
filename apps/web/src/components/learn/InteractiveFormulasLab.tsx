@@ -1,29 +1,398 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  calculateFromTotalEnergy,
   PROTON_MASS_GEV,
   LHC_BENDING_RADIUS_M,
+  ROCKET_ENGINES,
+  ORBIT_TARGETS,
+  calculateFromTotalEnergy,
   calculateRequiredDipoleField,
   calculateInstantaneousLuminosity,
+  calculateGravitationalLensing,
+  calculateBlackHolePhysics,
+  calculateRocketMissionPayload,
+  calculateAeroAndJet,
+  asimovSignificance,
 } from '@cern-x/sim-core';
+import {
+  drawAdditiveGlowDot,
+  drawCernGridBackdrop,
+  drawPhosphorCurve,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
+import { useGlobalStore } from '@/lib/store';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
-import { ArrowRight, Lightbulb } from 'lucide-react';
+import { FidelityBadge } from '@/components/provenance/FidelityBadge';
+import { ArrowRight, Lightbulb, Play } from 'lucide-react';
+
+type FormulaCategory = 'All' | 'Relativity & Magnets' | 'Colliders & Stats' | 'Quantum & Neutrinos' | 'Rockets & Space';
+
+type SimKind =
+  | 'relativity'
+  | 'rigidity'
+  | 'luminosity'
+  | 'invariant-mass'
+  | 'discovery'
+  | 'neutrinos'
+  | 'gr-lensing'
+  | 'bh-dilation'
+  | 'rocket'
+  | 'mach';
+
+interface SimCanvasProps {
+  kind: SimKind;
+  paramA: number;
+  paramB?: number;
+  reduceMotion: boolean;
+}
+
+const FormulaSimCanvas: React.FC<SimCanvasProps> = ({ kind, paramA, paramB = 0, reduceMotion }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phaseRef = useRef<number>(0);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let visible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      visible = v;
+    });
+
+    let raf = 0;
+    const render = () => {
+      if (!reduceMotion && visible) {
+        phaseRef.current += 0.032;
+      }
+      const vp = setupHiDpiCanvas(canvas, 460, 152);
+      if (vp && visible) {
+        const { ctx, width: w, height: h } = vp;
+        const t = phaseRef.current;
+        drawCernGridBackdrop(ctx, w, h, { gridStep: 22, showScanlines: true, showCrosshair: false });
+
+        if (kind === 'relativity') {
+          // Top lane: Photon @ c; Bottom lane: Proton @ beta*c with Lorentz contraction
+          const beta = paramA; // ~0.99..0.9999999
+          const gamma = Math.max(1, paramB);
+          const photonX = 24 + ((t * 140) % (w - 48));
+          const protonX = 24 + (((t * 140 * beta) % (w - 48)));
+          const squeezeW = Math.max(3, 24 / Math.min(8, Math.log10(gamma) + 1));
+
+          ctx.strokeStyle = 'rgba(255, 230, 0, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(24, h * 0.32);
+          ctx.lineTo(w - 24, h * 0.32);
+          ctx.stroke();
+          drawAdditiveGlowDot(ctx, photonX, h * 0.32, 10, '255, 230, 0', 0.95);
+
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(24, h * 0.68);
+          ctx.lineTo(w - 24, h * 0.68);
+          ctx.stroke();
+          ctx.fillStyle = '#00E5FF';
+          ctx.fillRect(protonX - squeezeW / 2, h * 0.68 - 9, squeezeW, 18);
+          drawAdditiveGlowDot(ctx, protonX, h * 0.68, 12, '0, 229, 255', 0.7);
+
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText('PHOTON (100% c)', 14, h * 0.2);
+          ctx.fillText(`PROTON (${(beta * 100).toFixed(4)}% c · γ=${gamma.toFixed(0)}× pancake)`, 14, h * 0.56);
+        } else if (kind === 'rigidity') {
+          // Charged beam entering dipole field zone and bending proportional to B = paramA
+          const fieldT = Math.max(0.2, paramA);
+          const bendStrength = Math.min(1.0, fieldT / 11);
+          const cy = h * 0.68;
+          ctx.fillStyle = 'rgba(0, 229, 255, 0.1)';
+          ctx.fillRect(w * 0.25, 16, w * 0.52, h - 32);
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+          ctx.strokeRect(w * 0.25, 16, w * 0.52, h - 32);
+
+          const pts = Array.from({ length: 28 }, (_, i) => {
+            const u = i / 27;
+            const x = 24 + u * (w - 48);
+            const inMag = Math.max(0, u - 0.22);
+            const drop = Math.pow(inMag, 1.8) * (40 + bendStrength * 110);
+            return { x, y: Math.min(h - 14, cy - 28 + drop * -0.55 + Math.pow(inMag, 2) * bendStrength * 36) };
+          });
+          // Clean upward magnetic arc inside B-field
+          const arcPts = Array.from({ length: 28 }, (_, i) => {
+            const u = i / 27;
+            const x = 24 + u * (w - 48);
+            const inMag = Math.max(0, u - 0.22);
+            const y = h * 0.72 - Math.pow(inMag, 1.85) * (24 + bendStrength * 85);
+            return { x, y: Math.max(16, y) };
+          });
+          void pts;
+          drawPhosphorCurve(ctx, arcPts, fieldT > 8.33 ? '#EF4444' : '#00E5FF', 2.2, 0.92);
+          const idx = Math.floor(((t * 0.55) % 1) * arcPts.length);
+          const nd = arcPts[Math.min(arcPts.length - 1, idx)];
+          drawAdditiveGlowDot(ctx, nd.x, nd.y, 11, fieldT > 8.33 ? '239, 68, 68' : '0, 255, 102', 0.95);
+          ctx.fillStyle = fieldT > 8.33 ? '#EF4444' : '#00E5FF';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`DIPOLE B = ${fieldT.toFixed(2)} T (${fieldT > 8.33 ? 'Nb3Sn > 8.33 T' : 'NbTi 1.9K Safe'})`, 14, 22);
+        } else if (kind === 'luminosity') {
+          // Squeeze at betaStar = paramA cm
+          const squeeze = Math.max(5, Math.min(60, paramA));
+          const waistPx = 4 + (squeeze / 60) * 26;
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          for (const dir of [-1, 1] as const) {
+            const pts = Array.from({ length: 26 }, (_, i) => {
+              const x = 20 + (i / 25) * (w - 40);
+              const dist = Math.abs(x - cx) / (w * 0.45);
+              return { x, y: cy + dir * (waistPx * 0.5 + Math.pow(dist, 1.5) * 34) };
+            });
+            drawPhosphorCurve(ctx, pts, dir === -1 ? '#00E5FF' : '#FF0055', 1.8, 0.85);
+          }
+          const sparkIntensity = Math.min(1, 18 / squeeze);
+          drawAdditiveGlowDot(ctx, cx, cy, 14 + sparkIntensity * 18 + Math.sin(t * 10) * 3, '255, 230, 0', 0.55 + sparkIntensity * 0.4);
+          ctx.fillStyle = '#00FF66';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`IP SQUEEZE β* = ${squeeze} cm -> COLLISION RATE ×${(30 / squeeze).toFixed(1)}`, 14, 22);
+        } else if (kind === 'invariant-mass') {
+          // H -> gamma gamma opening angle theta = paramA deg
+          const angRad = ((paramA / 2) * Math.PI) / 180;
+          const vx = w * 0.36;
+          const cy = h * 0.52;
+          const beam = Array.from({ length: 10 }, (_, i) => ({ x: 18 + (i / 9) * (vx - 18), y: cy }));
+          drawPhosphorCurve(ctx, beam, '#94A3B8', 2.0, 0.7);
+          const len = 125;
+          for (const sign of [-1, 1] as const) {
+            const ray = [
+              { x: vx, y: cy },
+              { x: vx + Math.cos(angRad) * len, y: cy + sign * Math.sin(angRad) * len * 0.65 },
+            ];
+            drawPhosphorCurve(ctx, ray, '#FFE600', 2.2, 0.95);
+            const prog = (t * 0.7) % 1;
+            drawAdditiveGlowDot(
+              ctx,
+              ray[0].x + (ray[1].x - ray[0].x) * prog,
+              ray[0].y + (ray[1].y - ray[0].y) * prog,
+              9,
+              '255, 230, 0',
+              0.95
+            );
+          }
+          drawAdditiveGlowDot(ctx, vx, cy, 12, '0, 229, 255', 0.9);
+          ctx.fillStyle = '#FFE600';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`γ-γ OPENING θ = ${paramA}° · M = ${paramB.toFixed(1)} GeV`, 14, 22);
+        } else if (kind === 'discovery') {
+          // Live Gaussian signal bump over smooth background
+          const sig = paramA;
+          const zVal = paramB;
+          const baseY = h - 22;
+          const bumpPts = Array.from({ length: 48 }, (_, i) => {
+            const u = i / 47;
+            const x = 22 + u * (w - 44);
+            const bg = Math.exp(-u * 1.4) * 32;
+            const peak = Math.exp(-Math.pow((u - 0.56) / 0.08, 2)) * (sig / 120) * 82 * (0.96 + Math.sin(t * 4) * 0.04);
+            return { x, y: baseY - bg - peak };
+          });
+          drawPhosphorCurve(ctx, bumpPts, zVal >= 5 ? '#00FF66' : '#00E5FF', 2.3, 0.95);
+          ctx.fillStyle = zVal >= 5 ? '#00FF66' : '#FFE600';
+          ctx.font = 'bold 9.5px monospace';
+          ctx.fillText(`Z₀ = ${zVal.toFixed(2)}σ · ${zVal >= 5 ? '5σ DISCOVERY CONFIRMED!' : 'BELOW 5σ BAR'}`, 14, 22);
+        } else if (kind === 'neutrinos') {
+          // Traveling quantum wavepacket morphing between muon cyan and tau magenta over L = paramA km
+          const Lkm = paramA;
+          const oscProbPct = paramB;
+          const wavePts = Array.from({ length: 56 }, (_, i) => {
+            const u = i / 55;
+            const x = 20 + u * (w - 40);
+            const distKm = u * Lkm;
+            const env = Math.sin((1.267 * 2.51e-3 * distKm) / 2.0);
+            const y = h * 0.54 + Math.sin(u * 26 - t * 6) * (20 + Math.abs(env) * 18);
+            return { x, y };
+          });
+          const tauDom = oscProbPct > 50;
+          drawPhosphorCurve(ctx, wavePts, tauDom ? '#FF0055' : '#00E5FF', 2.2, 0.92);
+          const px = 20 + ((t * 0.4) % 1) * (w - 40);
+          drawAdditiveGlowDot(ctx, px, h * 0.54, 12, tauDom ? '255, 0, 85' : '0, 229, 255', 0.95);
+          ctx.fillStyle = tauDom ? '#FF5588' : '#00E5FF';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`L = ${Lkm} km -> ν_τ = ${oscProbPct.toFixed(1)}% (${tauDom ? 'TAU DOMINANT' : 'MUON SURVIVAL'})`, 14, 22);
+        } else if (kind === 'gr-lensing') {
+          // Starlight beam curving past central mass; captures if impactRs <= 2.598
+          const bRs = paramA;
+          const cx = w * 0.52;
+          const cy = h * 0.54;
+          const rsPx = 15;
+          const captures = bRs <= 2.598;
+          drawAdditiveGlowDot(ctx, cx, cy, rsPx * 1.9, '251, 191, 36', 0.45);
+          ctx.fillStyle = '#000';
+          ctx.strokeStyle = '#F59E0B';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rsPx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          const offset = bRs * 9.5;
+          const rayPts = Array.from({ length: 34 }, (_, i) => {
+            const u = i / 33;
+            const x = 20 + u * (w - 40);
+            const bend = captures ? 36 / Math.max(10, Math.abs(x - cx) + 12) : (26 / Math.max(2.2, bRs)) * Math.exp(-Math.pow((x - cx) / 70, 2));
+            return { x, y: Math.min(cy + 2, cy - offset + bend * (captures && x > cx ? 1.4 : 1.0)) };
+          });
+          drawPhosphorCurve(ctx, rayPts, captures ? '#FF0055' : '#FFE600', 2.2, 0.95);
+          const pIdx = Math.floor(((t * 0.5) % 1) * rayPts.length);
+          const nd = rayPts[Math.min(rayPts.length - 1, pIdx)];
+          drawAdditiveGlowDot(ctx, nd.x, nd.y, 10, captures ? '255, 0, 85' : '255, 230, 0', 0.95);
+          ctx.fillStyle = captures ? '#EF4444' : '#FFE600';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`b = ${bRs.toFixed(1)} r_s · ${captures ? 'CAPTURED (< 2.6 r_s)' : '2× NEWTON GR BEND'}`, 14, 22);
+        } else if (kind === 'bh-dilation') {
+          // Orbiting spacecraft around horizon + live clock ticks
+          const obsRs = paramA;
+          const dilation = paramB;
+          const cx = w * 0.34;
+          const cy = h * 0.54;
+          drawAdditiveGlowDot(ctx, cx, cy, 30, '251, 191, 36', 0.45);
+          ctx.fillStyle = '#000';
+          ctx.strokeStyle = '#FFE600';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          const orbR = Math.min(72, 22 + obsRs * 5.2);
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, orbR, 0, Math.PI * 2);
+          ctx.stroke();
+          const pAng = t * 1.1 * Math.max(0.15, dilation);
+          drawAdditiveGlowDot(ctx, cx + Math.cos(pAng) * orbR, cy + Math.sin(pAng) * orbR * 0.72, 9, '0, 255, 102', 0.95);
+
+          // Horizon clock vs Earth clock on right
+          const drawDial = (dx: number, dy: number, rate: number, col: string, lbl: string) => {
+            ctx.strokeStyle = col;
+            ctx.beginPath();
+            ctx.arc(dx, dy, 16, 0, Math.PI * 2);
+            ctx.stroke();
+            const ang = t * 2.5 * rate - Math.PI / 2;
+            ctx.beginPath();
+            ctx.moveTo(dx, dy);
+            ctx.lineTo(dx + Math.cos(ang) * 12, dy + Math.sin(ang) * 12);
+            ctx.stroke();
+            ctx.fillStyle = col;
+            ctx.font = '600 9px monospace';
+            ctx.fillText(lbl, dx - 18, dy + 28);
+          };
+          drawDial(w * 0.67, cy - 6, dilation, '#00E5FF', `${(dilation * 100).toFixed(0)}% RATE`);
+          drawDial(w * 0.86, cy - 6, 1.0, '#FFE600', 'EARTH 100%');
+        } else if (kind === 'rocket') {
+          // Animated De Laval nozzle firing Mach shock diamonds proportional to Isp = paramA, dv = paramB
+          const isp = paramA;
+          const dvKmS = paramB;
+          const cy = h * 0.54;
+          const exitX = 110;
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#38BDF8';
+          ctx.beginPath();
+          ctx.moveTo(42, cy - 16);
+          ctx.lineTo(74, cy - 8);
+          ctx.lineTo(exitX, cy - 22);
+          ctx.lineTo(exitX, cy + 22);
+          ctx.lineTo(74, cy + 8);
+          ctx.lineTo(42, cy + 16);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          const plumeLen = Math.min(w - exitX - 24, 90 + (isp / 460) * 145);
+          const col = isp >= 400 ? '0, 229, 255' : '251, 191, 36';
+          for (let d = 1; d <= 5; d++) {
+            const u = d / 5.5;
+            const pulseX = exitX + ((u * plumeLen + t * 80) % plumeLen);
+            drawAdditiveGlowDot(ctx, pulseX, cy, 14 * (1 - u * 0.45), col, 0.85);
+          }
+          ctx.fillStyle = dvKmS >= 9.3 ? '#00FF66' : '#FBBF24';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`Isp = ${Math.round(isp)} s -> Δv = ${dvKmS.toFixed(2)} km/s (${dvKmS >= 9.3 ? 'LEO ORBIT GO' : 'SUBORBITAL'})`, 14, 22);
+        } else if (kind === 'mach') {
+          // Supersonic nose + dynamic Mach shock cone sin(mu) = 1/M
+          const machVal = paramA;
+          const noseX = w * 0.34;
+          const cy = h * 0.56;
+          for (let s = -2; s <= 2; s++) {
+            const sy = cy + s * 16;
+            const px = 20 + ((t * (70 + machVal * 40) + Math.abs(s) * 40) % (w - 40));
+            drawAdditiveGlowDot(ctx, px, sy, 5, '56, 189, 248', 0.65);
+          }
+          if (machVal > 1.0) {
+            const mu = Math.asin(1 / machVal);
+            const span = 180;
+            const dy = Math.tan(mu) * span;
+            drawPhosphorCurve(
+              ctx,
+              [
+                { x: noseX + span, y: cy - dy },
+                { x: noseX, y: cy },
+                { x: noseX + span, y: cy + dy },
+              ],
+              '#FFE600',
+              2.2,
+              0.95
+            );
+          }
+          ctx.fillStyle = '#E2E8F0';
+          ctx.beginPath();
+          ctx.moveTo(noseX, cy);
+          ctx.lineTo(noseX + 44, cy - 8);
+          ctx.lineTo(noseX + 44, cy + 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = machVal > 1 ? '#FFE600' : '#00E5FF';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(
+            machVal > 1
+              ? `SUPERSONIC MACH ${machVal.toFixed(2)} · SHOCK CONE μ = ${((Math.asin(1 / machVal) * 180) / Math.PI).toFixed(1)}°`
+              : `SUBSONIC MACH ${machVal.toFixed(2)} · NO SONIC BOOM`,
+            14,
+            22
+          );
+        }
+      }
+      if (!reduceMotion && visible) raf = requestAnimationFrame(render);
+    };
+    render();
+    return () => {
+      cancelAnimationFrame(raf);
+      stopVis();
+    };
+  }, [kind, paramA, paramB, reduceMotion]);
+
+  return (
+    <div className="border-2 border-black bg-[#03060D] overflow-hidden">
+      <canvas ref={canvasRef} className="w-full h-[152px] block" aria-label={`Live animation for ${kind}`} />
+    </div>
+  );
+};
 
 export const InteractiveFormulasLab: React.FC = () => {
-  // 1. Relativistic Speed & Mass (E = gamma * m * c^2)
+  const reduceMotion = useGlobalStore((s) => s.reduceMotion);
+  const [category, setCategory] = useState<FormulaCategory>('All');
+  const [focusFormula, setFocusFormula] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const f = new URLSearchParams(window.location.search).get('formula');
+    if (f) setFocusFormula(f);
+  }, []);
+
+  // 1. Relativistic Speed & Mass
   const [relEnergyGev, setRelEnergyGev] = useState<number>(6800);
   const relState = calculateFromTotalEnergy(relEnergyGev, PROTON_MASS_GEV);
 
-  // 2. Magnetic Rigidity (B = p / (0.2998 * q * rho))
+  // 2. Magnetic Rigidity
   const [magEnergyGev, setMagEnergyGev] = useState<number>(6800);
   const magRel = calculateFromTotalEnergy(magEnergyGev, PROTON_MASS_GEV);
   const dipoleB = calculateRequiredDipoleField(magRel.momentumGevC, LHC_BENDING_RADIUS_M, 1);
 
-  // 3. Luminosity (L ~ 1 / beta*)
+  // 3. Luminosity
   const [betaStarCm, setBetaStarCm] = useState<number>(30);
   const lumiVal = calculateInstantaneousLuminosity({
     n1: 1.15e11,
@@ -35,505 +404,481 @@ export const InteractiveFormulasLab: React.FC = () => {
     betaStarM: betaStarCm / 100,
   });
 
-  // 4. Invariant Mass M = sqrt(2 * E1 * E2 * (1 - cos(theta))) for massless photons
+  // 4. Invariant Mass
   const [photonAngleDeg, setPhotonAngleDeg] = useState<number>(180);
-  const photonE = 62.625; // GeV each -> 125.25 GeV at 180 deg
-  const angleRad = (photonAngleDeg * Math.PI) / 180;
-  const invariantMassGev = Math.sqrt(Math.max(0, 2 * photonE * photonE * (1 - Math.cos(angleRad))));
+  const photonE = 62.625;
+  const invariantMassGev = Math.sqrt(Math.max(0, 2 * photonE * photonE * (1 - Math.cos((photonAngleDeg * Math.PI) / 180))));
 
-  // 5. Asimov 5-Sigma Discovery Z0
+  // 5. Asimov 5-Sigma Discovery
   const [signalEvents, setSignalEvents] = useState<number>(58);
-  const bgEvents = 100;
-  const z0 = Math.sqrt(
-    Math.max(0, 2 * ((signalEvents + bgEvents) * Math.log(1 + signalEvents / bgEvents) - signalEvents))
-  );
+  const z0 = asimovSignificance(signalEvents, 100);
 
   // 6. Neutrino Oscillation Probability
   const [baselineKm, setBaselineKm] = useState<number>(732);
-  const deltaM2 = 2.51e-3; // eV^2
-  const nuEnergyGev = 2.0; // GeV
-  const sin2Theta = 0.99;
-  const oscPhase = (1.267 * deltaM2 * baselineKm) / nuEnergyGev;
-  const oscProb = sin2Theta * Math.pow(Math.sin(oscPhase), 2) * 100;
+  const oscProb = 0.99 * Math.pow(Math.sin((1.267 * 2.51e-3 * baselineKm) / 2.0), 2) * 100;
+
+  // 7. GR Lensing
+  const [lensImpactRs, setLensImpactRs] = useState<number>(3.4);
+  const lensing = calculateGravitationalLensing(lensImpactRs);
+
+  // 8. Black Hole Horizon Time Dilation
+  const [obsRadiusRs, setObsRadiusRs] = useState<number>(1.8);
+  const bh = calculateBlackHolePhysics(10, obsRadiusRs);
+
+  // 9. Tsiolkovsky Rocket Equation
+  const [rocketEngineId, setRocketEngineId] = useState<string>('merlin-1d');
+  const [rocketPropTons, setRocketPropTons] = useState<number>(505);
+  const selEng = ROCKET_ENGINES.find((e) => e.id === rocketEngineId) ?? ROCKET_ENGINES[0];
+  const leoTarget = ORBIT_TARGETS[0];
+  const rocketMission = calculateRocketMissionPayload(selEng, 9, rocketPropTons, 16.5, leoTarget);
+
+  // 10. Mach Shock Cone
+  const [machNum, setMachNum] = useState<number>(2.0);
+  const aeroMach = calculateAeroAndJet(machNum, 12, 6, 42, 'afterburner');
+
+  const showCard = (cat: Exclude<FormulaCategory, 'All'>, id: string) => {
+    if (focusFormula && id === focusFormula) return true;
+    return category === 'All' || category === cat;
+  };
+
+  const CATEGORIES: FormulaCategory[] = [
+    'All',
+    'Relativity & Magnets',
+    'Colliders & Stats',
+    'Quantum & Neutrinos',
+    'Rockets & Space',
+  ];
 
   return (
     <div className="space-y-5">
       {/* Intro Banner */}
-      <div className="p-4 bg-amber-300 text-black border-2 border-black shadow-[4px_4px_0px_#000] space-y-1.5">
-        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-black text-amber-300 font-mono text-[11px] font-semibold">
-          <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
-          <span>Interactive Formula Playground (ELI5 + Live Math)</span>
+      <div className="p-4 bg-amber-300 text-black border-2 border-black shadow-[4px_4px_0px_#000] space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-black text-amber-300 font-mono text-[11px] font-semibold">
+            <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Interactive Formula Lab — 10 Live Animated Physics Simulations + ELI5</span>
+          </div>
+          <FidelityBadge type="ANALYTIC" />
         </div>
         <p className="text-xs sm:text-sm font-sans font-medium leading-relaxed">
-          You don&apos;t need to memorize equations to understand particle physics. Drag any slider below to see what
-          each famous equation actually does in real life—with live threshold warnings and plain-English meanings.
+          Every equation below includes a real-time 60 FPS HiDPI animation powered directly by{' '}
+          <code className="font-bold">@cern-x/sim-core</code>, plain-English ELI5 intuition, threshold sliders, and
+          direct deep links into the full simulator.
         </p>
       </div>
 
-      {/* 6 Interactive Formula Cards */}
+      {/* Category Filter Pills */}
+      <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs p-3 bg-canvas-surface border-2 border-black shadow-[3px_3px_0px_#000]">
+        {CATEGORIES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => {
+              setFocusFormula(null);
+              setCategory(c);
+            }}
+            className={`px-3 py-1.5 border border-black cursor-pointer transition-colors ${
+              category === c && !focusFormula
+                ? 'bg-cern-cyan text-black font-bold'
+                : 'bg-canvas-sub text-text-secondary hover:text-white'
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+        {focusFormula && (
+          <button
+            type="button"
+            onClick={() => setFocusFormula(null)}
+            className="ml-auto px-2.5 py-1 bg-amber-300 text-black font-bold border border-black cursor-pointer"
+          >
+            Show All 10 Formulas
+          </button>
+        )}
+      </div>
+
+      {/* 10 Animated Interactive Formula Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* 1. Einstein's Speed Limit & Mass-Energy */}
-        <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-display font-semibold text-white">
-                1. Why Nothing Beats Light Speed
-              </h3>
-              <span className="text-[11px] font-mono text-cern-cyan">Relativity</span>
-            </div>
-
-            <div className="p-3 bg-canvas-sub border-2 border-black">
-              <MathFormula tex="E = \gamma m c^2 \qquad \gamma = \frac{1}{\sqrt{1 - (v/c)^2}}" displayMode />
-            </div>
-
-            <div className="p-3 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans leading-relaxed">
-              <strong className="text-amber-300 font-mono">ELI5:</strong> Imagine pushing a shopping cart that gets
-              heavier the faster it rolls. Once a proton hits 99.99% of light speed, extra energy stops making it
-              faster—instead it makes the proton act thousands of times heavier (<code className="text-white">γ</code>)!
-            </div>
-
-            <ThresholdSlider
-              label="Proton Energy (E)"
-              value={relEnergyGev}
-              min={10}
-              max={8000}
-              step={50}
-              unit="GeV"
-              onChange={setRelEnergyGev}
-              thresholdValue={6800}
-              thresholdLabel="LHC 6.8 TeV"
-              minLabel="10 GeV"
-              maxLabel="8,000 GeV"
-              zones={[
-                {
-                  upTo: 450,
-                  label: 'Injector',
-                  tone: 'discovery',
-                  meaning: `Speed = ${(relState.beta * 100).toFixed(4)}% of light. Still noticeably below the cosmic speed limit.`,
-                },
-                {
-                  upTo: 6800,
-                  label: 'LHC Cruise',
-                  tone: 'nominal',
-                  meaning: `Speed is ${(relState.beta * 100).toFixed(7)}% of light, and relativistic mass γ jumps to ${relState.gamma.toFixed(0)}×!`,
-                },
-                {
-                  upTo: 8000,
-                  label: 'Ultra-Relativistic',
-                  tone: 'caution',
-                  meaning: `Speed barely budges (${(relState.beta * 100).toFixed(7)}% c), while γ hits ${relState.gamma.toFixed(0)}×!`,
-                },
-              ]}
-            />
-
-            {/* Mini Live Readout */}
-            <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Speed (% of light c)</span>
-                <span className="text-cern-cyan font-semibold">{(relState.beta * 100).toFixed(7)}%</span>
+        {/* 1. Einstein's Speed Limit */}
+        {showCard('Relativity & Magnets', 'relativity') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">1. Einstein&apos;s Speed Limit &amp; γ</h3>
+                <span className="text-[11px] font-mono text-cern-cyan">Relativity</span>
               </div>
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Relativistic Factor (γ)</span>
-                <span className="text-white font-semibold">{relState.gamma.toFixed(1)}× heavier</span>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="E = \gamma m c^2 \qquad \gamma = \frac{1}{\sqrt{1 - (v/c)^2}}" displayMode />
               </div>
+              <FormulaSimCanvas kind="relativity" paramA={relState.beta} paramB={relState.gamma} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Near light speed, pushing harder stops speeding protons up and makes them act thousands of times heavier (<code className="text-white">γ</code>) and pancake-flat!
+              </div>
+              <ThresholdSlider
+                label="Proton Energy (E)"
+                value={relEnergyGev}
+                min={10}
+                max={8000}
+                step={50}
+                unit="GeV"
+                onChange={setRelEnergyGev}
+                thresholdValue={6800}
+                thresholdLabel="LHC 6.8 TeV"
+                zones={[
+                  { upTo: 6800, label: 'LHC Cruise', tone: 'nominal', meaning: `Speed = ${(relState.beta * 100).toFixed(6)}% c · Mass factor γ = ${relState.gamma.toFixed(0)}×.` },
+                  { upTo: 8000, label: 'HL-LHC / Above', tone: 'caution', meaning: 'Exceeds Run 3 6.8 TeV operational ceiling.' },
+                ]}
+              />
             </div>
+            <Link href="/simulations?module=race" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Relativistic Race Simulator</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
+        )}
 
-          <Link
-            href="/simulations?module=race"
-            className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black"
-          >
-            <span>Open Relativistic Speed Race Simulator</span>
-            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </Link>
-        </div>
-
-        {/* 2. Magnetic Rigidity & Steering */}
-        <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-display font-semibold text-white">
-                2. How Magnets Bend a Beam
-              </h3>
-              <span className="text-[11px] font-mono text-cern-cyan">Electromagnetism</span>
-            </div>
-
-            <div className="p-3 bg-canvas-sub border-2 border-black">
-              <MathFormula tex="B = \frac{p}{0.2998 \, q \, \rho}" displayMode />
-            </div>
-
-            <div className="p-3 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans leading-relaxed">
-              <strong className="text-amber-300 font-mono">ELI5:</strong> Think of swinging a heavy ball on a rope. A
-              faster, heavier proton pulls harder outward, so the LHC needs stronger superconducting magnets (
-              <code className="text-white">B</code> in Tesla) to keep it inside the 27 km tunnel!
-            </div>
-
-            <ThresholdSlider
-              label="Beam Energy (E)"
-              value={magEnergyGev}
-              min={450}
-              max={8500}
-              step={50}
-              unit="GeV"
-              onChange={setMagEnergyGev}
-              thresholdValue={7000}
-              thresholdLabel="8.33 T Limit"
-              minLabel="450 GeV"
-              maxLabel="8,500 GeV"
-              zones={[
-                {
-                  upTo: 6950,
-                  label: 'Safe Magnet',
-                  tone: 'nominal',
-                  meaning: `Requires ${dipoleB.toFixed(2)} Tesla — safely below the 8.33 T superconducting limit.`,
-                },
-                {
-                  upTo: 7200,
-                  label: 'Design Ceiling',
-                  tone: 'caution',
-                  meaning: `Requires ${dipoleB.toFixed(2)} Tesla — right at the Nb-Ti magnet engineering limit!`,
-                },
-                {
-                  upTo: 8500,
-                  label: 'Magnet Quench',
-                  tone: 'critical',
-                  meaning: `Needs ${dipoleB.toFixed(2)} Tesla (> 8.33 T)! Magnets overheat and lose superconductivity.`,
-                },
-              ]}
-            />
-
-            <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Required Magnet Field</span>
-                <span className={`font-semibold ${dipoleB > 8.33 ? 'text-red-400' : 'text-cern-cyan'}`}>
-                  {dipoleB.toFixed(2)} T
-                </span>
+        {/* 2. Magnetic Rigidity */}
+        {showCard('Relativity & Magnets', 'rigidity') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">2. Bending Protons With Frozen Magnets</h3>
+                <span className="text-[11px] font-mono text-cern-cyan">Electromagnetism</span>
               </div>
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Fridge Comparison</span>
-                <span className="text-white font-semibold">{Math.round(dipoleB / 0.005).toLocaleString()}× stronger</span>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="B = \frac{p\;[\text{GeV}/c]}{0.2998\,|q|\,\rho}" displayMode />
               </div>
+              <FormulaSimCanvas kind="rigidity" paramA={dipoleB} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Fast protons resist turning corners like a speeding freight train—requiring frozen 8.33 T superconducting magnets!
+              </div>
+              <ThresholdSlider
+                label="Beam Energy (p)"
+                value={magEnergyGev}
+                min={450}
+                max={9500}
+                step={50}
+                unit="GeV"
+                onChange={setMagEnergyGev}
+                thresholdValue={7000}
+                thresholdLabel="Nb-Ti 8.33 T Limit"
+                zones={[
+                  { upTo: 7000, label: 'Nominal Nb-Ti', tone: 'nominal', meaning: `Requires ${dipoleB.toFixed(2)} T magnet strength safely inside 8.33 T design.` },
+                  { upTo: 9500, label: 'Needs Nb₃Sn!', tone: 'critical', meaning: 'Exceeds standard Nb-Ti quench ceiling—requires HL-LHC Nb₃Sn cables!' },
+                ]}
+              />
             </div>
+            <Link href="/simulations?module=lhc" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch LHC Dipole Magnet Simulator</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
+        )}
 
-          <Link
-            href="/simulations?module=lhc"
-            className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black"
-          >
-            <span>Open LHC Dynamics Simulator</span>
-            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </Link>
-        </div>
-
-        {/* 3. Collider Luminosity (Squeezing the Beam) */}
-        <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-display font-semibold text-white">
-                3. Squeezing Beams for More Hits
-              </h3>
-              <span className="text-[11px] font-mono text-cern-cyan">Luminosity</span>
-            </div>
-
-            <div className="p-3 bg-canvas-sub border-2 border-black">
-              <MathFormula tex="\mathcal{L} = \frac{N_1 N_2 \, n_b \, f_{\text{rev}} \, \gamma}{4\pi \, \varepsilon_n \, \beta^*}" displayMode />
-            </div>
-
-            <div className="p-3 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans leading-relaxed">
-              <strong className="text-amber-300 font-mono">ELI5:</strong> Trying to hit two marbles together in the dark
-              is hard—unless you shrink the room! Making the focal squeeze (<code className="text-white">β*</code>)
-              smaller packs protons tighter so way more collisions happen every second.
-            </div>
-
-            <ThresholdSlider
-              label="Focal Squeeze (β*)"
-              value={betaStarCm}
-              min={15}
-              max={150}
-              step={5}
-              unit="cm"
-              onChange={setBetaStarCm}
-              thresholdValue={30}
-              thresholdLabel="30 cm Run 3"
-              minLabel="15 cm Tight"
-              maxLabel="150 cm Wide"
-              zones={[
-                {
-                  upTo: 24,
-                  label: 'HL-LHC Extreme',
-                  tone: 'caution',
-                  meaning: 'Ultra-tight squeeze! Needs crab cavities to keep angled bunches overlapping.',
-                },
-                {
-                  upTo: 45,
-                  label: 'Nominal Focus',
-                  tone: 'nominal',
-                  meaning: 'Sweet spot for Run 3: bright collisions without blinding the detector.',
-                },
-                {
-                  upTo: 150,
-                  label: 'Wide Beam',
-                  tone: 'discovery',
-                  meaning: 'Loose focus—protons mostly miss each other cleanly.',
-                },
-              ]}
-            />
-
-            <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Brightness (Luminosity)</span>
-                <span className="text-cern-cyan font-semibold">{lumiVal.toExponential(2)} cm⁻²s⁻¹</span>
+        {/* 3. Luminosity */}
+        {showCard('Colliders & Stats', 'luminosity') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">3. Collider Brightness (Luminosity)</h3>
+                <span className="text-[11px] font-mono text-cern-cyan">Beam Squeeze</span>
               </div>
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Beam Spot Width</span>
-                <span className="text-white font-semibold">~{Math.round(16 * Math.sqrt(betaStarCm / 30))} µm</span>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="\mathcal{L} = \frac{N_1 N_2\,n_b\,f_{\text{rev}}\,\gamma}{4\pi\,\varepsilon_n\,\beta^*}" displayMode />
               </div>
+              <FormulaSimCanvas kind="luminosity" paramA={betaStarCm} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Squeezing both beams into a thinner pinhole (<code className="text-white">β*</code>) packs protons tightly so collisions explode!
+              </div>
+              <ThresholdSlider
+                label="Beam Focus Squeeze (β*)"
+                value={betaStarCm}
+                min={10}
+                max={60}
+                step={2}
+                unit="cm"
+                onChange={setBetaStarCm}
+                thresholdValue={15}
+                thresholdLabel="HL-LHC 15 cm"
+                zones={[
+                  { upTo: 20, label: 'HL-LHC Ultra', tone: 'discovery', meaning: `Luminosity hits ${(lumiVal / 1e34).toFixed(2)}×10³⁴ cm⁻²s⁻¹!` },
+                  { upTo: 60, label: 'Standard Focus', tone: 'nominal', meaning: `Luminosity = ${(lumiVal / 1e34).toFixed(2)}×10³⁴ cm⁻²s⁻¹.` },
+                ]}
+              />
             </div>
+            <Link href="/simulations?module=crab" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch HL-LHC Crab Cavity Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
+        )}
 
-          <Link
-            href="/simulations?module=crab"
-            className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black"
-          >
-            <span>Open HL-LHC Crab Cavity Simulator</span>
-            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </Link>
-        </div>
-
-        {/* 4. Invariant Mass (Finding Invisible Bosons) */}
-        <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-display font-semibold text-white">
-                4. Weighing Invisible Particles
-              </h3>
-              <span className="text-[11px] font-mono text-cern-cyan">Kinematics</span>
-            </div>
-
-            <div className="p-3 bg-canvas-sub border-2 border-black">
-              <MathFormula tex="M = \sqrt{2 E_1 E_2 (1 - \cos\theta)}" displayMode />
-            </div>
-
-            <div className="p-3 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans leading-relaxed">
-              <strong className="text-amber-300 font-mono">ELI5:</strong> A Higgs boson vanishes in a trillionth of a
-              trillionth of a second! So scientists measure the energy and angle (<code className="text-white">θ</code>)
-              of the two light particles flying out to work backward and weigh the invisible parent!
-            </div>
-
-            <ThresholdSlider
-              label="Angle Between Photons (θ)"
-              value={photonAngleDeg}
-              min={15}
-              max={180}
-              step={5}
-              unit="°"
-              onChange={setPhotonAngleDeg}
-              thresholdValue={180}
-              thresholdLabel="180° Back-to-Back"
-              minLabel="15° Narrow"
-              maxLabel="180° Opposite"
-              zones={[
-                {
-                  upTo: 110,
-                  label: 'Low Mass',
-                  tone: 'discovery',
-                  meaning: `Photons fly close together → reconstructed parent mass is only ${invariantMassGev.toFixed(1)} GeV.`,
-                },
-                {
-                  upTo: 165,
-                  label: 'Z-Boson Region',
-                  tone: 'caution',
-                  meaning: `Wider opening angle → mass climbs to ${invariantMassGev.toFixed(1)} GeV.`,
-                },
-                {
-                  upTo: 180,
-                  label: 'Higgs Mass Peak',
-                  tone: 'nominal',
-                  meaning: `Back-to-back photons hit ${invariantMassGev.toFixed(2)} GeV — the exact Higgs boson mass!`,
-                },
-              ]}
-            />
-
-            <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Reconstructed Mass (M)</span>
-                <span className="text-cern-cyan font-semibold">{invariantMassGev.toFixed(2)} GeV/c²</span>
+        {/* 4. Invariant Mass */}
+        {showCard('Colliders & Stats', 'invariant-mass') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">4. Weighing Invisible Bosons (H → γγ)</h3>
+                <span className="text-[11px] font-mono text-cern-cyan">Kinematics</span>
               </div>
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Closest Known Boson</span>
-                <span className="text-white font-semibold">
-                  {Math.abs(invariantMassGev - 125.25) < 5
-                    ? 'Higgs (125.25 GeV)'
-                    : Math.abs(invariantMassGev - 91.19) < 8
-                    ? 'Z⁰ Boson (91.2 GeV)'
-                    : 'Continuum'}
-                </span>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="M = \sqrt{2\,E_1 E_2 (1 - \cos\theta)}" displayMode />
               </div>
+              <FormulaSimCanvas kind="invariant-mass" paramA={photonAngleDeg} paramB={invariantMassGev} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> A Higgs vanishes instantly—measure the angle and energy of its two flying photons to weigh it backwards!
+              </div>
+              <ThresholdSlider
+                label="Photon Opening Angle (θ)"
+                value={photonAngleDeg}
+                min={20}
+                max={180}
+                step={5}
+                unit="°"
+                onChange={setPhotonAngleDeg}
+                thresholdValue={180}
+                thresholdLabel="125.25 GeV Higgs"
+                zones={[
+                  { upTo: 180, label: 'Reconstructed M', tone: 'nominal', meaning: `Back-to-back photons recover 125.25 GeV (current M = ${invariantMassGev.toFixed(1)} GeV).` },
+                ]}
+              />
             </div>
+            <Link href="/open-data" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Inspect Real CMS Dimuon Spectrum</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
+        )}
 
-          <Link
-            href="/simulations?module=collision-director"
-            className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black"
-          >
-            <span>Open 3D Collision Director</span>
-            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </Link>
-        </div>
-
-        {/* 5. 5-Sigma Discovery Confidence */}
-        <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-display font-semibold text-white">
-                5. The 5-Sigma Discovery Rule
-              </h3>
-              <span className="text-[11px] font-mono text-cern-cyan">Statistics</span>
-            </div>
-
-            <div className="p-3 bg-canvas-sub border-2 border-black">
-              <MathFormula tex="Z_0 = \sqrt{2\left((s+b)\ln\!\left(1 + \frac{s}{b}\right) - s\right)}" displayMode />
-            </div>
-
-            <div className="p-3 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans leading-relaxed">
-              <strong className="text-amber-300 font-mono">ELI5:</strong> If you flip a coin and get 3 heads in a row,
-              that&apos;s just luck. To prove a brand-new particle is real (and not cosmic static), physicists wait
-              until the bump hits <code className="text-white">5σ</code>—meaning less than a 1-in-3.5-million chance of a fluke!
-            </div>
-
-            <ThresholdSlider
-              label="Extra Signal Events (s) over 100 Noise"
-              value={signalEvents}
-              min={5}
-              max={80}
-              step={1}
-              unit="events"
-              onChange={setSignalEvents}
-              thresholdValue={55}
-              thresholdLabel="5σ Gold Standard"
-              minLabel="5 (Luck)"
-              maxLabel="80 (Certain)"
-              zones={[
-                {
-                  upTo: 31,
-                  label: `${z0.toFixed(1)}σ Noise`,
-                  tone: 'discovery',
-                  meaning: 'Too small—could easily be random background static.',
-                },
-                {
-                  upTo: 54,
-                  label: `${z0.toFixed(1)}σ Evidence`,
-                  tone: 'caution',
-                  meaning: 'Interesting 3σ+ hint! Worth watching, but not official proof yet.',
-                },
-                {
-                  upTo: 80,
-                  label: `${z0.toFixed(1)}σ Discovery`,
-                  tone: 'nominal',
-                  meaning: 'Crossed 5σ! Less than 1 in 3.5 million odds of luck—official discovery!',
-                },
-              ]}
-            />
-
-            <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Significance (Z₀)</span>
-                <span className={`font-semibold ${z0 >= 5 ? 'text-emerald-400' : 'text-amber-300'}`}>
-                  {z0.toFixed(2)} σ
-                </span>
+        {/* 5. Asimov 5-Sigma Discovery */}
+        {showCard('Colliders & Stats', 'discovery') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">5. The 5-Sigma Discovery Bar</h3>
+                <span className="text-[11px] font-mono text-cern-cyan">Statistics</span>
               </div>
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Status</span>
-                <span className="text-white font-semibold">
-                  {z0 >= 5 ? 'Official Discovery' : z0 >= 3 ? '3σ Evidence Hint' : 'Collect More Data'}
-                </span>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="Z_0 = \sqrt{2\left((s+b)\ln\!\left(1 + \frac{s}{b}\right) - s\right)}" displayMode />
               </div>
+              <FormulaSimCanvas kind="discovery" paramA={signalEvents} paramB={z0} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> 5σ means less than 1-in-3.5-million odds of a random noise fluke—CERN’s ironclad discovery rule!
+              </div>
+              <ThresholdSlider
+                label="Signal Excess (s over b=100)"
+                value={signalEvents}
+                min={10}
+                max={120}
+                step={2}
+                unit="events"
+                onChange={setSignalEvents}
+                thresholdValue={55}
+                thresholdLabel="5σ Discovery"
+                zones={[
+                  { upTo: 54, label: 'Collecting', tone: 'caution', meaning: `Z₀ = ${z0.toFixed(2)}σ — keep collecting before claiming discovery.` },
+                  { upTo: 120, label: '5σ Discovery!', tone: 'nominal', meaning: `Z₀ = ${z0.toFixed(2)}σ — Nobel-level confirmation achieved!` },
+                ]}
+              />
             </div>
+            <Link href="/simulations?module=discovery" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Open 5-Sigma Discovery Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
-
-          <Link
-            href="/simulations?module=discovery"
-            className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black"
-          >
-            <span>Open 5-Sigma Discovery Lab</span>
-            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </Link>
-        </div>
+        )}
 
         {/* 6. Neutrino Oscillation */}
-        <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-display font-semibold text-white">
-                6. Shape-Shifting Ghost Particles
-              </h3>
-              <span className="text-[11px] font-mono text-cern-cyan">Quantum Waves</span>
-            </div>
-
-            <div className="p-3 bg-canvas-sub border-2 border-black">
-              <MathFormula tex="P(\nu_\mu \to \nu_\tau) = \sin^2(2\theta_{23})\sin^2\!\left(\frac{1.267\,\Delta m^2\,L}{E}\right)" displayMode />
-            </div>
-
-            <div className="p-3 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans leading-relaxed">
-              <strong className="text-amber-300 font-mono">ELI5:</strong> Neutrinos are like chameleon ghost-particles
-              that fly straight through solid rock! As they travel (<code className="text-white">L</code> km), their
-              quantum waves mix so a Muon-neutrino can morph into a Tau-neutrino mid-flight!
-            </div>
-
-            <ThresholdSlider
-              label="Travel Distance Through Earth (L)"
-              value={baselineKm}
-              min={10}
-              max={1300}
-              step={10}
-              unit="km"
-              onChange={setBaselineKm}
-              thresholdValue={732}
-              thresholdLabel="732 km (CERN→Italy)"
-              minLabel="10 km"
-              maxLabel="1,300 km"
-              zones={[
-                {
-                  upTo: 250,
-                  label: 'Short Baseline',
-                  tone: 'discovery',
-                  meaning: `Still mostly Muon-type (${oscProb.toFixed(1)}% morphed so far).`,
-                },
-                {
-                  upTo: 900,
-                  label: 'Peak Oscillation',
-                  tone: 'nominal',
-                  meaning: `Near CERN→Gran Sasso (732 km): ${oscProb.toFixed(1)}% have transformed into Tau-neutrinos!`,
-                },
-                {
-                  upTo: 1300,
-                  label: 'DUNE Baseline',
-                  tone: 'caution',
-                  meaning: `Long-distance wave cycle (${oscProb.toFixed(1)}% transformed).`,
-                },
-              ]}
-            />
-
-            <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Transformed to Tau (ντ)</span>
-                <span className="text-cern-cyan font-semibold">{oscProb.toFixed(1)}%</span>
+        {showCard('Quantum & Neutrinos', 'neutrinos') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">6. Shape-Shifting PMNS Neutrinos</h3>
+                <span className="text-[11px] font-mono text-cern-cyan">Quantum Waves</span>
               </div>
-              <div className="p-2 bg-canvas-sub border border-black">
-                <span className="text-text-muted block text-[10px]">Still Muon (νμ)</span>
-                <span className="text-white font-semibold">{(100 - oscProb).toFixed(1)}%</span>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="P(\nu_\mu \to \nu_\tau) = \sin^2(2\theta_{23})\sin^2\!\left(\frac{1.267\,\Delta m^2\,L}{E}\right)" displayMode />
               </div>
+              <FormulaSimCanvas kind="neutrinos" paramA={baselineKm} paramB={oscProb} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Neutrino flavor waves interfere as they fly straight through Earth, morphing from Muon to Tau flavor and back!
+              </div>
+              <ThresholdSlider
+                label="Baseline Distance (L)"
+                value={baselineKm}
+                min={10}
+                max={1300}
+                step={10}
+                unit="km"
+                onChange={setBaselineKm}
+                thresholdValue={732}
+                thresholdLabel="732 km CNGS"
+                zones={[
+                  { upTo: 1300, label: 'Wave Interference', tone: 'nominal', meaning: `At ${baselineKm} km, ${oscProb.toFixed(1)}% morphed to Tau-neutrino (ν_τ)!` },
+                ]}
+              />
             </div>
+            <Link href="/simulations?module=neutrinos" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Open PMNS Neutrino Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
+        )}
 
-          <Link
-            href="/simulations?module=neutrinos"
-            className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black"
-          >
-            <span>Open PMNS Neutrino Simulator</span>
-            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </Link>
-        </div>
+        {/* 7. General Relativistic Light Lensing */}
+        {showCard('Rockets & Space', 'gr-lensing') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">7. Why Zero-Mass Light Bends (GR)</h3>
+                <span className="text-[11px] font-mono text-purple-400">General Relativity</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="\alpha_{\text{GR}} = \frac{4GM}{c^2 b} = 2\,\alpha_{\text{Newton}}, \quad b_{\text{crit}} = \frac{3\sqrt{3}}{2}r_s" displayMode />
+              </div>
+              <FormulaSimCanvas kind="gr-lensing" paramA={lensImpactRs} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Gravity curves the spacetime trampoline—steering massless starlight twice as sharply as Newton predicted, or trapping it inside 2.60 r_s!
+              </div>
+              <ThresholdSlider
+                label="Photon Aim Distance (b)"
+                value={lensImpactRs}
+                min={1.8}
+                max={8.0}
+                step={0.1}
+                unit="r_s"
+                onChange={setLensImpactRs}
+                thresholdValue={2.6}
+                thresholdLabel="2.598 r_s Shadow"
+                zones={[
+                  { upTo: 2.59, label: 'Captured!', tone: 'critical', meaning: 'Light spirals into the black hole—forming its dark EHT shadow!' },
+                  { upTo: 8.0, label: 'Bent Arc', tone: 'nominal', meaning: `Einstein deflection = ${lensing.deflectionDeg.toFixed(1)}° (2× Newton!).` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=universe-laws&sub=lensing" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Full Spacetime Lensing Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 8. Black Hole Event Horizon Time Dilation */}
+        {showCard('Rockets & Space', 'bh-dilation') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">8. Black Hole Horizon Clock Slowdown</h3>
+                <span className="text-[11px] font-mono text-purple-400">Schwarzschild</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="r_s = \frac{2GM}{c^2}, \qquad d\tau = dt\sqrt{1 - \frac{r_s}{r}}" displayMode />
+              </div>
+              <FormulaSimCanvas kind="bh-dilation" paramA={obsRadiusRs} paramB={bh.timeDilationFactor} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> The closer your spaceship hovers to a black hole edge (<code className="text-white">r_s</code>), the slower your wristwatch ticks compared to friends back on Earth!
+              </div>
+              <ThresholdSlider
+                label="Hover Distance (r)"
+                value={obsRadiusRs}
+                min={1.04}
+                max={8.0}
+                step={0.05}
+                unit="r_s"
+                onChange={setObsRadiusRs}
+                thresholdValue={1.5}
+                thresholdLabel="1.5 r_s Photon Sphere"
+                zones={[
+                  { upTo: 1.5, label: 'Deep Time Drag', tone: 'critical', meaning: `Local clock runs at ${(bh.timeDilationFactor * 100).toFixed(1)}% Earth speed!` },
+                  { upTo: 8.0, label: 'Safe Orbit', tone: 'nominal', meaning: `Local clock ticks at ${(bh.timeDilationFactor * 100).toFixed(1)}% Earth speed.` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=universe-laws&sub=black-hole" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Full Doppler Black Hole Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 9. Tsiolkovsky Rocket Equation */}
+        {showCard('Rockets & Space', 'rocket') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">9. Tsiolkovsky Rocket Δv &amp; Nozzle</h3>
+                <span className="text-[11px] font-mono text-amber-300">Propulsion</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="\Delta v = I_{\text{sp}}\,g_0\ln\!\left(\frac{m_0}{m_f}\right), \qquad I_{\text{sp}} = \frac{c^* C_F}{g_0}" displayMode />
+              </div>
+              <FormulaSimCanvas kind="rocket" paramA={selEng.ispVacSec} paramB={rocketMission.twoStageDeltaVKmS} reduceMotion={reduceMotion} />
+              <div className="flex flex-wrap gap-1 font-mono text-[10px]">
+                {['merlin-1d', 'raptor-3', 'rs-25', 'ce-20', 'vulcain-2'].map((eid) => {
+                  const eng = ROCKET_ENGINES.find((e) => e.id === eid)!;
+                  return (
+                    <button
+                      key={eid}
+                      type="button"
+                      onClick={() => setRocketEngineId(eid)}
+                      className={`px-2 py-1 border border-black cursor-pointer ${
+                        rocketEngineId === eid ? 'bg-amber-300 text-black font-bold' : 'bg-canvas-sub text-text-secondary hover:text-white'
+                      }`}
+                    >
+                      {eng.agency} {eng.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <ThresholdSlider
+                label="Propellant Stack Mass"
+                value={rocketPropTons}
+                min={120}
+                max={950}
+                step={25}
+                unit="t"
+                onChange={setRocketPropTons}
+                thresholdValue={420}
+                thresholdLabel="9.3 km/s LEO"
+                zones={[
+                  { upTo: 950, label: '2-Stage Δv', tone: rocketMission.twoStageDeltaVKmS >= 9.3 ? 'nominal' : 'caution', meaning: `2-stage Δv = ${rocketMission.twoStageDeltaVKmS.toFixed(2)} km/s (${rocketMission.payloadDelivered ? 'Reaches LEO!' : 'Need more Δv'}).` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=rocket-aero&sub=test-stand" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Static-Fire &amp; Rocket Hub</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 10. Supersonic Mach Shock Cone */}
+        {showCard('Rockets & Space', 'mach') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">10. Supersonic Mach Cone &amp; Stagnation Heat</h3>
+                <span className="text-[11px] font-mono text-amber-300">Aerodynamics</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="\sin\mu = \frac{1}{M}, \qquad T_0 = T_a\!\left(1 + \frac{\gamma - 1}{2}M^2\right)" displayMode />
+              </div>
+              <FormulaSimCanvas kind="mach" paramA={machNum} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Flying faster than sound (Mach 1.0) piles air pressure waves into a sharp yellow V-shaped sonic boom cone that tightens as Mach climbs!
+              </div>
+              <ThresholdSlider
+                label="Flight Speed (Mach)"
+                value={machNum}
+                min={0.4}
+                max={6.0}
+                step={0.1}
+                unit="M"
+                onChange={setMachNum}
+                thresholdValue={1.0}
+                thresholdLabel="Mach 1.0 Sound"
+                zones={[
+                  { upTo: 0.99, label: 'Subsonic', tone: 'nominal', meaning: 'Gentle pressure waves stay ahead of nose.' },
+                  { upTo: 6.0, label: 'Supersonic', tone: 'discovery', meaning: `Shock cone half-angle μ = ${aeroMach.machConeDeg?.toFixed(1) ?? '--'}° · T_stag = ${Math.round(aeroMach.stagnationTempK)} K.` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=rocket-aero&sub=aero" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Supersonic Wind Tunnel</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

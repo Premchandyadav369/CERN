@@ -35,6 +35,22 @@ function MissMinutesInner() {
 
   const tip = (() => {
     if (pathname.startsWith('/simulations')) {
+      if (mod === 'rocket-aero') {
+        return {
+          badge: 'ROCKETS & PROPELLANT ORCHESTRATOR',
+          text: 'Switch between Rocket Launch & Payload Staging, Static-Fire O/F Propellant Mixtures, Jets (Turbofan → Scramjet), and Mach Wind Tunnel Shocks!',
+          nextHref: '/learn?tab=formulas&formula=rocket',
+          nextLabel: 'Rocket Formulas & Sim',
+        };
+      }
+      if (mod === 'universe-laws') {
+        return {
+          badge: 'DEEP SPACE & RELATIVITY ORCHESTRATOR',
+          text: 'Explore Doppler Black Holes, Andromeda Wormholes, Kerr Spin Frame-Dragging, Lagrange L1–L5 Orbits, and LIGO ripples backed by live GR solvers!',
+          nextHref: '/learn?tab=glossary&term=kerr-frame-dragging',
+          nextLabel: 'Open Relativity Glossary',
+        };
+      }
       if (mod === 'tva-timeline') {
         return {
           badge: 'TEMPORAL LOOM GUIDE',
@@ -60,25 +76,65 @@ function MissMinutesInner() {
         };
       }
       return {
-        badge: 'TVA / O.B. ASSISTANT',
-        text: 'Filter by TVA & Marvel Labs above, or toggle TVA MODE in the header to switch the platform into a TemPad CRT terminal!',
-        nextHref: '/simulations?module=tva-timeline',
-        nextLabel: 'Open Sacred Timeline',
+        badge: 'SIMULATION ORCHESTRATOR',
+        text: 'Step seamlessly from Collider Beams -> Detectors -> AI Triggers -> Rocket Static Fire -> Deep Space, or press Next Lab below each simulator!',
+        nextHref: '/learn?tab=formulas',
+        nextLabel: 'Open 10 Animated Formulas',
+      };
+    }
+    if (pathname.startsWith('/accelerators')) {
+      return {
+        badge: 'ACCELERATOR ORCHESTRATOR',
+        text: 'Trace protons from H⁻ bottle -> Linac4 -> PSB -> PS -> SPS -> LHC, inspect inside-proton Bjorken-x gluons, then jump to the live 3D LHC & Cryo twins!',
+        nextHref: '/engineering',
+        nextLabel: 'Next: 1.9K Cryo & RF Twin',
+      };
+    }
+    if (pathname.startsWith('/engineering')) {
+      return {
+        badge: 'CRYO & RF ORCHESTRATOR',
+        text: 'Inspect 1.9 K superfluid vortices, UHV pipe lifetimes, and RF phase capture—then run the HL-LHC Crab Cavity & 2030 programme status!',
+        nextHref: '/simulations?module=crab',
+        nextLabel: 'Next: HL-LHC Crab Cavities',
       };
     }
     if (pathname.startsWith('/open-data') || pathname.startsWith('/detectors')) {
       return {
-        badge: 'EVENT RECONSTRUCTION GUIDE',
-        text: 'Filter real 13 TeV ATLAS & CMS events in Open Data, then click "Inspect in 3D" to reconstruct that exact collision in the 3D Detector Twin!',
-        nextHref: '/detectors',
-        nextLabel: 'Open 3D Detector Twin',
+        badge: 'EVENT RECONSTRUCTION ORCHESTRATOR',
+        text: 'Filter real 13 TeV ATLAS & CMS events in Open Data, inspect 3D subdetector layers, and test your signal excess in the 5-Sigma Discovery Lab!',
+        nextHref: '/simulations?module=discovery',
+        nextLabel: 'Next: 5σ Discovery Lab',
+      };
+    }
+    if (pathname.startsWith('/ai-lab')) {
+      return {
+        badge: 'AI & WLCG ORCHESTRATOR',
+        text: 'After TriggerMind scores 40 MHz events in microseconds, follow survivor events onto the global Tier-0/1/2 WLCG Computing Grid!',
+        nextHref: '/computing',
+        nextLabel: 'Next: WLCG Computing Grid',
+      };
+    }
+    if (pathname.startsWith('/learn')) {
+      return {
+        badge: 'LEARNING & FORMULA ORCHESTRATOR',
+        text: 'Play with 10 animated Formula Sims, browse 36 end-to-end Glossary dossiers (click any card or paper badge!), create Z=119 nuclei, or jump to 2026+ CERN Research!',
+        nextHref: '/research',
+        nextLabel: 'Next: 2026+ CERN Research',
+      };
+    }
+    if (pathname.startsWith('/research')) {
+      return {
+        badge: '2026+ PROGRAMME ORCHESTRATOR',
+        text: 'Verify every equation & PDG tolerance behind Run 3 Finale (~550 fb⁻¹), HL-LHC Nb₃Sn, and FCC-ee live inside our 10/10 Benchmark Dossier!',
+        nextHref: '/portfolio',
+        nextLabel: 'Next: 10/10 Tech Dossier',
       };
     }
     return {
-      badge: 'TVA / O.B. GUIDE',
-      text: 'Welcome to PARTON! Check /methodology for live KaTeX proofs, /brand for downloadable SVG/PNG icons, or press ? for operator shortcuts.',
-      nextHref: '/methodology',
-      nextLabel: 'View Methodology',
+      badge: 'PARTON PLATFORM ORCHESTRATOR',
+      text: 'Navigate end-to-end across CERN Colliders, 10 Animated Formulas, Complete Glossary, Rocket Propellants, Black Holes & 2026 Research—or press ? for shortcuts.',
+      nextHref: '/simulations?module=lhc',
+      nextLabel: 'Start Collider Sim',
     };
   })();
 
@@ -116,6 +172,37 @@ function MissMinutesInner() {
       </div>
 
       <p className="text-xs text-[#FFF4DC] leading-relaxed">{tip.text}</p>
+
+      <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+        <Link
+          href="/learn?tab=formulas"
+          onClick={() => setOpen(false)}
+          className="px-2 py-1 bg-[#23160A] hover:bg-black border border-[#4A2E10] text-cern-cyan truncate"
+        >
+          10 Animated Formulas →
+        </Link>
+        <Link
+          href="/learn?tab=glossary"
+          onClick={() => setOpen(false)}
+          className="px-2 py-1 bg-[#23160A] hover:bg-black border border-[#4A2E10] text-emerald-400 truncate"
+        >
+          Full 36-Term Glossary →
+        </Link>
+        <Link
+          href="/simulations?module=rocket-aero&sub=test-stand"
+          onClick={() => setOpen(false)}
+          className="px-2 py-1 bg-[#23160A] hover:bg-black border border-[#4A2E10] text-amber-300 truncate"
+        >
+          Propellant Test Stand →
+        </Link>
+        <Link
+          href="/simulations?module=universe-laws&sub=wormhole"
+          onClick={() => setOpen(false)}
+          className="px-2 py-1 bg-[#23160A] hover:bg-black border border-[#4A2E10] text-purple-300 truncate"
+        >
+          Wormholes &amp; Kerr BH →
+        </Link>
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
         <button

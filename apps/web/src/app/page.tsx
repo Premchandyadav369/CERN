@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { HeroBeamTunnel } from '@/components/home/HeroBeamTunnel';
 import { HomeLivePhysicsBench } from '@/components/home/HomeLivePhysicsBench';
+import { SiteOrchestratorStrip } from '@/components/navigation/SiteOrchestratorStrip';
 import { ProtonJourneyStepper } from '@/components/home/ProtonJourneyStepper';
 import { RingMap } from '@/components/home/RingMap';
 import { PipelineView } from '@/components/pipeline/PipelineView';
@@ -175,6 +176,9 @@ export default function HomePage() {
 
       {/* 4.5 Instant Multi-Physics Live @cern-x/sim-core Sandbox */}
       <HomeLivePhysicsBench />
+
+      {/* 4.75 End-to-End Cross-Platform Concept Orchestrator */}
+      <SiteOrchestratorStrip />
 
       {/* 5. Core Domain Exploration Hub Grid */}
       <section className="space-y-4 pt-4">

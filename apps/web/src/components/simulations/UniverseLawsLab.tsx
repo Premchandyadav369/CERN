@@ -81,8 +81,26 @@ const UNIVERSE_MODES: { id: UniverseMode; subtitle: string; label: string; group
 
 export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ initialMode = 'black-hole' }) => {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
-  const [mode, setMode] = useState<UniverseMode>(initialMode);
+  const [mode, setModeState] = useState<UniverseMode>(initialMode);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
+
+  // Sync deep-linked sub-tab (?sub=wormhole, kerr-bh, lagrange-orbits, etc.)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sub = new URLSearchParams(window.location.search).get('sub') as UniverseMode | null;
+    if (sub && UNIVERSE_MODES.some((m) => m.id === sub)) {
+      setModeState(sub);
+    }
+  }, []);
+
+  const setMode = (nextMode: UniverseMode) => {
+    setModeState(nextMode);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('sub', nextMode);
+      window.history.replaceState(null, '', url.toString());
+    }
+  };
 
   // 1. Gravitational Lensing (Why gravity bends light)
   const [impactParamRs, setImpactParamRs] = useState<number>(3.4);

@@ -3,7 +3,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGlobalStore } from '@/lib/store';
-import { Rotate3D, Eye } from 'lucide-react';
+import {
+  createStudioBloomComposer,
+  createStudioWebGLContext,
+  ExplodeAssemblyRig,
+  type ExplodablePartMeta,
+} from '@/lib/threeStudio';
+import { Eye, Layers, Rotate3D, Scissors } from 'lucide-react';
 
 export interface DetectorPhysicsObject {
   id: string;
@@ -42,6 +48,23 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const [cameraPreset, setCameraPreset] = useState<'cutaway' | 'endcap' | 'side'>('cutaway');
   const [webglFailed, setWebglFailed] = useState(false);
+  const [explodePct, setExplodePct] = useState(0);
+  const [xrayShells, setXrayShells] = useState(false);
+  const [sectionCut, setSectionCut] = useState(false);
+  const [hoveredSubdetector, setHoveredSubdetector] = useState<ExplodablePartMeta | null>(null);
+  const rigRef = useRef<ExplodeAssemblyRig | null>(null);
+
+  useEffect(() => {
+    rigRef.current?.setExplode(explodePct / 100);
+  }, [explodePct]);
+
+  useEffect(() => {
+    rigRef.current?.setXray(xrayShells, 0.08);
+  }, [xrayShells]);
+
+  useEffect(() => {
+    rigRef.current?.setSectionOffset(sectionCut ? 0.0 : null);
+  }, [sectionCut]);
 
   const camRef = useRef({
     azimuth: 0.78,
@@ -80,31 +103,32 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-    } catch {
+    const studio = createStudioWebGLContext(container, {
+      clearColor: 0x050811,
+      exposure: 1.08,
+      fogDensity: 0.018,
+      envIntensity: 0.65,
+      localClipping: true,
+    });
+    if (!studio) {
       setWebglFailed(true);
       return;
     }
 
+    const { renderer, scene, dispose: disposeStudio } = studio;
     const w = container.clientWidth || 560;
     const h = container.clientHeight || 360;
-    renderer.setSize(w, h);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x050811, 1);
-
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050811, 0.02);
-
     const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
 
-    // Lighting
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-    const keyLight = new THREE.DirectionalLight(0x00e5ff, 1.3);
+    const bloom = createStudioBloomComposer(renderer, scene, camera, w, h, {
+      strength: 0.35,
+      radius: 0.52,
+      threshold: 0.72,
+    });
+
+    // Lighting paired with RoomEnvironment PMREM IBL
+    scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+    const keyLight = new THREE.DirectionalLight(0x00e5ff, 1.5);
     keyLight.position.set(8, 12, 10);
     scene.add(keyLight);
     const fillLight = new THREE.PointLight(0xff0055, 1.5, 22);
@@ -120,8 +144,24 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
     scene.add(new THREE.Mesh(beamPipeGeo, beamPipeMat));
     disposables.push(beamPipeGeo, beamPipeMat);
 
-    // Helper: open 270-deg cutaway cylinder barrel centered along Z-axis
-    const addCutawayBarrel = (radius: number, length: number, colorHex: number, active: boolean, opacity: number) => {
+    // Explodable Subdetector Assembly Root
+    const assembly = new THREE.Group();
+    scene.add(assembly);
+
+    const addCutawayBarrel = (
+      title: string,
+      spec: string,
+      stage: number,
+      explodeVec: [number, number, number],
+      radius: number,
+      length: number,
+      colorHex: number,
+      active: boolean,
+      opacity: number
+    ) => {
+      const partGroup = new THREE.Group();
+      partGroup.userData = { title, spec, stage, shell: stage <= 1, explode: explodeVec };
+
       const geo = new THREE.CylinderGeometry(radius, radius, length, 36, 1, true, Math.PI * 0.18, Math.PI * 1.5);
       geo.rotateX(Math.PI / 2);
       const mat = new THREE.MeshStandardMaterial({
@@ -129,12 +169,11 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
         side: THREE.DoubleSide,
         transparent: true,
         opacity: active ? opacity : 0.04,
-        roughness: 0.4,
-        metalness: 0.5,
+        roughness: 0.32,
+        metalness: 0.65,
         depthWrite: false,
       });
-      const mesh = new THREE.Mesh(geo, mat);
-      scene.add(mesh);
+      partGroup.add(new THREE.Mesh(geo, mat));
 
       const wireGeo = new THREE.EdgesGeometry(geo);
       const wireMat = new THREE.LineBasicMaterial({
@@ -142,43 +181,70 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
         transparent: true,
         opacity: active ? Math.min(0.65, opacity * 2.5) : 0.08,
       });
-      scene.add(new THREE.LineSegments(wireGeo, wireMat));
+      partGroup.add(new THREE.LineSegments(wireGeo, wireMat));
+      assembly.add(partGroup);
       disposables.push(geo, mat, wireGeo, wireMat);
+      return partGroup;
     };
 
-    // Nested Concentric Subdetector Shells
-    addCutawayBarrel(0.9, 3.6, 0xffe600, isTrackerActive, 0.18); // Inner Silicon Tracker
-    addCutawayBarrel(1.55, 4.4, 0x00ff66, isEcalActive, detector === 'cms' ? 0.24 : 0.18); // ECAL
-    addCutawayBarrel(2.25, 5.4, 0x00e5ff, isHcalActive, 0.16); // HCAL
-    addCutawayBarrel(3.05, 6.8, 0xff0055, isMuonActive, 0.12); // Muon Spectrometer
+    // Nested Concentric Subdetector Shells (staged from Muon outside -> Silicon Tracker inside)
+    addCutawayBarrel('Inner Silicon Tracker', 'p_T Bending Radius · Vertex Impact Parameter', 3, [0, 0, -2.5], 0.9, 3.6, 0xffe600, isTrackerActive, 0.2);
+    addCutawayBarrel(
+      detector === 'cms' ? 'CMS PbWO₄ Crystal ECAL' : 'ATLAS Liquid Argon ECAL',
+      detector === 'cms' ? '75,848 Scintillating Lead-Tungstate Crystals' : 'Accordion Lead-LAr Electromagnetic Calorimeter',
+      2,
+      [0, 1.35, 1.4],
+      1.55,
+      4.4,
+      0x00ff66,
+      isEcalActive,
+      detector === 'cms' ? 0.24 : 0.18
+    );
+    addCutawayBarrel('Hadronic Calorimeter (HCAL)', 'Brass/Steel Scintillator Tile Absorber', 1, [0, -1.6, 0], 2.25, 5.4, 0x00e5ff, isHcalActive, 0.16);
+    addCutawayBarrel('Muon Spectrometer', 'Precision MDT/RPC Drift Chambers', 0, [0, 1.95, 0], 3.05, 6.8, 0xff0055, isMuonActive, 0.13);
 
     // ATLAS Air-Core Toroids OR CMS Solenoid + Red Yoke Geometry Highlights
+    const magGroup = new THREE.Group();
+    magGroup.userData = {
+      title: detector === 'atlas' ? 'ATLAS 8-Coil Air Toroid' : 'CMS 3.8 T Superconducting Solenoid',
+      spec: detector === 'atlas' ? '25m Barrel Toroid System' : '12.5m Nb-Ti Solenoid (Stored Energy 2.6 GJ)',
+      stage: 1,
+      shell: true,
+      explode: [0, 0, 2.7],
+    };
     if (detector === 'atlas') {
       const coilCount = 8;
       for (let i = 0; i < coilCount; i++) {
         const ang = (i / coilCount) * Math.PI * 2;
-        if (ang > 0.2 && ang < 1.35) continue; // Keep cutaway window open!
+        if (ang > 0.2 && ang < 1.35) continue;
         const torusCoilGeo = new THREE.BoxGeometry(0.14, 0.72, 6.2);
         const torusCoilMat = new THREE.MeshStandardMaterial({
           color: 0x00e5ff,
           transparent: true,
-          opacity: isMuonActive ? 0.42 : 0.08,
-          metalness: 0.7,
+          opacity: isMuonActive ? 0.45 : 0.08,
+          metalness: 0.85,
+          roughness: 0.25,
         });
         const coil = new THREE.Mesh(torusCoilGeo, torusCoilMat);
         coil.position.set(Math.cos(ang) * 2.75, Math.sin(ang) * 2.75, 0);
         coil.rotation.z = ang + Math.PI / 2;
-        scene.add(coil);
+        magGroup.add(coil);
         disposables.push(torusCoilGeo, torusCoilMat);
       }
     } else {
-      // CMS Solenoid Cryostat Copper/Blue ring + outer red return yoke rings
       const solGeo = new THREE.CylinderGeometry(1.88, 1.88, 5.0, 32, 1, true, Math.PI * 0.18, Math.PI * 1.5);
       solGeo.rotateX(Math.PI / 2);
-      const solMat = new THREE.MeshBasicMaterial({ color: 0x4c7dff, wireframe: true, transparent: true, opacity: 0.35 });
-      scene.add(new THREE.Mesh(solGeo, solMat));
+      const solMat = new THREE.MeshBasicMaterial({ color: 0x4c7dff, wireframe: true, transparent: true, opacity: 0.38 });
+      magGroup.add(new THREE.Mesh(solGeo, solMat));
       disposables.push(solGeo, solMat);
     }
+    assembly.add(magGroup);
+
+    const rig = new ExplodeAssemblyRig(assembly, [0, 0, -1]);
+    rig.setExplode(explodePct / 100);
+    rig.setXray(xrayShells, 0.08);
+    rig.setSectionOffset(sectionCut ? 0.0 : null);
+    rigRef.current = rig;
 
     // Beam bunches zipping toward vertex (0,0,0)
     const bunchGeo = new THREE.SphereGeometry(0.08, 10, 10);
@@ -317,13 +383,17 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (!camRef.current.isDragging) return;
-      const dx = e.clientX - camRef.current.lastX;
-      const dy = e.clientY - camRef.current.lastY;
-      camRef.current.lastX = e.clientX;
-      camRef.current.lastY = e.clientY;
-      camRef.current.targetAzimuth -= dx * 0.008;
-      camRef.current.targetElevation = Math.max(-1.2, Math.min(1.4, camRef.current.targetElevation + dy * 0.008));
+      if (camRef.current.isDragging) {
+        const dx = e.clientX - camRef.current.lastX;
+        const dy = e.clientY - camRef.current.lastY;
+        camRef.current.lastX = e.clientX;
+        camRef.current.lastY = e.clientY;
+        camRef.current.targetAzimuth -= dx * 0.008;
+        camRef.current.targetElevation = Math.max(-1.2, Math.min(1.4, camRef.current.targetElevation + dy * 0.008));
+        return;
+      }
+      const hitSub = rig.pickAt(e.clientX, e.clientY, domEl, camera);
+      setHoveredSubdetector(hitSub);
     };
 
     const handlePointerUp = (e: PointerEvent) => {
@@ -358,6 +428,7 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
       renderer.setSize(nw, nh);
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
+      bloom.resize(nw, nh);
     });
     resizeObserver.observe(container);
 
@@ -396,7 +467,7 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
         waveMat.opacity = Math.max(0.02, 0.72 * (1 - beamPhase));
       }
 
-      renderer.render(scene, camera);
+      bloom.render();
     };
     animate();
 
@@ -407,8 +478,10 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       domEl.removeEventListener('wheel', handleWheel);
+      rigRef.current = null;
       disposables.forEach((d) => d.dispose());
-      renderer.dispose();
+      bloom.dispose();
+      disposeStudio();
     };
   }, [detector, visibleObjects, selectedObjectId, isTrackerActive, isEcalActive, isHcalActive, isMuonActive, metGev]);
 
@@ -421,35 +494,86 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
   }
 
   return (
-    <div className="relative w-full h-[360px] bg-[#050811] border-2 border-black overflow-hidden select-none">
-      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing touch-none" />
+    <div className="space-y-2">
+      <div className="relative w-full h-[360px] bg-[#050811] border-2 border-black overflow-hidden select-none">
+        <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing touch-none" />
 
-      {/* Camera Presets Overlay */}
-      <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">
-        {(
-          [
-            { id: 'cutaway', label: '3D Cutaway' },
-            { id: 'endcap', label: 'Endcap (R-φ)' },
-            { id: 'side', label: 'Longitudinal' },
-          ] as const
-        ).map((preset) => (
-          <button
-            key={preset.id}
-            onClick={() => setCameraPreset(preset.id)}
-            className={`px-2 py-1 text-[10px] font-mono font-bold uppercase border-2 border-black shadow-[2px_2px_0px_#000] transition-all ${
-              cameraPreset === preset.id
-                ? 'bg-cern-cyan text-black'
-                : 'bg-canvas-surface/90 text-text-secondary hover:text-white'
-            }`}
-          >
-            {preset.label}
-          </button>
-        ))}
+        {/* Hovered Subdetector CAD Spec Overlay */}
+        {hoveredSubdetector && (
+          <div className="absolute top-2.5 left-2.5 max-w-[240px] p-2 bg-black/90 border border-cern-cyan text-[10px] font-mono z-10 pointer-events-none">
+            <div className="text-cern-cyan font-bold uppercase">{hoveredSubdetector.title}</div>
+            <div className="text-text-secondary mt-0.5">{hoveredSubdetector.spec}</div>
+          </div>
+        )}
+
+        {/* Camera Presets Overlay */}
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">
+          {(
+            [
+              { id: 'cutaway', label: '3D Cutaway' },
+              { id: 'endcap', label: 'Endcap (R-φ)' },
+              { id: 'side', label: 'Longitudinal' },
+            ] as const
+          ).map((preset) => (
+            <button
+              key={preset.id}
+              onClick={() => setCameraPreset(preset.id)}
+              className={`px-2 py-1 text-[10px] font-mono font-bold uppercase border-2 border-black shadow-[2px_2px_0px_#000] transition-all cursor-pointer ${
+                cameraPreset === preset.id
+                  ? 'bg-cern-cyan text-black'
+                  : 'bg-canvas-surface/90 text-text-secondary hover:text-white'
+              }`}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="absolute bottom-2.5 left-2.5 px-2.5 py-1 bg-black/80 border border-black text-[10px] font-mono text-text-muted flex items-center gap-1.5 pointer-events-none">
+          <Rotate3D className="w-3.5 h-3.5 text-cern-cyan" />
+          <span>Drag to orbit · Scroll zoom · Click tracks · Explode / X-Ray below</span>
+        </div>
       </div>
 
-      <div className="absolute bottom-2.5 left-2.5 px-2.5 py-1 bg-black/80 border border-black text-[10px] font-mono text-text-muted flex items-center gap-1.5 pointer-events-none">
-        <Rotate3D className="w-3.5 h-3.5 text-cern-cyan" />
-        <span>Drag to orbit · Scroll zoom · Click any 3D particle track to inspect kinematics</span>
+      {/* Detector Sublayer Explode + X-Ray + Section Control Strip */}
+      <div className="p-2.5 bg-canvas-sub border-2 border-black flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono">
+        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+          <Layers className="w-3.5 h-3.5 text-cern-cyan shrink-0" />
+          <label htmlFor="det-explode" className="text-text-secondary whitespace-nowrap">
+            Explode Layers ({explodePct}%)
+          </label>
+          <input
+            id="det-explode"
+            type="range"
+            min={0}
+            max={100}
+            value={explodePct}
+            onChange={(e) => setExplodePct(Number(e.target.value))}
+            className="w-full accent-[#00E5FF] cursor-pointer"
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setXrayShells((x) => !x)}
+            className={`px-2.5 py-1 border border-black cursor-pointer inline-flex items-center gap-1 ${
+              xrayShells ? 'bg-cern-cyan text-black font-bold' : 'bg-canvas-surface text-white hover:bg-canvas-raised'
+            }`}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>X-Ray Barrels</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSectionCut((s) => !s)}
+            className={`px-2.5 py-1 border border-black cursor-pointer inline-flex items-center gap-1 ${
+              sectionCut ? 'bg-amber-300 text-black font-bold' : 'bg-canvas-surface text-white hover:bg-canvas-raised'
+            }`}
+          >
+            <Scissors className="w-3.5 h-3.5" />
+            <span>Section Slice</span>
+          </button>
+        </div>
       </div>
     </div>
   );

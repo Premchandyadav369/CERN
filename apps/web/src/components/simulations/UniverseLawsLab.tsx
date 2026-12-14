@@ -52,12 +52,17 @@ import {
   AlertTriangle,
   BookOpen,
   ArrowRight,
+  Rotate3D,
   type LucideIcon,
 } from 'lucide-react';
 
 const CosmicHistoryLab = dynamic(() => import('./CosmicHistoryLab').then((m) => m.CosmicHistoryLab));
 const DarkMatterHaloscope = dynamic(() => import('./DarkMatterHaloscope').then((m) => m.DarkMatterHaloscope));
 const AntimatterSimulator = dynamic(() => import('./AntimatterSimulator').then((m) => m.AntimatterSimulator));
+const Space3DWebGLCanvas = dynamic(
+  () => import('./Space3DWebGLCanvas').then((m) => m.Space3DWebGLCanvas),
+  { ssr: false }
+);
 
 export type UniverseMode =
   | 'black-hole'
@@ -102,6 +107,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const [mode, setModeState] = useState<UniverseMode>(initialMode);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
 
   // Sync deep-linked sub-tab (?sub=wormhole, kerr-bh, lagrange-orbits, etc.)
   useEffect(() => {
@@ -2887,6 +2893,18 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
+                  onClick={() => setViewMode((v) => (v === '2d' ? '3d' : '2d'))}
+                  className={`px-2.5 py-1 border border-black cursor-pointer inline-flex items-center gap-1 font-semibold ${
+                    viewMode === '3d'
+                      ? 'bg-amber-300 text-black'
+                      : 'bg-canvas-sub hover:bg-canvas-raised text-amber-300'
+                  }`}
+                >
+                  <Rotate3D className="w-3.5 h-3.5" />
+                  <span>{viewMode === '3d' ? '2D CAD Scope' : '3D WebGL Studio'}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={triggerPulse}
                   className="px-2.5 py-1 bg-cern-cyan hover:bg-sky-300 text-black font-semibold border border-black cursor-pointer inline-flex items-center gap-1"
                 >
@@ -2904,7 +2922,25 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
               </div>
             </div>
 
-            <div className="border-2 border-black bg-[#03060D] overflow-hidden">
+            {viewMode === '3d' && (
+              <Space3DWebGLCanvas
+                kind={mode as 'black-hole' | 'kerr-bh' | 'wormhole' | 'lensing' | 'lagrange-orbits' | 'supernova' | 'spaghettification' | 'exoplanets' | 'alcubierre' | 'space-weather' | 'kessler' | 'gw-merger' | 'pulsar-stars' | 'cosmos-hawking'}
+                intensity={
+                  mode === 'kerr-bh'
+                    ? kerrSpinAStar
+                    : mode === 'space-weather'
+                    ? Math.min(1, cmeSpeedKmS / 2500)
+                    : mode === 'kessler'
+                    ? Math.min(1, kessler.reproductionNumberR0 / 2.5)
+                    : mode === 'alcubierre'
+                    ? Math.min(1, warpFactorC / 30)
+                    : 0.75
+                }
+                label={mode.toUpperCase()}
+              />
+            )}
+
+            <div className={viewMode === '3d' ? 'hidden' : 'border-2 border-black bg-[#03060D] overflow-hidden'}>
               <canvas ref={canvasRef} className="w-full h-[340px] block" />
             </div>
 

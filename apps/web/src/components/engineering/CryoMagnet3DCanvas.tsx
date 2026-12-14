@@ -4,11 +4,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGlobalStore } from '@/lib/store';
 import {
+  createStudioBloomComposer,
+  createStudioWebGLContext,
+  ExplodeAssemblyRig,
+  type ExplodablePartMeta,
+} from '@/lib/threeStudio';
+import {
   createSuperfluidJacketShaderMaterial,
   createThreeGlowTexture,
   observeOffscreenVisibility,
 } from '@/lib/cernVisuals';
-import { Pause, Play, Rotate3D } from 'lucide-react';
+import { Eye, Layers, Pause, Play, Rotate3D, Scissors } from 'lucide-react';
 
 interface CryoMagnet3DCanvasProps {
   magnetCurrentKa: number;
@@ -27,7 +33,12 @@ export const CryoMagnet3DCanvas: React.FC<CryoMagnet3DCanvasProps> = ({
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const [webglFailed, setWebglFailed] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [explodePct, setExplodePct] = useState(0);
+  const [xrayMode, setXrayMode] = useState(false);
+  const [sectionCut, setSectionCut] = useState(false);
+  const [hoveredPart, setHoveredPart] = useState<ExplodablePartMeta | null>(null);
   const isVisibleRef = useRef(true);
+  const rigRef = useRef<ExplodeAssemblyRig | null>(null);
 
   const stateRef = useRef({
     magnetCurrentKa,
@@ -37,6 +48,18 @@ export const CryoMagnet3DCanvas: React.FC<CryoMagnet3DCanvasProps> = ({
     reduceMotion,
     isPlaying,
   });
+
+  useEffect(() => {
+    rigRef.current?.setExplode(explodePct / 100);
+  }, [explodePct]);
+
+  useEffect(() => {
+    rigRef.current?.setXray(xrayMode, 0.14);
+  }, [xrayMode]);
+
+  useEffect(() => {
+    rigRef.current?.setSectionOffset(sectionCut ? 0.0 : null);
+  }, [sectionCut]);
 
   useEffect(() => {
     stateRef.current = {
@@ -65,38 +88,35 @@ export const CryoMagnet3DCanvas: React.FC<CryoMagnet3DCanvasProps> = ({
       isVisibleRef.current = vis;
     });
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        preserveDrawingBuffer: true,
-        powerPreference: 'high-performance',
-      });
-    } catch {
+    const studio = createStudioWebGLContext(container, {
+      clearColor: 0x03060d,
+      exposure: 1.08,
+      fogDensity: 0.038,
+      envIntensity: 0.72,
+      localClipping: true,
+    });
+    if (!studio) {
       setWebglFailed(true);
       cleanupVis();
       return;
     }
 
+    const { renderer, scene, dispose: disposeStudio } = studio;
     const w = container.clientWidth || 640;
     const h = container.clientHeight || 290;
-    renderer.setSize(w, h);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x03060d, 1);
-
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x03060d, 0.045);
     const camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 80);
 
-    scene.add(new THREE.AmbientLight(0xbbe6ff, 0.65));
-    const keyLight = new THREE.DirectionalLight(0x00e5ff, 1.8);
+    const bloom = createStudioBloomComposer(renderer, scene, camera, w, h, {
+      strength: 0.34,
+      radius: 0.5,
+      threshold: 0.72,
+    });
+
+    scene.add(new THREE.AmbientLight(0xbbe6ff, 0.5));
+    const keyLight = new THREE.DirectionalLight(0x00e5ff, 1.9);
     keyLight.position.set(6, 9, 8);
     scene.add(keyLight);
-    const rimLight = new THREE.PointLight(0xff0055, 1.5, 18);
+    const rimLight = new THREE.PointLight(0xff0055, 1.6, 18);
     rimLight.position.set(-5, -4, -5);
     scene.add(rimLight);
 
@@ -104,71 +124,108 @@ export const CryoMagnet3DCanvas: React.FC<CryoMagnet3DCanvasProps> = ({
     const glowTex = createThreeGlowTexture(64);
     if (glowTex) disposables.push(glowTex);
 
-    // 1. Outer LHC Cryostat Vacuum Vessel (Half-cutaway + CAD end flanges)
+    // Modular Explodable Assembly Root (open-3d-skills Exploder pattern)
+    const assembly = new THREE.Group();
+    scene.add(assembly);
+
+    // 1. Outer LHC Cryostat Vacuum Vessel (Stage 0 outer shell)
+    const cryostatGroup = new THREE.Group();
+    cryostatGroup.userData = {
+      title: 'Outer Cryostat Vacuum Vessel',
+      spec: '914 mm OD Carbon-Steel · 10⁻⁶ mbar Insulation Vacuum',
+      stage: 0,
+      shell: true,
+      explode: [0, 1.55, 0],
+    };
     const cryostatGeo = new THREE.CylinderGeometry(2.05, 2.05, 5.8, 36, 1, true, Math.PI * 0.25, Math.PI * 1.5);
     cryostatGeo.rotateX(Math.PI / 2);
     const cryostatMat = new THREE.MeshStandardMaterial({
       color: 0x0c3468,
-      metalness: 0.78,
-      roughness: 0.28,
+      metalness: 0.82,
+      roughness: 0.26,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.48,
       side: THREE.DoubleSide,
     });
-    scene.add(new THREE.Mesh(cryostatGeo, cryostatMat));
+    cryostatGroup.add(new THREE.Mesh(cryostatGeo, cryostatMat));
     disposables.push(cryostatGeo, cryostatMat);
 
     // End Flange Structural Rings
-    const flangeGeo = new THREE.TorusGeometry(2.05, 0.045, 12, 48);
+    const flangeGeo = new THREE.TorusGeometry(2.05, 0.048, 12, 48);
     const flangeMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x0369a1,
-      emissiveIntensity: 0.5,
-      metalness: 0.85,
-      roughness: 0.2,
+      emissiveIntensity: 0.4,
+      metalness: 0.9,
+      roughness: 0.18,
     });
     [-2.9, 0, 2.9].forEach((zOff) => {
       const fl = new THREE.Mesh(flangeGeo, flangeMat);
       fl.position.z = zOff;
-      scene.add(fl);
+      cryostatGroup.add(fl);
     });
     disposables.push(flangeGeo, flangeMat);
+    assembly.add(cryostatGroup);
 
-    // 2. Iron Yoke + Stainless Collar Laminations (cutaway reveals Nb-Ti coils)
+    // 2. Iron Yoke + Stainless Collar Laminations (Stage 1 shell)
+    const yokeGroup = new THREE.Group();
+    yokeGroup.userData = {
+      title: 'Cold Mass Iron Yoke & Stainless Collars',
+      spec: '27.5 MN/m Lorentz Clamp · 570 mm Cold Mass',
+      stage: 1,
+      shell: true,
+      explode: [0, -1.45, 0],
+    };
     const yokeGeo = new THREE.CylinderGeometry(1.52, 1.52, 5.1, 32, 1, true, Math.PI * 0.35, Math.PI * 1.3);
     yokeGeo.rotateX(Math.PI / 2);
     const yokeMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      roughness: 0.38,
-      metalness: 0.82,
+      color: 0x334155,
+      roughness: 0.34,
+      metalness: 0.88,
       side: THREE.DoubleSide,
     });
-    scene.add(new THREE.Mesh(yokeGeo, yokeMat));
+    yokeGroup.add(new THREE.Mesh(yokeGeo, yokeMat));
     disposables.push(yokeGeo, yokeMat);
+    assembly.add(yokeGroup);
 
-    // 3. Custom GLSL Superfluid He-II Lambda-Transition Shader Jacket
+    // 3. Custom GLSL Superfluid He-II Lambda-Transition Shader Jacket (Stage 2)
+    const heGroup = new THREE.Group();
+    heGroup.userData = {
+      title: '1.9 K Superfluid He-II Bath',
+      spec: 'T_λ = 2.17 K · Zero-Viscosity Quantized Vortices',
+      stage: 2,
+      explode: [0, 0, -2.2],
+    };
     const heGeo = new THREE.CylinderGeometry(1.66, 1.66, 5.2, 48, 8, true);
     heGeo.rotateX(Math.PI / 2);
     const heShaderMat = createSuperfluidJacketShaderMaterial();
     const heMesh = new THREE.Mesh(heGeo, heShaderMat);
-    scene.add(heMesh);
+    heGroup.add(heMesh);
     disposables.push(heGeo, heShaderMat);
+    assembly.add(heGroup);
 
-    // 4. Twin Nb-Ti Dipole Saddle Coils (Upper/Lower conductors around each aperture)
+    // 4. Twin Nb-Ti Dipole Saddle Coils + Twin Vacuum Apertures (Stage 3 core)
+    const coreGroup = new THREE.Group();
+    coreGroup.userData = {
+      title: 'Nb-Ti Rutherford Cable & Twin Beam Screens',
+      spec: '11,850 A → 8.33 T Dipole · Two-in-One Aperture (194 mm)',
+      stage: 3,
+      explode: [0, 0, 1.15],
+    };
     const saddleGeo = new THREE.CylinderGeometry(0.32, 0.32, 4.9, 20, 1, true);
     saddleGeo.rotateX(Math.PI / 2);
     const saddleMat = new THREE.MeshStandardMaterial({
       color: 0xb45309,
       emissive: 0x0284c7,
       emissiveIntensity: 0.45,
-      metalness: 0.9,
+      metalness: 0.92,
       roughness: 0.2,
       wireframe: true,
     });
     [-0.62, 0.62].forEach((xOff) => {
       const coil = new THREE.Mesh(saddleGeo, saddleMat);
       coil.position.x = xOff;
-      scene.add(coil);
+      coreGroup.add(coil);
     });
     disposables.push(saddleGeo, saddleMat);
 
@@ -195,8 +252,13 @@ export const CryoMagnet3DCanvas: React.FC<CryoMagnet3DCanvasProps> = ({
     const pipe2 = new THREE.Mesh(pipeGeo, pipeMat2);
     pipe1.position.x = -0.62;
     pipe2.position.x = 0.62;
-    scene.add(pipe1, pipe2);
+    coreGroup.add(pipe1, pipe2);
     disposables.push(pipeGeo, pipeMat1, pipeMat2);
+    assembly.add(coreGroup);
+
+    // Wire ExplodeAssemblyRig to assembly!
+    const rig = new ExplodeAssemblyRig(assembly, [0, 0, -1]);
+    rigRef.current = rig;
 
     // 6. Volumetric 3D Dipole Magnetic B-Field Streamlines arching around Twin Apertures
     const fluxLoops: THREE.Mesh[] = [];
@@ -294,19 +356,28 @@ export const CryoMagnet3DCanvas: React.FC<CryoMagnet3DCanvasProps> = ({
       camRef.current.lastY = e.clientY;
     };
     const onMove = (e: PointerEvent) => {
-      if (!camRef.current.isDragging) return;
-      camRef.current.azimuth -= (e.clientX - camRef.current.lastX) * 0.008;
-      camRef.current.elevation = Math.max(
-        -0.75,
-        Math.min(1.15, camRef.current.elevation + (e.clientY - camRef.current.lastY) * 0.008)
-      );
-      camRef.current.lastX = e.clientX;
-      camRef.current.lastY = e.clientY;
+      if (camRef.current.isDragging) {
+        camRef.current.azimuth -= (e.clientX - camRef.current.lastX) * 0.008;
+        camRef.current.elevation = Math.max(
+          -0.75,
+          Math.min(1.15, camRef.current.elevation + (e.clientY - camRef.current.lastY) * 0.008)
+        );
+        camRef.current.lastX = e.clientX;
+        camRef.current.lastY = e.clientY;
+        return;
+      }
+      const picked = rig.pickAt(e.clientX, e.clientY, domEl, camera);
+      domEl.style.cursor = picked ? 'pointer' : '';
+      setHoveredPart(picked);
     };
     const onUp = () => {
       camRef.current.isDragging = false;
     };
+    const onLeave = () => {
+      setHoveredPart(null);
+    };
     domEl.addEventListener('pointerdown', onDown);
+    domEl.addEventListener('pointerleave', onLeave);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
 
@@ -317,7 +388,8 @@ export const CryoMagnet3DCanvas: React.FC<CryoMagnet3DCanvasProps> = ({
       renderer.setSize(nw, nh);
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
-      renderer.render(scene, camera);
+      bloom.resize(nw, nh);
+      bloom.render();
     });
     ro.observe(container);
 
@@ -397,7 +469,7 @@ export const CryoMagnet3DCanvas: React.FC<CryoMagnet3DCanvasProps> = ({
         }
       }
 
-      renderer.render(scene, camera);
+      bloom.render();
     };
     animate();
 
@@ -406,48 +478,103 @@ export const CryoMagnet3DCanvas: React.FC<CryoMagnet3DCanvasProps> = ({
       cleanupVis();
       ro.disconnect();
       domEl.removeEventListener('pointerdown', onDown);
+      domEl.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      rigRef.current = null;
       disposables.forEach((d) => d.dispose());
-      renderer.dispose();
+      bloom.dispose();
+      disposeStudio();
     };
   }, []);
 
   if (webglFailed) return null;
 
   return (
-    <div className="relative w-full h-[290px] bg-[#03060D] border-2 border-black overflow-hidden select-none">
-      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing touch-none" />
-      <div className="absolute top-2.5 left-2.5 flex items-center gap-2 pointer-events-none">
-        <span
-          className={`px-2 py-0.5 text-[10px] font-mono font-bold border-2 border-black shadow-[2px_2px_0px_#000] uppercase ${
-            isQuenched
-              ? 'bg-red-500 text-white'
+    <div className="space-y-2">
+      <div className="relative w-full h-[310px] bg-[#03060D] border-2 border-black overflow-hidden select-none">
+        <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing touch-none" />
+        <div className="absolute top-2.5 left-2.5 flex items-center gap-2 pointer-events-none">
+          <span
+            className={`px-2 py-0.5 text-[10px] font-mono font-bold border-2 border-black shadow-[2px_2px_0px_#000] uppercase ${
+              isQuenched
+                ? 'bg-red-500 text-white'
+                : isSuperfluidHeII
+                ? 'bg-cern-cyan text-black'
+                : 'bg-amber-400 text-black'
+            }`}
+          >
+            {isQuenched
+              ? 'THERMAL QUENCH — RESISTIVE WAVE PROPAGATING'
               : isSuperfluidHeII
-              ? 'bg-cern-cyan text-black'
-              : 'bg-amber-400 text-black'
-          }`}
+              ? 'IBL + BLOOM · SUPERFLUID HE-II (1.9 K)'
+              : 'HE-I NUCLEATE BOILING (>2.17 K)'}
+          </span>
+        </div>
+
+        {/* Hovered Subsystem CAD Spec Readout */}
+        {hoveredPart && (
+          <div className="absolute top-2.5 right-2.5 max-w-[230px] p-2 bg-black/90 border border-cern-cyan text-[10px] font-mono pointer-events-none">
+            <div className="text-cern-cyan font-bold uppercase">{hoveredPart.title}</div>
+            <div className="text-text-secondary mt-0.5">{hoveredPart.spec}</div>
+          </div>
+        )}
+
+        <div className="absolute bottom-2 left-2.5 px-2 py-0.5 bg-black/80 border border-black text-[10px] font-mono text-text-muted flex items-center gap-1 pointer-events-none">
+          <Rotate3D className="w-3.5 h-3.5 text-cern-cyan" />
+          <span>Drag to Orbit · Hover Layers · Explode / X-Ray / Slice Below</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsPlaying((p) => !p)}
+          aria-label={isPlaying ? 'Pause 3D Cryostat animation' : 'Play 3D Cryostat animation'}
+          className="absolute bottom-2 right-2.5 px-2.5 py-0.5 bg-black/85 hover:bg-slate-800 text-cern-cyan border border-cern-cyan/60 text-[10px] font-mono font-bold flex items-center gap-1 cursor-pointer"
         >
-          {isQuenched
-            ? 'THERMAL QUENCH — RESISTIVE WAVE PROPAGATING'
-            : isSuperfluidHeII
-            ? 'GLSL SUPERFLUID HE-II VORTEX LATTICE (1.9 K)'
-            : 'HE-I NUCLEATE BOILING (>2.17 K)'}
-        </span>
+          {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+          <span>{isPlaying ? 'Pause' : 'Play'}</span>
+        </button>
       </div>
-      <div className="absolute bottom-2 left-2.5 px-2 py-0.5 bg-black/80 border border-black text-[10px] font-mono text-text-muted flex items-center gap-1 pointer-events-none">
-        <Rotate3D className="w-3.5 h-3.5 text-cern-cyan" />
-        <span>Drag to Orbit 3D Twin-Aperture Nb-Ti Cryostat + Quantized Vortex Shader</span>
+
+      {/* Interactive Exploded-View, X-Ray & Section Cutaway Bar (open-3d-skills) */}
+      <div className="p-2.5 bg-canvas-sub border-2 border-black flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono">
+        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+          <Layers className="w-3.5 h-3.5 text-cern-cyan shrink-0" />
+          <label htmlFor="cryo-explode" className="text-text-secondary whitespace-nowrap">
+            Explode ({explodePct}%)
+          </label>
+          <input
+            id="cryo-explode"
+            type="range"
+            min={0}
+            max={100}
+            value={explodePct}
+            onChange={(e) => setExplodePct(Number(e.target.value))}
+            className="w-full accent-[#00E5FF] cursor-pointer"
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setXrayMode((x) => !x)}
+            className={`px-2.5 py-1 border border-black cursor-pointer inline-flex items-center gap-1 ${
+              xrayMode ? 'bg-cern-cyan text-black font-bold' : 'bg-canvas-surface text-white hover:bg-canvas-raised'
+            }`}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>X-Ray Vessel</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSectionCut((s) => !s)}
+            className={`px-2.5 py-1 border border-black cursor-pointer inline-flex items-center gap-1 ${
+              sectionCut ? 'bg-amber-300 text-black font-bold' : 'bg-canvas-surface text-white hover:bg-canvas-raised'
+            }`}
+          >
+            <Scissors className="w-3.5 h-3.5" />
+            <span>Section Cut</span>
+          </button>
+        </div>
       </div>
-      <button
-        type="button"
-        onClick={() => setIsPlaying((p) => !p)}
-        aria-label={isPlaying ? 'Pause 3D Cryostat animation' : 'Play 3D Cryostat animation'}
-        className="absolute bottom-2 right-2.5 px-2.5 py-0.5 bg-black/85 hover:bg-slate-800 text-cern-cyan border border-cern-cyan/60 text-[10px] font-mono font-bold flex items-center gap-1 cursor-pointer"
-      >
-        {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-        <span>{isPlaying ? 'Pause' : 'Play'}</span>
-      </button>
     </div>
   );
 };

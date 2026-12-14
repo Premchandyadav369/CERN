@@ -3,8 +3,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGlobalStore } from '@/lib/store';
+import {
+  createBlueprintFloorTexture,
+  createStudioBloomComposer,
+  createStudioWebGLContext,
+} from '@/lib/threeStudio';
 import { createThreeGlowTexture, observeOffscreenVisibility } from '@/lib/cernVisuals';
-import { Rotate3D, Eye } from 'lucide-react';
+import { Rotate3D } from 'lucide-react';
 
 interface Lhc3DRingCanvasProps {
   beamEnergyGev: number;
@@ -91,42 +96,54 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-    } catch {
+    const studio = createStudioWebGLContext(container, {
+      clearColor: 0x050811,
+      exposure: 1.08,
+      fogDensity: 0.022,
+      envIntensity: 0.72,
+    });
+    if (!studio) {
       setWebglFailed(true);
       return;
     }
 
+    const { renderer, scene, dispose: disposeStudio } = studio;
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 380;
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x050811, 1);
-
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050811, 0.025);
-
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
 
-    // Lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+    const bloom = createStudioBloomComposer(renderer, scene, camera, width, height, {
+      strength: 0.36,
+      radius: 0.52,
+      threshold: 0.74,
+    });
+
+    // Studio Key / Rim Lighting paired with RoomEnvironment PMREM
+    const ambient = new THREE.AmbientLight(0xffffff, 0.45);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0x00e5ff, 1.4);
+    const keyLight = new THREE.DirectionalLight(0x00e5ff, 1.6);
     keyLight.position.set(10, 15, 10);
     scene.add(keyLight);
     const accentLight = new THREE.PointLight(0xff0055, 2.0, 25);
     accentLight.position.set(0, 3, 0);
     scene.add(accentLight);
 
-    // Subtle Neobrutalist Dark Blueprint Grid Floor
-    const gridHelper = new THREE.GridHelper(24, 24, 0x1e293b, 0x0f172a);
-    gridHelper.position.y = -1.3;
-    scene.add(gridHelper);
+    // Blueprint Texture Ground Floor (threejs-scene procedural CanvasTexture)
+    const floorTex = createBlueprintFloorTexture('#00E5FF');
+    if (floorTex) {
+      const floorGeo = new THREE.PlaneGeometry(24, 24);
+      floorGeo.rotateX(-Math.PI / 2);
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: floorTex,
+        roughness: 0.85,
+        metalness: 0.15,
+        transparent: true,
+        opacity: 0.72,
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.position.y = -1.32;
+      scene.add(floor);
+    }
 
     const RING_RADIUS = 5.2;
 
@@ -134,8 +151,8 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
     const cryostatGeo = new THREE.TorusGeometry(RING_RADIUS, 0.28, 16, 96);
     const cryostatMat = new THREE.MeshStandardMaterial({
       color: 0x003b80,
-      roughness: 0.35,
-      metalness: 0.7,
+      roughness: 0.28,
+      metalness: 0.82,
       transparent: true,
       opacity: 0.55,
     });
@@ -155,25 +172,26 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
     wireMesh.rotation.x = Math.PI / 2;
     scene.add(wireMesh);
 
-    // 2. Superconducting Dipole Magnet Casing Segments (16 major sector octants around ring)
+    // 2. Superconducting Dipole Magnets Batched into ONE InstancedMesh (threejs-scene Kit optimization)
     const dipoleGeo = new THREE.BoxGeometry(0.95, 0.42, 0.55);
     const dipoleMat = new THREE.MeshStandardMaterial({
       color: 0x0053a0,
       emissive: 0x001a38,
-      roughness: 0.3,
-      metalness: 0.8,
+      roughness: 0.26,
+      metalness: 0.88,
     });
-    const dipoleMeshes: THREE.Mesh[] = [];
-    for (let i = 0; i < 16; i++) {
-      const angle = (i / 16) * Math.PI * 2;
-      // Leave clean gaps at the 4 Interaction Points (0, pi/2, pi, 3pi/2)
-      if (i % 4 === 0) continue;
-      const dMesh = new THREE.Mesh(dipoleGeo, dipoleMat);
-      dMesh.position.set(Math.cos(angle) * RING_RADIUS, 0, Math.sin(angle) * RING_RADIUS);
-      dMesh.rotation.y = -angle + Math.PI / 2;
-      scene.add(dMesh);
-      dipoleMeshes.push(dMesh);
-    }
+    const dipoleSlots = [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15];
+    const dipoleInstanced = new THREE.InstancedMesh(dipoleGeo, dipoleMat, dipoleSlots.length);
+    const dummy = new THREE.Object3D();
+    dipoleSlots.forEach((slotIdx, i) => {
+      const angle = (slotIdx / 16) * Math.PI * 2;
+      dummy.position.set(Math.cos(angle) * RING_RADIUS, 0, Math.sin(angle) * RING_RADIUS);
+      dummy.rotation.set(0, -angle + Math.PI / 2, 0);
+      dummy.updateMatrix();
+      dipoleInstanced.setMatrixAt(i, dummy.matrix);
+    });
+    dipoleInstanced.instanceMatrix.needsUpdate = true;
+    scene.add(dipoleInstanced);
 
     // 3. 4 Detector Caverns (ATLAS, ALICE, CMS, LHCb) at cardinal angles
     const ipPositions = [
@@ -291,7 +309,8 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
-        renderer.render(scene, camera);
+        bloom.resize(w, h);
+        bloom.render();
       }
     });
     resizeObs.observe(container);
@@ -416,7 +435,7 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
         shockMat.opacity = Math.max(0.05, 0.78 * (1 - swPhase));
       }
 
-      renderer.render(scene, camera);
+      bloom.render();
     };
 
     animate();
@@ -426,20 +445,8 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
       cleanupVis();
       glowTex?.dispose();
       resizeObs.disconnect();
-      cryostatGeo.dispose();
-      cryostatMat.dispose();
-      wireGeo.dispose();
-      wireMat.dispose();
-      dipoleGeo.dispose();
-      dipoleMat.dispose();
-      bunchGeo.dispose();
-      beam1Mat.dispose();
-      beam2Mat.dispose();
-      sparkGeo.dispose();
-      sparkMat.dispose();
-      shockGeo.dispose();
-      shockMat.dispose();
-      renderer.dispose();
+      bloom.dispose();
+      disposeStudio();
     };
   }, []);
 

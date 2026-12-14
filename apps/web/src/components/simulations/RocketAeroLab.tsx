@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {
   ROCKET_ENGINES,
   PAYLOAD_CATALOG,
@@ -48,7 +49,13 @@ import {
   Compass,
   Zap,
   Sparkles,
+  Rotate3D,
 } from 'lucide-react';
+
+const Space3DWebGLCanvas = dynamic(
+  () => import('./Space3DWebGLCanvas').then((m) => m.Space3DWebGLCanvas),
+  { ssr: false }
+);
 
 export type AeroSubTab =
   | 'rockets'
@@ -179,6 +186,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
   };
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
 
   // Rocket Centre State
   const [engineId, setEngineId] = useState<string>('merlin-1d');
@@ -1955,6 +1963,20 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                 {subTab === 'aero' && 'Supersonic Wind Tunnel & Shock Cone Analyzer'}
               </span>
               <div className="flex items-center gap-1.5">
+                {(subTab === 'rockets' || subTab === 'reentry' || subTab === 'slingshot' || subTab === 'deep-propulsion') && (
+                  <button
+                    type="button"
+                    onClick={() => setViewMode((v) => (v === '2d' ? '3d' : '2d'))}
+                    className={`px-2.5 py-1 border border-black cursor-pointer inline-flex items-center gap-1 font-semibold ${
+                      viewMode === '3d'
+                        ? 'bg-amber-300 text-black'
+                        : 'bg-canvas-sub hover:bg-canvas-raised text-amber-300'
+                    }`}
+                  >
+                    <Rotate3D className="w-3.5 h-3.5" />
+                    <span>{viewMode === '3d' ? '2D Flight HUD' : '3D Explode CAD'}</span>
+                  </button>
+                )}
                 {subTab === 'rockets' && (
                   <button
                     type="button"
@@ -1976,7 +1998,15 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
               </div>
             </div>
 
-            <div className="border-2 border-black bg-[#03060D] overflow-hidden">
+            {viewMode === '3d' && (
+              <Space3DWebGLCanvas
+                kind={subTab === 'reentry' ? 'reentry' : 'rocket'}
+                intensity={subTab === 'reentry' ? Math.min(1, reentryVelKmS / 12) : throttlePct / 100}
+                label={subTab === 'reentry' ? reentry.profileLabel : `${clusterCount}× ${selectedEngine.name}`}
+              />
+            )}
+
+            <div className={viewMode === '3d' ? 'hidden' : 'border-2 border-black bg-[#03060D] overflow-hidden'}>
               <canvas ref={canvasRef} className="w-full h-[390px] block" />
             </div>
 

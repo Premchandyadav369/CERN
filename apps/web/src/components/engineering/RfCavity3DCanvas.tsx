@@ -4,10 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGlobalStore } from '@/lib/store';
 import {
-  createStudioBloomComposer,
-  createStudioWebGLContext,
-} from '@/lib/threeStudio';
-import {
   createPlasmaWaveShaderMaterial,
   createThreeGlowTexture,
   observeOffscreenVisibility,
@@ -38,35 +34,39 @@ export const RfCavity3DCanvas: React.FC<RfCavity3DCanvasProps> = ({ rfPhaseDeg }
       isVisibleRef.current = vis;
     });
 
-    const studio = createStudioWebGLContext(container, {
-      clearColor: 0x03060d,
-      exposure: 1.08,
-      envIntensity: 0.85,
-    });
-    if (!studio) {
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
       setWebglFailed(true);
       cleanupVis();
       return;
     }
 
-    const { renderer, scene, dispose: disposeStudio } = studio;
     const w = container.clientWidth || 540;
     const h = container.clientHeight || 225;
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x03060d, 1);
+
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 60);
     camera.position.set(2.3, 1.45, 5.4);
     camera.lookAt(0, 0, 0);
 
-    const bloom = createStudioBloomComposer(renderer, scene, camera, w, h, {
-      strength: 0.42,
-      radius: 0.55,
-      threshold: 0.68,
-    });
-
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.45));
-    const dl = new THREE.DirectionalLight(0xffe600, 1.6);
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.7));
+    const dl = new THREE.DirectionalLight(0xffe600, 1.5);
     dl.position.set(5, 8, 5);
     scene.add(dl);
-    const rim = new THREE.PointLight(0x00e5ff, 1.7, 16);
+    const rim = new THREE.PointLight(0x00e5ff, 1.6, 16);
     rim.position.set(-4, -3, 4);
     scene.add(rim);
 
@@ -151,8 +151,7 @@ export const RfCavity3DCanvas: React.FC<RfCavity3DCanvasProps> = ({ rfPhaseDeg }
       renderer.setSize(nw, nh);
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
-      bloom.resize(nw, nh);
-      bloom.render();
+      renderer.render(scene, camera);
     });
     ro.observe(container);
 
@@ -184,7 +183,7 @@ export const RfCavity3DCanvas: React.FC<RfCavity3DCanvasProps> = ({ rfPhaseDeg }
       }
       trainGeo.attributes.position.needsUpdate = true;
 
-      bloom.render();
+      renderer.render(scene, camera);
     };
     animate();
 
@@ -193,8 +192,7 @@ export const RfCavity3DCanvas: React.FC<RfCavity3DCanvasProps> = ({ rfPhaseDeg }
       cleanupVis();
       ro.disconnect();
       disposables.forEach((d) => d.dispose());
-      bloom.dispose();
-      disposeStudio();
+      renderer.dispose();
     };
   }, []);
 

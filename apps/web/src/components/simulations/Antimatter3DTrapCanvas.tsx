@@ -4,10 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGlobalStore } from '@/lib/store';
 import {
-  createStudioBloomComposer,
-  createStudioWebGLContext,
-} from '@/lib/threeStudio';
-import {
   createPlasmaWaveShaderMaterial,
   createThreeGlowTexture,
   observeOffscreenVisibility,
@@ -50,29 +46,33 @@ export const Antimatter3DTrapCanvas: React.FC<Antimatter3DTrapCanvasProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    const studio = createStudioWebGLContext(container, {
-      clearColor: 0x050811,
-      exposure: 1.08,
-      envIntensity: 0.72,
-    });
-    if (!studio) {
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
       setWebglFailed(true);
       return;
     }
 
-    const { renderer, scene, dispose: disposeStudio } = studio;
     const w = container.clientWidth || 520;
     const h = container.clientHeight || 300;
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x050811, 1);
+
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 80);
 
-    const bloom = createStudioBloomComposer(renderer, scene, camera, w, h, {
-      strength: 0.38,
-      radius: 0.52,
-      threshold: 0.7,
-    });
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-    const keyLight = new THREE.DirectionalLight(0xff0055, 1.4);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const keyLight = new THREE.DirectionalLight(0xff0055, 1.2);
     keyLight.position.set(6, 9, 8);
     scene.add(keyLight);
 
@@ -165,8 +165,7 @@ export const Antimatter3DTrapCanvas: React.FC<Antimatter3DTrapCanvasProps> = ({
       renderer.setSize(nw, nh);
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
-      bloom.resize(nw, nh);
-      bloom.render();
+      renderer.render(scene, camera);
     });
     ro.observe(container);
 
@@ -214,7 +213,7 @@ export const Antimatter3DTrapCanvas: React.FC<Antimatter3DTrapCanvasProps> = ({
       });
       atomGeo.attributes.position.needsUpdate = true;
 
-      bloom.render();
+      renderer.render(scene, camera);
     };
     animate();
 
@@ -226,8 +225,7 @@ export const Antimatter3DTrapCanvas: React.FC<Antimatter3DTrapCanvasProps> = ({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       disposables.forEach((d) => d.dispose());
-      bloom.dispose();
-      disposeStudio();
+      renderer.dispose();
     };
   }, []);
 

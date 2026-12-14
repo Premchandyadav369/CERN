@@ -2,10 +2,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import {
-  createStudioBloomComposer,
-  createStudioWebGLContext,
-} from '@/lib/threeStudio';
 import { DetectorPhysicsObject } from '@/components/detectors/Detector3DEventCanvas';
 import { useGlobalStore } from '@/lib/store';
 import { Rotate3D } from 'lucide-react';
@@ -45,29 +41,33 @@ export const DetectorLego3DCanvas: React.FC<DetectorLego3DCanvasProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    const studio = createStudioWebGLContext(container, {
-      clearColor: 0x050811,
-      exposure: 1.08,
-      envIntensity: 0.65,
-    });
-    if (!studio) {
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
       setWebglFailed(true);
       return;
     }
 
-    const { renderer, scene, dispose: disposeStudio } = studio;
     const w = container.clientWidth || 560;
     const h = container.clientHeight || 360;
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x050811, 1);
+
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 80);
 
-    const bloom = createStudioBloomComposer(renderer, scene, camera, w, h, {
-      strength: 0.34,
-      radius: 0.5,
-      threshold: 0.72,
-    });
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-    const dir = new THREE.DirectionalLight(0x00e5ff, 1.5);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const dir = new THREE.DirectionalLight(0x00e5ff, 1.3);
     dir.position.set(8, 14, 10);
     scene.add(dir);
 
@@ -198,7 +198,6 @@ export const DetectorLego3DCanvas: React.FC<DetectorLego3DCanvasProps> = ({
       renderer.setSize(nw, nh);
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
-      bloom.resize(nw, nh);
     });
     ro.observe(container);
 
@@ -213,7 +212,7 @@ export const DetectorLego3DCanvas: React.FC<DetectorLego3DCanvasProps> = ({
       camera.position.y = c.distance * Math.sin(c.elevation);
       camera.position.z = c.distance * Math.cos(c.elevation) * Math.cos(c.azimuth);
       camera.lookAt(0, 0.8, 0);
-      bloom.render();
+      renderer.render(scene, camera);
     };
     animate();
 
@@ -224,8 +223,7 @@ export const DetectorLego3DCanvas: React.FC<DetectorLego3DCanvasProps> = ({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       disposables.forEach((d) => d.dispose());
-      bloom.dispose();
-      disposeStudio();
+      renderer.dispose();
     };
   }, [visibleObjects, selectedObjectId, metGev]);
 

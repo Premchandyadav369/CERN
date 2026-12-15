@@ -23,24 +23,24 @@ export default function BrandPage() {
         </div>
 
         <h1 className="text-3xl lg:text-4xl font-display font-black text-white tracking-tight">
-          PARTON Brand Logo, App Icons &amp; Asset Downloader
+          PARTON Minimal App Icon, Brand Mark &amp; Exports
         </h1>
         <p className="text-sm text-text-secondary mt-2 cern-prose leading-relaxed font-sans">
-          Preview the full proton-confinement collider emblem and minimal app icon across contrast
-          surfaces, test legibility down to 16 px favicons, install the PWA desktop icon, or export
-          vector SVGs and high-resolution PNG assets with one click.
+          Preview the Swiss geometric storage-ring &ldquo;P&rdquo; mark across dark and light
+          surfaces, verify pixel legibility down to 16 px browser favicons, install the desktop PWA
+          icon, or export crisp vector SVGs and high-resolution PNG assets.
         </p>
       </div>
 
       <Eli5Card
-        title="Why Is Our Logo Shaped Like a Glowing Triangle Inside a Magnet Ring?"
-        analogy="At CERN, protons look simple from far away, but zoom inside one and Feynman discovered it is packed with three dancing valence quarks held together by rubber-band gluon force lines! When two protons slam head-on at 13.6 TeV, two of those tiny partons collide right at the golden center star."
+        title="Why Is Our Icon a Minimal 'P' Ring With One Cyan Dot?"
+        analogy="Great scientific logos never need decorative clutter. The continuous white line forms both the letter P for PARTON and the geometric silhouette of an accelerator injection transfer line curving into a circular storage ring—with one Cherenkov cyan focal vertex suspended at the interaction point."
         keyPoints={[
-          '3 Valence Quarks: Represented by the Cyan (Up), Gold (Up), and Magenta (Down) color-confinement nodes.',
-          'Gluon Sea Ellipses: Crossed cyan and magenta orbital loops symbolize strong-force exchange inside high-energy protons.',
-          'Simple App Icon Variant: Distills the emblem down to clean geometric shapes that stay razor-sharp at 16 px tab size!',
+          '3 Geometric Primitives Total: Tile, P-ring path, and single focal collision vertex—zero gradients, glows, or noise.',
+          'Pixel-Aligned on a 64x64 Grid: Scales cleanly onto a 16x16 browser tab grid without subpixel blur.',
+          'Minimal Default Everywhere: The exact same vector mark powers browser tabs, PWA icons, and the top control header.',
         ]}
-        whatToTry="Switch between Collider Emblem, Simple App Icon, and Monochrome Stamp below—then download PNG or SVG sizes directly!"
+        whatToTry="Switch between Minimal App Icon, Axis Grid Mark, and Monochrome Stamp below—then download PNG or SVG directly!"
       />
 
       <BrandKitStudio />

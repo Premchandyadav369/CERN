@@ -10,6 +10,13 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCanvasTag,
+  drawCernGridBackdrop,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import { Eye, Sparkles, Scan, Layers, Play, Pause } from 'lucide-react';
 
 interface RadiatorOption {
@@ -71,121 +78,117 @@ export const MedipixRichSimulator: React.FC = () => {
     if (labMode !== 'rich') return;
     const canvas = richCanvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
     let animId = 0;
     let t = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
 
     const render = () => {
-      if (isPlaying && !reduceMotion) {
-        t = (t + 0.018) % 1;
-      }
+      if (isVisible) {
+        if (isPlaying && !reduceMotion) {
+          t = (t + 0.018) % 1;
+        }
+        const view = setupHiDpiCanvas(canvas, 580, 310);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: 'rgba(0, 229, 255, 0.05)',
+            bgInner: '#091426',
+            bgOuter: '#03060D',
+            gridStep: 30,
+          });
 
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.fillStyle = '#050811';
-      ctx.fillRect(0, 0, w, h);
+          const radW = Math.floor(w * 0.56);
+          ctx.strokeStyle = '#1E293B';
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(10, 14, radW - 20, h - 28);
+          ctx.fillStyle = 'rgba(0, 229, 255, 0.04)';
+          ctx.fillRect(10, 14, radW - 20, h - 28);
 
-      // Left Panel: Side Longitudinal Gas Radiator & Cherenkov Shockwave Cone
-      const radW = Math.floor(w * 0.58);
-      ctx.strokeStyle = '#1E293B';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(10, 14, radW - 20, h - 28);
+          const cy = h / 2;
+          const xStart = 20;
+          const xEnd = radW - 25;
+          const xNow = xStart + t * (xEnd - xStart);
 
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.04)';
-      ctx.fillRect(10, 14, radW - 20, h - 28);
+          const pionRes = richResults.find((r) => r.id === 'pi')!;
+          const kaonRes = richResults.find((r) => r.id === 'k')!;
 
-      // Particle flying horizontally along y = h/2
-      const cy = h / 2;
-      const xStart = 20;
-      const xEnd = radW - 25;
-      const xNow = xStart + t * (xEnd - xStart);
-
-      // Pion trajectory + Cherenkov wave cones
-      const pionRes = richResults.find((r) => r.id === 'pi')!;
-      const kaonRes = richResults.find((r) => r.id === 'k')!;
-
-      // Draw Pion Blue Wavefront Cone if emitting
-      if (pionRes.emitsCherenkov) {
-        const coneSpread = Math.max(12, pionRes.thetaCherenkovDeg * 11);
-        for (let k = 0; k < 5; k++) {
-          const emitX = xStart + ((k + 1) / 6) * (xEnd - xStart);
-          if (xNow >= emitX) {
-            const dist = xNow - emitX;
-            const spread = (dist / (xEnd - xStart)) * coneSpread * 1.6;
-            ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(xNow, cy);
-            ctx.lineTo(emitX, cy - spread);
-            ctx.moveTo(xNow, cy);
-            ctx.lineTo(emitX, cy + spread);
-            ctx.stroke();
+          if (pionRes.emitsCherenkov) {
+            const coneSpread = Math.max(12, pionRes.thetaCherenkovDeg * 11);
+            for (let k = 0; k < 5; k++) {
+              const emitX = xStart + ((k + 1) / 6) * (xEnd - xStart);
+              if (xNow >= emitX) {
+                const dist = xNow - emitX;
+                const spread = (dist / (xEnd - xStart)) * coneSpread * 1.6;
+                ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(xNow, cy);
+                ctx.lineTo(emitX, cy - spread);
+                ctx.moveTo(xNow, cy);
+                ctx.lineTo(emitX, cy + spread);
+                ctx.stroke();
+              }
+            }
           }
+
+          drawAdditiveGlowDot(ctx, xNow, cy, 11, '0, 229, 255', 0.9);
+          ctx.beginPath();
+          ctx.arc(xNow, cy, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+
+          drawCanvasTag(ctx, 18, 28, `${radiator.name} · n=${radiator.n}`, '#00E5FF', 'left');
+          drawCanvasTag(ctx, 18, h - 24, 'Cherenkov Photons → Spherical Mirror → MaPMT', '#94A3B8', 'left');
+
+          const mapCx = radW + (w - radW) / 2;
+          const mapCy = h / 2;
+          const maxR = Math.min(w - radW - 24, h - 48) * 0.42;
+
+          ctx.fillStyle = '#020617';
+          ctx.fillRect(radW + 4, 14, w - radW - 14, h - 28);
+          ctx.strokeStyle = '#334155';
+          ctx.strokeRect(radW + 4, 14, w - radW - 14, h - 28);
+
+          const maxPossibleTheta = Math.acos(1 / radiator.n) * (180 / Math.PI);
+
+          richResults.forEach((res) => {
+            if (!res.emitsCherenkov) return;
+            const rPx = Math.max(8, (res.thetaCherenkovDeg / Math.max(0.5, maxPossibleTheta)) * maxR);
+
+            ctx.beginPath();
+            ctx.arc(mapCx, mapCy, rPx, 0, Math.PI * 2);
+            ctx.strokeStyle = res.color;
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+
+            const numHits = Math.round(14 + res.relativePhotonYield * 26);
+            for (let i = 0; i < numHits; i++) {
+              const ang = (i / numHits) * Math.PI * 2 + (isPlaying && !reduceMotion ? t * 0.4 : 0);
+              ctx.fillStyle = res.color;
+              ctx.fillRect(mapCx + Math.cos(ang) * rPx - 1.5, mapCy + Math.sin(ang) * rPx - 1.5, 3, 3);
+            }
+          });
+
+          ctx.beginPath();
+          ctx.arc(mapCx, mapCy, 3, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+
+          drawCanvasTag(ctx, radW + 14, 28, 'MaPMT PHOTON RING PLANE', '#FFE600', 'left');
+          drawCanvasTag(
+            ctx,
+            radW + 14,
+            h - 24,
+            kaonRes.emitsCherenkov ? 'K± EMITTING RING' : 'K± BELOW THRESHOLD (DARK)',
+            kaonRes.emitsCherenkov ? '#FFE600' : '#FF0055',
+            'left'
+          );
         }
       }
-
-      // Moving Track Particle Dot
-      ctx.beginPath();
-      ctx.arc(xNow, cy, 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fill();
-
-      ctx.fillStyle = '#00E5FF';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText(`${radiator.name} · n=${radiator.n}`, 18, 30);
-      ctx.fillStyle = '#94A3B8';
-      ctx.fillText(`Cherenkov Photons → Spherical Mirror → MaPMT Array`, 18, h - 22);
-
-      // Right Panel: Circular Photon Detector Plane Showing Concentric Cherenkov Rings
-      const mapCx = radW + (w - radW) / 2;
-      const mapCy = h / 2;
-      const maxR = Math.min(w - radW, h) * 0.41;
-
-      // Grid box
-      ctx.fillStyle = '#020617';
-      ctx.fillRect(radW + 4, 14, w - radW - 14, h - 28);
-      ctx.strokeStyle = '#334155';
-      ctx.strokeRect(radW + 4, 14, w - radW - 14, h - 28);
-
-      const maxPossibleTheta = Math.acos(1 / radiator.n) * (180 / Math.PI);
-
-      richResults.forEach((res) => {
-        if (!res.emitsCherenkov) return;
-        const rPx = Math.max(8, (res.thetaCherenkovDeg / Math.max(0.5, maxPossibleTheta)) * maxR);
-
-        // Soft glowing ring
-        ctx.beginPath();
-        ctx.arc(mapCx, mapCy, rPx, 0, Math.PI * 2);
-        ctx.strokeStyle = res.color;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-
-        // Sparkle photon hits around circumference
-        const numHits = Math.round(14 + res.relativePhotonYield * 26);
-        for (let i = 0; i < numHits; i++) {
-          const ang = (i / numHits) * Math.PI * 2 + (isPlaying && !reduceMotion ? t * 0.4 : 0);
-          ctx.fillStyle = res.color;
-          ctx.fillRect(mapCx + Math.cos(ang) * rPx - 1.5, mapCy + Math.sin(ang) * rPx - 1.5, 3, 3);
-        }
-      });
-
-      // Center beamspot
-      ctx.beginPath();
-      ctx.arc(mapCx, mapCy, 3, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fill();
-
-      ctx.fillStyle = '#FFE600';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText('MaPMT PHOTON RING PLANE', radW + 14, 30);
-      ctx.fillStyle = kaonRes.emitsCherenkov ? '#FFE600' : '#FF0055';
-      ctx.fillText(
-        kaonRes.emitsCherenkov ? 'K± EMITTING RING' : 'K± BELOW CHERENKOV THRESHOLD (DARK!)',
-        radW + 14,
-        h - 22
-      );
 
       if (isPlaying && !reduceMotion) {
         animId = requestAnimationFrame(render);
@@ -193,7 +196,10 @@ export const MedipixRichSimulator: React.FC = () => {
     };
 
     render();
-    return () => cancelAnimationFrame(animId);
+    return () => {
+      cancelAnimationFrame(animId);
+      stopVis();
+    };
   }, [labMode, richResults, radiator, isPlaying, reduceMotion]);
 
   // Mode B: Medipix3 Color Spectral X-Ray K-Edge Scanner Canvas
@@ -214,22 +220,25 @@ export const MedipixRichSimulator: React.FC = () => {
     if (labMode !== 'medipix') return;
     const canvas = medipixCanvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const view = setupHiDpiCanvas(canvas, 580, 310);
+    if (!view) return;
+    const { ctx, width: w, height: h } = view;
 
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.fillStyle = '#050811';
-    ctx.fillRect(0, 0, w, h);
+    drawCernGridBackdrop(ctx, w, h, {
+      accentColor: 'rgba(0, 229, 255, 0.04)',
+      bgInner: '#081221',
+      bgOuter: '#03060D',
+      gridStep: 30,
+    });
 
     // Draw Left: Phantom Cross-Section & Medipix Color/Grayscale X-Ray Detector Image
-    const viewW = Math.floor(w * 0.54);
+    const viewW = Math.floor(w * 0.5);
     ctx.strokeStyle = '#334155';
     ctx.strokeRect(10, 12, viewW - 20, h - 24);
 
-    // Outer tissue disc
     const cx = viewW / 2;
     const cy = h / 2;
+    const scaleR = Math.min(viewW - 40, h - 60) / 180;
     const drawDisc = (x: number, y: number, r: number, matId: MedipixTissue, spectralHex: string) => {
       const atten = calculateSpectralXRayAttenuation(photonKev, matId);
       const opacity = Math.min(0.95, Math.max(0.15, atten.muCmInverse / 6.0));
@@ -250,20 +259,25 @@ export const MedipixRichSimulator: React.FC = () => {
       ctx.stroke();
     };
 
-    drawDisc(cx, cy, 82, 'soft_tissue', '#0284C7');
-    drawDisc(cx - 34, cy - 12, 24, 'calcium_bone', '#E2E8F0');
-    drawDisc(cx + 32, cy - 16, 18, 'iodine_contrast', '#00FF66');
-    drawDisc(cx + 12, cy + 36, 15, 'gold_marker', '#FFE600');
+    drawDisc(cx, cy, 82 * scaleR, 'soft_tissue', '#0284C7');
+    drawDisc(cx - 34 * scaleR, cy - 12 * scaleR, 24 * scaleR, 'calcium_bone', '#E2E8F0');
+    drawDisc(cx + 32 * scaleR, cy - 16 * scaleR, 18 * scaleR, 'iodine_contrast', '#00FF66');
+    drawDisc(cx + 12 * scaleR, cy + 36 * scaleR, 15 * scaleR, 'gold_marker', '#FFE600');
 
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 10px monospace';
-    ctx.fillText(spectralMode ? 'MEDIPIX3 K-EDGE COLOR X-RAY' : 'CONVENTIONAL MONOCHROME X-RAY', 18, 28);
+    drawCanvasTag(
+      ctx,
+      18,
+      26,
+      spectralMode ? 'MEDIPIX3 K-EDGE COLOR X-RAY' : 'CONVENTIONAL MONOCHROME X-RAY',
+      '#FFFFFF',
+      'left'
+    );
 
     // Draw Right: Mass Attenuation mu(E) Spectrum Curve (15 to 120 keV)
-    const gx0 = viewW + 24;
-    const gw = w - gx0 - 18;
-    const gy0 = 26;
-    const gh = h - 54;
+    const gx0 = viewW + 18;
+    const gw = w - gx0 - 16;
+    const gy0 = 28;
+    const gh = h - 56;
 
     ctx.strokeStyle = '#475569';
     ctx.strokeRect(gx0, gy0, gw, gh);
@@ -297,11 +311,15 @@ export const MedipixRichSimulator: React.FC = () => {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = '#00E5FF';
-    ctx.font = 'bold 10px monospace';
-    ctx.fillText(`X-RAY THRESHOLD = ${photonKev.toFixed(1)} keV`, gx0, 18);
+    drawCanvasTag(ctx, gx0, 14, `X-RAY THRESHOLD = ${photonKev.toFixed(1)} keV`, '#00E5FF', 'left');
     ctx.fillStyle = '#94A3B8';
-    ctx.fillText('15 keV                 K-Edges: I(33.2) / Au(80.7)           120 keV', gx0, h - 8);
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('15 keV', gx0, h - 10);
+    ctx.textAlign = 'center';
+    ctx.fillText('K-Edges: I(33.2) / Au(80.7)', gx0 + gw / 2, h - 10);
+    ctx.textAlign = 'right';
+    ctx.fillText('120 keV', gx0 + gw, h - 10);
   }, [labMode, photonKev, spectralMode]);
 
   return (
@@ -442,7 +460,7 @@ export const MedipixRichSimulator: React.FC = () => {
                 <span>{isPlaying ? 'Pause' : 'Play'}</span>
               </button>
             </div>
-            <canvas ref={richCanvasRef} width={580} height={310} className="w-full h-72 border border-black bg-[#050811]" />
+            <canvas ref={richCanvasRef} className="w-full h-72 block border border-black bg-[#050811]" />
           </div>
         </div>
       ) : (
@@ -504,7 +522,7 @@ export const MedipixRichSimulator: React.FC = () => {
               </span>
               <span className="text-[10px] font-mono text-emerald-400 font-bold">55 μm Hybrid Silicon ASIC</span>
             </div>
-            <canvas ref={medipixCanvasRef} width={580} height={310} className="w-full h-72 border border-black bg-[#050811]" />
+            <canvas ref={medipixCanvasRef} className="w-full h-72 block border border-black bg-[#050811]" />
           </div>
         </div>
       )}

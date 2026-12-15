@@ -5,6 +5,12 @@ import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCernGridBackdrop,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import { Atom, Zap, Sparkles, Flame, ShieldCheck, Play } from 'lucide-react';
 
 type OriginType = 'big-bang' | 'stellar' | 'merger' | 'lab';
@@ -325,18 +331,13 @@ export const PeriodicTableLab: React.FC = () => {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-    const w = 560;
-    const h = 210;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    ctx.scale(dpr, dpr);
 
     let raf = 0;
     let t = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
 
     interface Fragment {
       x: number;
@@ -350,25 +351,17 @@ export const PeriodicTableLab: React.FC = () => {
     const frags: Fragment[] = [];
 
     const draw = () => {
-      t += reduceMotion ? 0 : 0.035;
-      ctx.fillStyle = '#050912';
-      ctx.fillRect(0, 0, w, h);
-
-      // Holographic Grid
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.045)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 32) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, h);
-        ctx.stroke();
-      }
-      for (let gy = 0; gy < h; gy += 32) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(w, gy);
-        ctx.stroke();
-      }
+      if (isVisible) {
+        const view = setupHiDpiCanvas(canvas, 560, 210);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          t += reduceMotion ? 0 : 0.035;
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: 'rgba(0, 229, 255, 0.05)',
+            bgInner: '#091426',
+            bgOuter: '#03060D',
+            gridStep: 32,
+          });
 
       const targetX = w * 0.44;
       const targetY = h * 0.54;
@@ -524,13 +517,21 @@ export const PeriodicTableLab: React.FC = () => {
       ctx.font = '600 10px monospace';
       ctx.fillText(`ISOLDE MASS SEPARATOR // MODE: ${synthMode.toUpperCase()}`, 18, 24);
 
+      drawAdditiveGlowDot(ctx, targetX, targetY, 34, '0, 229, 255', 0.25);
+
+        }
+      }
+
       if (!reduceMotion) {
         raf = requestAnimationFrame(draw);
       }
     };
 
     draw();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      stopVis();
+    };
   }, [synthMode, targetZ, projZ, fusionTargetZ, neutronFlux, selectedEl.sym, synthProduct.z, synthProduct.sym, synthProduct.name, reduceMotion, flashTick]);
 
   const matchesFilter = (el: ElementInfo) => {

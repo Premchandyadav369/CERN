@@ -3,6 +3,14 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
+import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCanvasTag,
+  drawCernGridBackdrop,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import {
   RotateCcw,
   Sliders,
@@ -133,207 +141,232 @@ export function FccSimulator() {
     }
   };
 
+  const reduceMotion = useGlobalStore((s) => s.reduceMotion);
+
   // Canvas 1: FCC 90.7 km Ring Schematic Map
   useEffect(() => {
     const canvas = ringCanvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
-    let animId: number;
+    let animId = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
 
     const render = () => {
-      if (isPlaying) {
-        animTimeRef.current += 0.03;
+      if (isVisible) {
+        if (isPlaying && !reduceMotion) {
+          animTimeRef.current += 0.03;
+        }
+        const t = animTimeRef.current;
+        const view = setupHiDpiCanvas(canvas, 340, 210);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          const cx = w / 2;
+          const cy = h / 2;
+          const ringRadius = Math.max(48, Math.min(cx, cy) - 26);
+
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: 'rgba(0, 229, 255, 0.05)',
+            bgInner: '#091426',
+            bgOuter: '#03060D',
+            gridStep: 28,
+          });
+
+          // Lake Geneva schematic contour
+          ctx.fillStyle = 'rgba(14, 116, 144, 0.2)';
+          ctx.beginPath();
+          ctx.ellipse(
+            cx + ringRadius * 0.48,
+            cy - ringRadius * 0.3,
+            ringRadius * 0.48,
+            ringRadius * 0.26,
+            -Math.PI / 6,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+          ctx.fillStyle = '#38BDF8';
+          ctx.font = '600 8.5px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('LAKE GENEVA', cx + ringRadius * 0.48, cy - ringRadius * 0.28);
+
+          // Existing LHC 27 km ring for scale comparison
+          const lhcRadius = ringRadius * (26.7 / 90.7);
+          ctx.strokeStyle = '#64748B';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.arc(cx - ringRadius * 0.34, cy + ringRadius * 0.22, lhcRadius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '600 8.5px monospace';
+          ctx.fillText('LHC (27 km)', cx - ringRadius * 0.34, cy + ringRadius * 0.22);
+
+          // 90.7 km FCC Ring Outline
+          ctx.strokeStyle = '#00E5FF';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, ringRadius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // 4 Experimental Caverns
+          const caverns = [
+            { name: 'EXP A', angle: 0 },
+            { name: 'EXP D', angle: Math.PI / 2 },
+            { name: 'EXP G', angle: Math.PI },
+            { name: 'EXP J', angle: (3 * Math.PI) / 2 },
+          ];
+          caverns.forEach((cav) => {
+            const x = cx + Math.cos(cav.angle) * ringRadius;
+            const y = cy + Math.sin(cav.angle) * ringRadius;
+            drawAdditiveGlowDot(ctx, x, y, 8, '255, 0, 85', 0.8);
+            ctx.fillStyle = '#FF0055';
+            ctx.beginPath();
+            ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 8.5px monospace';
+            ctx.fillText(cav.name, x, y + (cav.angle === Math.PI / 2 ? 12 : -8));
+          });
+
+          // Circulating Bunches around the 91 km ring
+          const numBunches = 6;
+          const bunchColor = particleSpecies === 'electron' ? '#00FF66' : '#FFE600';
+          const bunchRgb = particleSpecies === 'electron' ? '0, 255, 102' : '255, 230, 0';
+          for (let i = 0; i < numBunches; i++) {
+            const angle = t * 2 + (i * Math.PI * 2) / numBunches;
+            const bx = cx + Math.cos(angle) * ringRadius;
+            const by = cy + Math.sin(angle) * ringRadius;
+            drawAdditiveGlowDot(ctx, bx, by, 8, bunchRgb, 0.9);
+            ctx.fillStyle = bunchColor;
+            ctx.beginPath();
+            ctx.arc(bx, by, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          drawCanvasTag(ctx, cx, h - 14, 'FCC-ee / FCC-hh 90.7 km RING', '#00E5FF', 'center', 'rgba(0, 229, 255, 0.35)');
+        }
       }
-      const t = animTimeRef.current;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w / 2;
-      const cy = h / 2;
-      const ringRadius = Math.min(cx, cy) - 24;
-
-      // Background
-      ctx.fillStyle = '#060B14';
-      ctx.fillRect(0, 0, w, h);
-
-      // Lake Geneva schematic contour
-      ctx.fillStyle = 'rgba(14, 116, 144, 0.15)';
-      ctx.beginPath();
-      ctx.ellipse(cx + 40, cy - 25, 45, 25, -Math.PI / 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#38BDF8';
-      ctx.font = '8px monospace';
-      ctx.fillText('LAKE GENEVA', cx + 40, cy - 22);
-
-      // Existing LHC 27 km ring for scale comparison
-      const lhcRadius = ringRadius * (26.7 / 90.7);
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.arc(cx - 30, cy + 20, lhcRadius, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#64748B';
-      ctx.font = '8px monospace';
-      ctx.fillText('LHC (27 km)', cx - 30, cy + 20);
-
-      // 90.7 km FCC Ring Outline (Racetrack 8-fold quasi-circular)
-      ctx.strokeStyle = '#00E5FF';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(cx, cy, ringRadius, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // 4 Experimental Caverns (PA, PD, PG, PJ)
-      const caverns = [
-        { name: 'EXP A', angle: 0 },
-        { name: 'EXP D', angle: Math.PI / 2 },
-        { name: 'EXP G', angle: Math.PI },
-        { name: 'EXP J', angle: (3 * Math.PI) / 2 },
-      ];
-      caverns.forEach((cav) => {
-        const x = cx + Math.cos(cav.angle) * ringRadius;
-        const y = cy + Math.sin(cav.angle) * ringRadius;
-        ctx.fillStyle = '#FF0055';
-        ctx.beginPath();
-        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 8px monospace';
-        ctx.fillText(cav.name, x, y - 8);
-      });
-
-      // Circulating Bunches around the 91 km ring
-      const numBunches = 6;
-      ctx.fillStyle = particleSpecies === 'electron' ? '#00FF66' : '#FFE600';
-      for (let i = 0; i < numBunches; i++) {
-        const angle = t * 2 + (i * Math.PI * 2) / numBunches;
-        const bx = cx + Math.cos(angle) * ringRadius;
-        const by = cy + Math.sin(angle) * ringRadius;
-        ctx.beginPath();
-        ctx.arc(bx, by, 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.fillStyle = '#00E5FF';
-      ctx.font = 'bold 10px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('FCC-ee / FCC-hh 90.7 km RING', cx, h - 8);
-
-      animId = requestAnimationFrame(render);
+      if (!reduceMotion) animId = requestAnimationFrame(render);
     };
 
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [isPlaying, particleSpecies]);
+    render();
+    return () => {
+      cancelAnimationFrame(animId);
+      stopVis();
+    };
+  }, [isPlaying, particleSpecies, reduceMotion]);
 
   // Canvas 2: Dipole Bending Arc & Synchrotron Radiation Fan
   useEffect(() => {
     const canvas = arcCanvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
-    let animId: number;
+    let animId = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
 
     const render = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const w = canvas.width;
-      const h = canvas.height;
-      const t = animTimeRef.current;
+      if (isVisible) {
+        const view = setupHiDpiCanvas(canvas, 340, 210);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          const t = animTimeRef.current;
 
-      // Background
-      ctx.fillStyle = '#060B14';
-      ctx.fillRect(0, 0, w, h);
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: 'rgba(255, 176, 32, 0.05)',
+            bgInner: '#130D06',
+            bgOuter: '#03060D',
+            gridStep: 28,
+          });
 
-      // Vacuum Bending Arc (radius rho ≈ 10,400 m, visually represented as curved pipe)
-      const arcCenterY = 220;
-      const arcRadiusVis = 180;
+          const arcRadiusVis = Math.min(w * 0.52, h * 0.88);
+          const arcCenterY = h + arcRadiusVis * 0.14;
 
-      // Vacuum chamber pipe walls
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 14;
-      ctx.beginPath();
-      ctx.arc(w / 2, arcCenterY, arcRadiusVis, -Math.PI * 0.85, -Math.PI * 0.15);
-      ctx.stroke();
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          ctx.arc(w / 2, arcCenterY, arcRadiusVis, -Math.PI * 0.85, -Math.PI * 0.15);
+          ctx.stroke();
 
-      // Dipole Magnet Yoke outline
-      ctx.strokeStyle = '#FFB020';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(w / 2, arcCenterY, arcRadiusVis + 15, -Math.PI * 0.8, -Math.PI * 0.2);
-      ctx.stroke();
+          ctx.strokeStyle = '#FFB020';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(w / 2, arcCenterY, arcRadiusVis + 15, -Math.PI * 0.8, -Math.PI * 0.2);
+          ctx.stroke();
 
-      // Electron Beam Track curving inside vacuum pipe
-      ctx.strokeStyle = particleSpecies === 'electron' ? '#00E5FF' : '#FFE600';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(w / 2, arcCenterY, arcRadiusVis, -Math.PI * 0.85, -Math.PI * 0.15);
-      ctx.stroke();
+          ctx.strokeStyle = particleSpecies === 'electron' ? '#00E5FF' : '#FFE600';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(w / 2, arcCenterY, arcRadiusVis, -Math.PI * 0.85, -Math.PI * 0.15);
+          ctx.stroke();
 
-      // Synchrotron Radiation Tangential Photon Emission Fan
-      // Emitted along tangent: angle theta = emissionAngle + pi/2
-      const numRays = 8;
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < numRays; i++) {
-        const phi = -Math.PI * 0.75 + i * 0.12;
-        const emitX = w / 2 + Math.cos(phi) * arcRadiusVis;
-        const emitY = arcCenterY + Math.sin(phi) * arcRadiusVis;
+          const numRays = 8;
+          ctx.lineWidth = 1.6;
+          for (let i = 0; i < numRays; i++) {
+            const phi = -Math.PI * 0.75 + i * 0.12;
+            const emitX = w / 2 + Math.cos(phi) * arcRadiusVis;
+            const emitY = arcCenterY + Math.sin(phi) * arcRadiusVis;
 
-        // Tangent direction vector
-        const tanAngle = phi + Math.PI / 2;
-        const rayLen = 50 + Math.sin(t * 5 + i) * 10;
-        const targetX = emitX + Math.cos(tanAngle) * rayLen;
-        const targetY = emitY + Math.sin(tanAngle) * rayLen;
+            const tanAngle = phi + Math.PI / 2;
+            const rayLen = 46 + Math.sin(t * 5 + i) * 9;
+            const targetX = emitX + Math.cos(tanAngle) * rayLen;
+            const targetY = emitY + Math.sin(tanAngle) * rayLen;
 
-        // Photon cone color by critical energy:
-        // UV (< 1 keV) = cyan, X-ray (1-100 keV) = yellow, Hard X-ray (> 100 keV) = magenta
-        const rayColor =
-          physics.criticalPhotonEnergy_keV > 500
-            ? '#FF0055'
-            : physics.criticalPhotonEnergy_keV > 50
-            ? '#FFE600'
-            : '#00FF66';
+            const rayColor =
+              physics.criticalPhotonEnergy_keV > 500
+                ? '#FF0055'
+                : physics.criticalPhotonEnergy_keV > 50
+                ? '#FFE600'
+                : '#00FF66';
 
-        ctx.strokeStyle = rayColor;
-        ctx.beginPath();
-        ctx.moveTo(emitX, emitY);
-        ctx.lineTo(targetX, targetY);
-        ctx.stroke();
+            ctx.strokeStyle = rayColor;
+            ctx.beginPath();
+            ctx.moveTo(emitX, emitY);
+            ctx.lineTo(targetX, targetY);
+            ctx.stroke();
 
-        // Absorber collision flash
-        ctx.fillStyle = rayColor;
-        ctx.beginPath();
-        ctx.arc(targetX, targetY, 2, 0, Math.PI * 2);
-        ctx.fill();
+            ctx.fillStyle = rayColor;
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = '#B45309';
+          ctx.fillRect(w - 64, 22, 14, Math.min(82, h * 0.4));
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 8px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('Cu CROTCH', w - 57, 114);
+          ctx.fillText('ABSORBER', w - 57, 124);
+
+          drawCanvasTag(ctx, 12, 16, `Dipole B = ${physics.dipoleFieldTesla.toFixed(2)} T`, '#FBBF24', 'left');
+          drawCanvasTag(
+            ctx,
+            12,
+            34,
+            `Photon Cone: θ ≈ 1/γ = ${(1e6 / physics.gamma).toFixed(1)} μrad`,
+            '#CBD5E1',
+            'left'
+          );
+        }
       }
 
-      // Copper Synchrotron Crotch Absorber & Cooling Line
-      ctx.fillStyle = '#B45309';
-      ctx.fillRect(w - 70, 20, 14, 80);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 8px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('Cu CROTCH', w - 63, 110);
-      ctx.fillText('ABSORBER', w - 63, 120);
-
-      // Labeling
-      ctx.fillStyle = '#94A3B8';
-      ctx.font = '9px monospace';
-      ctx.textAlign = 'left';
-      ctx.fillText(`Dipole B = ${physics.dipoleFieldTesla.toFixed(2)} T`, 15, 20);
-      ctx.fillText(`Photon Cone: θ ≈ 1/γ = ${(1e6 / physics.gamma).toFixed(1)} μrad`, 15, 34);
-
-      animId = requestAnimationFrame(render);
+      if (!reduceMotion) animId = requestAnimationFrame(render);
     };
 
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [physics, particleSpecies, isPlaying]);
+    render();
+    return () => {
+      cancelAnimationFrame(animId);
+      stopVis();
+    };
+  }, [physics, particleSpecies, isPlaying, reduceMotion]);
 
   // Export JSON Scenario
   const exportJson = () => {
@@ -754,9 +787,7 @@ export function FccSimulator() {
               <div className="relative w-full h-52 bg-black border-2 border-black overflow-hidden flex items-center justify-center">
                 <canvas
                   ref={ringCanvasRef}
-                  width={300}
-                  height={210}
-                  className="w-full h-full object-contain"
+                  className="w-full h-full block"
                 />
               </div>
             </div>
@@ -774,9 +805,7 @@ export function FccSimulator() {
               <div className="relative w-full h-52 bg-black border-2 border-black overflow-hidden flex items-center justify-center">
                 <canvas
                   ref={arcCanvasRef}
-                  width={300}
-                  height={210}
-                  className="w-full h-full object-contain"
+                  className="w-full h-full block"
                 />
               </div>
             </div>

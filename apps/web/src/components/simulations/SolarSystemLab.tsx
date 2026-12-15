@@ -14,6 +14,7 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
 import {
   drawAdditiveGlowDot,
+  drawCanvasTag,
   drawCernGridBackdrop,
   drawPhosphorCurve,
   observeOffscreenVisibility,
@@ -59,6 +60,7 @@ export const SolarSystemLab: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const simDaysRef = useRef<number>(0);
   const hitNodesRef = useRef<ScreenHitNode[]>([]);
+  const hoveredIdRef = useRef<SolarBodyId | null>(null);
   const phaseRef = useRef<number>(0);
 
   // Keep reactive canvas state accessible in RAF without rebuilding observer loop
@@ -387,18 +389,21 @@ export const SolarSystemLab: React.FC = () => {
             drawAdditiveGlowDot(ctx, cometX, cometY, 6, '186, 230, 253', 0.9);
           }
 
-          // 7. Render Planets with True Eccentric Loops & Orbital Motion Trails
-          SOLAR_SYSTEM_BODIES.forEach((b) => {
-            if (st.viewScope === 'inner' && b.semiMajorAu > 2.2) return;
+          // 7. Render Planets with True Eccentric Loops, Orbital Wakes & Staggered Pill Labels
+          const visibleBodies = SOLAR_SYSTEM_BODIES.filter(
+            (b) => !(st.viewScope === 'inner' && b.semiMajorAu > 2.2)
+          );
+          visibleBodies.forEach((b, bIdx) => {
             const bState = calculateSolarSystemBodyState(b.id, days);
             const isSel = b.id === st.selectedId;
+            const isHovered = b.id === hoveredIdRef.current;
 
             // Draw elliptical path scaled consistently
-            ctx.strokeStyle = isSel ? b.colorHex : 'rgba(148, 163, 184, 0.24)';
-            ctx.lineWidth = isSel ? 1.65 : 0.9;
+            ctx.strokeStyle = isSel ? b.colorHex : isHovered ? 'rgba(226, 232, 240, 0.5)' : 'rgba(148, 163, 184, 0.24)';
+            ctx.lineWidth = isSel ? 1.65 : isHovered ? 1.25 : 0.9;
             ctx.beginPath();
-            for (let k = 0; k <= 48; k++) {
-              const nu = (k / 48) * Math.PI * 2;
+            for (let k = 0; k <= 56; k++) {
+              const nu = (k / 56) * Math.PI * 2;
               const rAu = (b.semiMajorAu * (1 - b.eccentricity * b.eccentricity)) / (1 + b.eccentricity * Math.cos(nu));
               const rPx = mapAuToPx(rAu, st.viewScope, maxOrbitR);
               const ang = nu + ((b.j2000MeanLongDeg * Math.PI) / 180) * 0.25;
@@ -410,14 +415,26 @@ export const SolarSystemLab: React.FC = () => {
             ctx.closePath();
             ctx.stroke();
 
-            // Planet Current Screen Position
+            // Fading orbital wake arc behind planet direction
             const rPx = mapAuToPx(bState.distanceAu, st.viewScope, maxOrbitR);
             const ang = bState.heliocentricAngleRad;
+            const wakeDir = st.reverseDir ? 1 : -1;
+            const wakePts: { x: number; y: number }[] = [];
+            for (let wStep = 8; wStep >= 0; wStep--) {
+              const wa = ang + wakeDir * (wStep * 0.055);
+              wakePts.push({
+                x: cx + Math.cos(wa) * rPx,
+                y: cy + Math.sin(wa) * rPx * 0.86,
+              });
+            }
+            drawPhosphorCurve(ctx, wakePts, b.colorHex, isSel ? 2.1 : 1.3, isSel ? 0.85 : 0.45);
+
+            // Planet Current Screen Position
             const px = cx + Math.cos(ang) * rPx;
             const py = cy + Math.sin(ang) * rPx * 0.86;
             const pDotR = b.id === 'jupiter' || b.id === 'saturn' ? 7.5 : b.id === 'earth' || b.id === 'venus' ? 5.2 : 4.2;
 
-            hitNodesRef.current.push({ id: b.id, x: px, y: py, r: Math.max(14, pDotR + 8) });
+            hitNodesRef.current.push({ id: b.id, x: px, y: py, r: Math.max(15, pDotR + 9) });
 
             if (isSel) {
               ctx.strokeStyle = '#FFFFFF';
@@ -425,7 +442,27 @@ export const SolarSystemLab: React.FC = () => {
               ctx.beginPath();
               ctx.arc(px, py, pDotR + 5, 0, Math.PI * 2);
               ctx.stroke();
+            } else if (isHovered) {
+              // Crisp HUD target reticle corners on hover
+              const br = pDotR + 7;
+              ctx.strokeStyle = '#00E5FF';
+              ctx.lineWidth = 1.3;
+              ctx.beginPath();
+              ctx.moveTo(px - br, py - br + 4);
+              ctx.lineTo(px - br, py - br);
+              ctx.lineTo(px - br + 4, py - br);
+              ctx.moveTo(px + br - 4, py - br);
+              ctx.lineTo(px + br, py - br);
+              ctx.lineTo(px + br, py - br + 4);
+              ctx.moveTo(px - br, py + br - 4);
+              ctx.lineTo(px - br, py + br);
+              ctx.lineTo(px - br + 4, py + br);
+              ctx.moveTo(px + br - 4, py + br);
+              ctx.lineTo(px + br, py + br);
+              ctx.lineTo(px + br, py + br - 4);
+              ctx.stroke();
             }
+
             if (b.hasRings) {
               ctx.strokeStyle = b.colorHex;
               ctx.lineWidth = 1.6;
@@ -433,22 +470,42 @@ export const SolarSystemLab: React.FC = () => {
               ctx.ellipse(px, py, pDotR * 1.9, pDotR * 0.6, -0.3, 0, Math.PI * 2);
               ctx.stroke();
             }
-            drawAdditiveGlowDot(ctx, px, py, pDotR * (isSel ? 3.2 : 2.1), b.glowRgb, isSel ? 0.95 : 0.72);
+            drawAdditiveGlowDot(ctx, px, py, pDotR * (isSel || isHovered ? 3.2 : 2.1), b.glowRgb, isSel ? 0.95 : 0.72);
             ctx.fillStyle = b.colorHex;
             ctx.beginPath();
             ctx.arc(px, py, pDotR, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = isSel ? '#FFFFFF' : '#CBD5E1';
-            ctx.font = `${isSel ? '700' : '600'} 9.5px monospace`;
-            ctx.textAlign = 'left';
-            ctx.fillText(b.name.toUpperCase(), px + pDotR + 5, py + 3);
+            // Smart label side & alternate stagger so inner planets never overlap at 40 AU scale
+            const onRightHalf = Math.cos(ang) >= 0;
+            const staggerY = st.viewScope === 'all' && bIdx < 4 ? (bIdx % 2 === 0 ? -11 : 12) : 0;
+            const labelX = px + (onRightHalf ? pDotR + 8 : -(pDotR + 8));
+            const labelY = py + staggerY;
+            if (Math.abs(staggerY) > 0) {
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+              ctx.lineWidth = 0.8;
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(labelX, labelY);
+              ctx.stroke();
+            }
+            drawCanvasTag(
+              ctx,
+              labelX,
+              labelY,
+              isHovered ? `${b.name.toUpperCase()} (${bState.instantSpeedKmS.toFixed(1)} km/s)` : b.name.toUpperCase(),
+              isSel ? '#FFFFFF' : isHovered ? '#00E5FF' : '#CBD5E1',
+              onRightHalf ? 'left' : 'right',
+              isSel ? b.colorHex : isHovered ? '#00E5FF' : undefined
+            );
           });
 
-          // 8. 2026 NASA/ESA Spacecraft Fleet Beacons (Parker, JWST/Roman, Hera, Europa Clipper, Voyager 1/2)
+          // 8. 2026 NASA/ESA Spacecraft Fleet Beacons (decluttered per zoom scope)
           if (st.showProbes) {
-            SOLAR_SYSTEM_PROBES.forEach((probe) => {
+            SOLAR_SYSTEM_PROBES.forEach((probe, pIdx) => {
               if (st.viewScope === 'inner' && probe.zone === 'interstellar') return;
+              if (st.viewScope === 'all' && probe.zone === 'inner' && probe.id !== 'parker') return;
+
               const pR =
                 probe.zone === 'interstellar'
                   ? maxOrbitR + 20
@@ -459,10 +516,20 @@ export const SolarSystemLab: React.FC = () => {
               drawAdditiveGlowDot(ctx, sx, sy, 8, '0, 255, 102', 0.9);
               ctx.fillStyle = '#00FF66';
               ctx.fillRect(sx - 2, sy - 2, 4, 4);
-              if (probe.id === 'voyager-1' || probe.id === 'parker' || probe.id === 'hera' || st.viewScope === 'inner') {
-                ctx.fillStyle = '#00FF66';
-                ctx.font = '600 8.5px monospace';
-                ctx.fillText(`${probe.name.split(' ')[0]} (${probe.distanceAu} AU)`, sx + 6, sy + 2);
+              const showLabel =
+                st.viewScope === 'inner' || probe.id === 'voyager-1' || probe.id === 'voyager-2';
+              if (showLabel) {
+                const onRight = Math.cos(pAng) >= 0;
+                const dy = (pIdx % 2 === 0 ? -1 : 1) * 10;
+                drawCanvasTag(
+                  ctx,
+                  sx + (onRight ? 7 : -7),
+                  sy + dy,
+                  `${probe.name.split(' ')[0]} (${probe.distanceAu} AU)`,
+                  '#00FF66',
+                  onRight ? 'left' : 'right',
+                  'rgba(0, 255, 102, 0.35)'
+                );
               }
             });
           }
@@ -503,6 +570,24 @@ export const SolarSystemLab: React.FC = () => {
       stopVis();
     };
   }, []);
+
+  const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    let best: ScreenHitNode | null = null;
+    let bestDist = Infinity;
+    for (const node of hitNodesRef.current) {
+      const d = Math.hypot(x - node.x, y - node.y);
+      if (d <= node.r && d < bestDist) {
+        best = node;
+        bestDist = d;
+      }
+    }
+    hoveredIdRef.current = best ? best.id : null;
+  };
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -769,8 +854,12 @@ export const SolarSystemLab: React.FC = () => {
             <canvas
               ref={canvasRef}
               onClick={handleCanvasClick}
+              onMouseMove={handleCanvasMove}
+              onMouseLeave={() => {
+                hoveredIdRef.current = null;
+              }}
               className="w-full h-[420px] block cursor-crosshair"
-              title="Click any planet node on the canvas to inspect its NASA Fact Sheet & Moons!"
+              title="Hover or click any planet node on the canvas to inspect its NASA Fact Sheet & Moons!"
             />
           </div>
 

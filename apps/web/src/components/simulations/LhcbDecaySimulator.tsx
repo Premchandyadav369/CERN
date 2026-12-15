@@ -3,6 +3,13 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
+import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCernGridBackdrop,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import {
   Sparkles,
   Sliders,
@@ -123,29 +130,43 @@ export function LhcbDecaySimulator() {
     animProgressRef.current = 0;
   };
 
+  const reduceMotion = useGlobalStore((s) => s.reduceMotion);
+
   // Canvas Spectrometer Event Display: LHCb Forward Geometry with 60fps Animation
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
-    let animId: number;
+    let animId = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
 
     const render = () => {
-      if (isPlaying) {
-        animProgressRef.current = (animProgressRef.current + 0.75) % 100;
-      }
-      const progress = animProgressRef.current;
+      if (isVisible) {
+        if (isPlaying && !reduceMotion) {
+          animProgressRef.current = (animProgressRef.current + 0.75) % 100;
+        }
+        const progress = animProgressRef.current;
+        const view = setupHiDpiCanvas(canvas, 650, 200);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: 'rgba(0, 229, 255, 0.04)',
+            bgInner: '#091426',
+            bgOuter: '#03060D',
+            gridStep: 32,
+          });
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const w = canvas.width;
-      const h = canvas.height;
-      const cy = h / 2;
+          const scale = Math.min(w / 620, h / 196);
+          const offX = (w - 620 * scale) / 2;
+          const offY = (h - 196 * scale) / 2;
+          ctx.save();
+          ctx.translate(offX, offY);
+          ctx.scale(scale, scale);
 
-      // Background
-      ctx.fillStyle = '#060B14';
-      ctx.fillRect(0, 0, w, h);
+          const cy = 98;
 
       // 1. LHCb Geometry Subsystems Layout (0 to 20 meters single-arm forward spectrometer)
       // Beam collision axis line
@@ -153,7 +174,7 @@ export function LhcbDecaySimulator() {
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(10, cy);
-      ctx.lineTo(w - 10, cy);
+      ctx.lineTo(610, cy);
       ctx.stroke();
       ctx.setLineDash([]);
 
@@ -261,7 +282,8 @@ export function LhcbDecaySimulator() {
 
       // Secondary Vertex activation at progress >= 20
       if (progress >= 20) {
-        // Displaced decay vertex marker
+        // Displaced decay vertex marker + additive flash
+        drawAdditiveGlowDot(ctx, decayVertexX, decayVertexY, 10, '255, 230, 0', 0.9);
         ctx.fillStyle = '#FFE600';
         ctx.beginPath();
         ctx.arc(decayVertexX, decayVertexY, 3.5, 0, Math.PI * 2);
@@ -465,13 +487,19 @@ export function LhcbDecaySimulator() {
           }
         }
       }
+          ctx.restore();
+        }
+      }
 
-      animId = requestAnimationFrame(render);
+      if (!reduceMotion) animId = requestAnimationFrame(render);
     };
 
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [isPlaying, leptonMode, selectedChannel, physics]);
+    render();
+    return () => {
+      cancelAnimationFrame(animId);
+      stopVis();
+    };
+  }, [isPlaying, leptonMode, selectedChannel, physics, reduceMotion]);
 
   // Export JSON Scenario
   const exportJson = () => {
@@ -827,9 +855,7 @@ export function LhcbDecaySimulator() {
             <div className="relative w-full h-52 bg-black border-2 border-black overflow-hidden flex items-center justify-center">
               <canvas
                 ref={canvasRef}
-                width={650}
-                height={200}
-                className="w-full h-full object-contain"
+                className="w-full h-full block"
               />
             </div>
 

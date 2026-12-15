@@ -157,7 +157,7 @@ export const TopBar: React.FC = () => {
         {/* Left: Final PARTON Logo + Wordmark + LHC Status */}
         <div className="flex items-center gap-2.5 shrink-0">
           <Link href="/" className="flex items-center gap-2 group shrink-0">
-            <AppLogo size={28} variant="full" />
+            <AppLogo size={28} variant="minimal" />
             <span className="font-display font-semibold text-base tracking-tight text-white">
               PARTON
             </span>

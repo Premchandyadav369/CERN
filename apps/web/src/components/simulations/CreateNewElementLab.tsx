@@ -5,6 +5,12 @@ import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCernGridBackdrop,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import { Atom, Play, RotateCcw, Sparkles, ShieldAlert, CheckCircle2 } from 'lucide-react';
 
 interface FusionPreset {
@@ -134,19 +140,14 @@ export const CreateNewElementLab: React.FC = () => {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-    const w = 620;
-    const h = 250;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    ctx.scale(dpr, dpr);
 
     let raf = 0;
     let t = 0;
     let shockwaveR = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
 
     // Precompute deterministic nucleon offsets for packed 3D-style nucleus cluster
     const makeNucleons = (count: number, maxR: number, seedOffset: number) =>
@@ -165,25 +166,17 @@ export const CreateNewElementLab: React.FC = () => {
     const bulletNucleons = makeNucleons(12, 10, 1.7);
 
     const draw = () => {
-      t += reduceMotion ? 0 : 0.03;
-      ctx.fillStyle = '#050912';
-      ctx.fillRect(0, 0, w, h);
-
-      // Holographic Polar & Cartesian Grid
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.05)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 36) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, h);
-        ctx.stroke();
-      }
-      for (let gy = 0; gy < h; gy += 36) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(w, gy);
-        ctx.stroke();
-      }
+      if (isVisible) {
+        const view = setupHiDpiCanvas(canvas, 620, 250);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          t += reduceMotion ? 0 : 0.03;
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: 'rgba(0, 229, 255, 0.05)',
+            bgInner: '#091426',
+            bgOuter: '#03060D',
+            gridStep: 36,
+          });
 
       const cy = h * 0.54;
       const cx = w * 0.62;
@@ -401,13 +394,21 @@ export const CreateNewElementLab: React.FC = () => {
         25
       );
 
+      drawAdditiveGlowDot(ctx, cx, cy, 42, lastOutcome === 'fused' ? '0, 255, 102' : '0, 229, 255', 0.2);
+
+        }
+      }
+
       if (!reduceMotion) {
         raf = requestAnimationFrame(draw);
       }
     };
 
     draw();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      stopVis();
+    };
   }, [projZ, targZ, beamMev, coulombBarrierMev, lastOutcome, evaporatedNeutrons, newZ, finalA, customSymbol, reduceMotion, attemptCount]);
 
   return (

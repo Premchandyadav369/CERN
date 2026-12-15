@@ -5,6 +5,14 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Value } from '@/components/provenance/Value';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCanvasTag,
+  drawCernGridBackdrop,
+  drawPhosphorCurve,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import { Download, RefreshCw, Zap, Info, AlertTriangle, CheckCircle } from 'lucide-react';
 
 export function BeamOpticsSandbox() {
@@ -111,10 +119,13 @@ export function BeamOpticsSandbox() {
   useEffect(() => {
     const canvas = fodoCanvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
     let rafId = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
+
     const protons = Array.from({ length: 18 }, (_, i) => ({
       offset: i / 18,
       phase0: (i * 1.37) % (Math.PI * 2),
@@ -122,116 +133,116 @@ export function BeamOpticsSandbox() {
     }));
 
     const renderFrame = (nowMs: number) => {
-      const t = reduceMotion ? 0.3 : (nowMs / 1000) * 0.38;
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+      if (isVisible) {
+        const view = setupHiDpiCanvas(canvas, 600, 190);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          const t = reduceMotion ? 0.3 : (nowMs / 1000) * 0.38;
 
-      ctx.fillStyle = '#060911';
-      ctx.fillRect(0, 0, w, h);
-
-      // Center optical axis & grid
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1;
-      for (const gx of [150, 300, 450]) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, h);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = '#334155';
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(0, h / 2);
-      ctx.lineTo(w, h / 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Quadrupole magnets
-      const drawQuad = (x: number, width: number, label: string, col: string) => {
-        ctx.fillStyle = col;
-        ctx.globalAlpha = 0.25;
-        ctx.fillRect(x, 18, width, h - 36);
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x, 18, width, h - 36);
-        ctx.fillStyle = col;
-        ctx.font = 'bold 10px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, x + width / 2, 13);
-      };
-      drawQuad(0, 30, '1/2 QF', '#38bdf8');
-      drawQuad(285, 30, 'QD', '#f87171');
-      drawQuad(570, 30, '1/2 QF', '#38bdf8');
-
-      if (results.isStable) {
-        const maxSig = Math.max(1, results.sigmaMaxUm);
-        const pts = results.curvePoints;
-
-        // Envelope fill
-        ctx.beginPath();
-        pts.forEach((p, idx) => {
-          const x = (p.s / cellLength) * w;
-          const halfH = (p.sigma / maxSig) * 58;
-          if (idx === 0) ctx.moveTo(x, h / 2 - halfH);
-          else ctx.lineTo(x, h / 2 - halfH);
-        });
-        for (let i = pts.length - 1; i >= 0; i--) {
-          const p = pts[i];
-          const x = (p.s / cellLength) * w;
-          const halfH = (p.sigma / maxSig) * 58;
-          ctx.lineTo(x, h / 2 + halfH);
-        }
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
-        ctx.fill();
-
-        // Top & Bottom Envelope strokes
-        for (const sign of [-1, 1]) {
-          ctx.beginPath();
-          ctx.strokeStyle = '#00e5ff';
-          ctx.lineWidth = 2.5;
-          pts.forEach((p, idx) => {
-            const x = (p.s / cellLength) * w;
-            const y = h / 2 + sign * ((p.sigma / maxSig) * 58);
-            if (idx === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: 'rgba(0, 229, 255, 0.05)',
+            bgInner: '#0A1322',
+            bgOuter: '#03060D',
+            gridStep: 30,
           });
+
+          // Center optical axis
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(0, h / 2);
+          ctx.lineTo(w, h / 2);
           ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Quadrupole magnets scaled responsively
+          const quadW = Math.max(22, w * 0.05);
+          const drawQuad = (x: number, width: number, label: string, col: string) => {
+            ctx.fillStyle = col;
+            ctx.globalAlpha = 0.22;
+            ctx.fillRect(x, 22, width, h - 44);
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.8;
+            ctx.strokeRect(x, 22, width, h - 44);
+            drawCanvasTag(ctx, Math.max(24, Math.min(w - 24, x + width / 2)), 14, label, col, 'center', col);
+          };
+          drawQuad(0, quadW, '1/2 QF', '#38bdf8');
+          drawQuad(w / 2 - quadW / 2, quadW, 'QD', '#f87171');
+          drawQuad(w - quadW, quadW, '1/2 QF', '#38bdf8');
+
+          if (results.isStable) {
+            const maxSig = Math.max(1, results.sigmaMaxUm);
+            const pts = results.curvePoints;
+            const envScale = h * 0.29;
+
+            // Envelope fill
+            ctx.beginPath();
+            pts.forEach((p, idx) => {
+              const x = (p.s / cellLength) * w;
+              const halfH = (p.sigma / maxSig) * envScale;
+              if (idx === 0) ctx.moveTo(x, h / 2 - halfH);
+              else ctx.lineTo(x, h / 2 - halfH);
+            });
+            for (let i = pts.length - 1; i >= 0; i--) {
+              const p = pts[i];
+              const x = (p.s / cellLength) * w;
+              const halfH = (p.sigma / maxSig) * envScale;
+              ctx.lineTo(x, h / 2 + halfH);
+            }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
+            ctx.fill();
+
+            // Phosphor Top & Bottom Envelope strokes
+            for (const sign of [-1, 1]) {
+              const curve = pts.map((p) => ({
+                x: (p.s / cellLength) * w,
+                y: h / 2 + sign * ((p.sigma / maxSig) * envScale),
+              }));
+              drawPhosphorCurve(ctx, curve, '#00E5FF', 2.0, 0.9);
+            }
+
+            // Animated Betatron Protons weaving within envelope
+            protons.forEach((pr) => {
+              const sNorm = (t + pr.offset) % 1;
+              const idx = Math.min(pts.length - 1, Math.floor(sNorm * (pts.length - 1)));
+              const envH = (pts[idx].sigma / maxSig) * (envScale * 0.96);
+              const px = sNorm * w;
+              const py = h / 2 + pr.amp * envH * Math.sin(sNorm * results.muRad * 2.5 + pr.phase0);
+
+              drawAdditiveGlowDot(ctx, px, py, 6.5, '255, 230, 0', 0.85);
+              ctx.fillStyle = '#FFE600';
+              ctx.beginPath();
+              ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          } else {
+            // Unstable blow-up trajectories hitting beam pipe
+            protons.forEach((pr) => {
+              const sNorm = (t + pr.offset) % 1;
+              const px = sNorm * w;
+              const blowUp = Math.exp(sNorm * 3.1) - 1;
+              const dir = pr.phase0 > Math.PI ? 1 : -1;
+              const py = Math.max(22, Math.min(h - 22, h / 2 + dir * blowUp * 8 * pr.amp));
+              drawAdditiveGlowDot(ctx, px, py, 7, '239, 68, 68', 0.85);
+              ctx.fillStyle = '#ef4444';
+              ctx.beginPath();
+              ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            });
+
+            drawCanvasTag(
+              ctx,
+              w / 2,
+              h / 2,
+              'UNSTABLE BEAM LOSS (f ≤ L/4): PROTONS COLLIDE WITH PIPE!',
+              '#FCA5A5',
+              'center',
+              '#EF4444'
+            );
+          }
         }
-
-        // Animated Betatron Protons weaving within envelope!
-        protons.forEach((pr) => {
-          const sNorm = (t + pr.offset) % 1;
-          const idx = Math.min(pts.length - 1, Math.floor(sNorm * (pts.length - 1)));
-          const envH = (pts[idx].sigma / maxSig) * 56;
-          const px = sNorm * w;
-          const py = h / 2 + pr.amp * envH * Math.sin(sNorm * results.muRad * 2.5 + pr.phase0);
-
-          ctx.fillStyle = '#FFE600';
-          ctx.beginPath();
-          ctx.arc(px, py, 3, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else {
-        // Unstable blow-up trajectories hitting beam pipe
-        protons.forEach((pr) => {
-          const sNorm = (t + pr.offset) % 1;
-          const px = sNorm * w;
-          const blowUp = Math.exp(sNorm * 3.1) - 1;
-          const dir = pr.phase0 > Math.PI ? 1 : -1;
-          const py = Math.max(20, Math.min(h - 20, h / 2 + dir * blowUp * 8 * pr.amp));
-          ctx.fillStyle = '#ef4444';
-          ctx.beginPath();
-          ctx.arc(px, py, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.9)';
-        ctx.font = 'bold 12px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('UNSTABLE BEAM LOSS (f ≤ L/4): PROTONS COLLIDE WITH PIPE!', w / 2, h / 2 + 4);
       }
 
       if (!reduceMotion) {
@@ -242,7 +253,10 @@ export function BeamOpticsSandbox() {
     if (reduceMotion) renderFrame(0);
     else rafId = requestAnimationFrame(renderFrame);
 
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      stopVis();
+    };
   }, [results, cellLength, reduceMotion]);
 
   // Export scenario JSON
@@ -519,8 +533,6 @@ export function BeamOpticsSandbox() {
             <div className="relative w-full h-52 bg-black border-2 border-black flex items-center justify-center overflow-hidden">
               <canvas
                 ref={fodoCanvasRef}
-                width={600}
-                height={190}
                 className="w-full h-full block"
               />
               {/* Legend Overlay */}

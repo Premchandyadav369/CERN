@@ -4,6 +4,14 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { Antimatter3DTrapCanvas } from '@/components/simulations/Antimatter3DTrapCanvas';
+import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCanvasTag,
+  drawCernGridBackdrop,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import {
   Atom,
   RotateCcw,
@@ -206,150 +214,169 @@ export function AntimatterSimulator() {
     return () => clearInterval(interval);
   }, [isRamping, rampSpeed, theory.f_bottom_theory]);
 
+  const reduceMotion = useGlobalStore((s) => s.reduceMotion);
+
   // Canvas Rendering for ALPHA-g Vacuum Cryostat Chamber
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
-    let frameId: number;
+    let frameId = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
 
     const render = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w / 2;
+      if (isVisible) {
+        const view = setupHiDpiCanvas(canvas, 300, 320);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          const cx = w / 2;
 
-      // 1. Vacuum Chamber Wall
-      const chamberW = 60;
-      const chamberTop = 30;
-      const chamberBottom = h - 30;
-      const chamberH = chamberBottom - chamberTop;
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: 'rgba(0, 229, 255, 0.05)',
+            bgInner: '#0A1322',
+            bgOuter: '#03060D',
+            gridStep: 24,
+          });
 
-      // Outer cryostat shading
-      ctx.fillStyle = '#060B14';
-      ctx.fillRect(0, 0, w, h);
+          // 1. Vacuum Chamber Wall
+          const chamberW = Math.min(76, Math.max(54, w * 0.22));
+          const chamberTop = 30;
+          const chamberBottom = h - 30;
+          const chamberH = chamberBottom - chamberTop;
 
-      // Vacuum cylinder tube
-      const grad = ctx.createLinearGradient(cx - chamberW / 2, 0, cx + chamberW / 2, 0);
-      grad.addColorStop(0, '#0D172A');
-      grad.addColorStop(0.5, '#1E293B');
-      grad.addColorStop(1, '#0D172A');
-      ctx.fillStyle = grad;
-      ctx.fillRect(cx - chamberW / 2, chamberTop, chamberW, chamberH);
+          // Vacuum cylinder tube
+          const grad = ctx.createLinearGradient(cx - chamberW / 2, 0, cx + chamberW / 2, 0);
+          grad.addColorStop(0, '#0D172A');
+          grad.addColorStop(0.5, '#1E293B');
+          grad.addColorStop(1, '#0D172A');
+          ctx.fillStyle = grad;
+          ctx.fillRect(cx - chamberW / 2, chamberTop, chamberW, chamberH);
 
-      // Cylinder outline
-      ctx.strokeStyle = '#00E5FF';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(cx - chamberW / 2, chamberTop, chamberW, chamberH);
+          // Cylinder outline
+          ctx.strokeStyle = '#00E5FF';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(cx - chamberW / 2, chamberTop, chamberW, chamberH);
 
-      // 2. Superconducting Coils (Upper & Lower Mirror Coils)
-      // Top Coil
-      ctx.fillStyle = '#FFB020';
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(cx - chamberW / 2 - 12, chamberTop + 15, chamberW + 24, 16);
-      ctx.strokeRect(cx - chamberW / 2 - 12, chamberTop + 15, chamberW + 24, 16);
-      // Bottom Coil
-      ctx.fillStyle = '#FFB020';
-      ctx.fillRect(cx - chamberW / 2 - 12, chamberBottom - 31, chamberW + 24, 16);
-      ctx.strokeRect(cx - chamberW / 2 - 12, chamberBottom - 31, chamberW + 24, 16);
+          // 2. Superconducting Coils (Upper & Lower Mirror Coils)
+          ctx.fillStyle = '#FFB020';
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(cx - chamberW / 2 - 12, chamberTop + 15, chamberW + 24, 16);
+          ctx.strokeRect(cx - chamberW / 2 - 12, chamberTop + 15, chamberW + 24, 16);
+          ctx.fillRect(cx - chamberW / 2 - 12, chamberBottom - 31, chamberW + 24, 16);
+          ctx.strokeRect(cx - chamberW / 2 - 12, chamberBottom - 31, chamberW + 24, 16);
 
-      // Labels on coils
-      ctx.fillStyle = '#000';
-      ctx.font = 'bold 8px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('TOP COIL', cx, chamberTop + 26);
-      ctx.fillText('BOTTOM COIL', cx, chamberBottom - 20);
+          ctx.fillStyle = '#000';
+          ctx.font = 'bold 8px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('TOP COIL', cx, chamberTop + 26);
+          ctx.fillText('BOTTOM COIL', cx, chamberBottom - 20);
 
-      // 3. Center line & Gravity Vector
-      ctx.strokeStyle = '#334155';
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(cx, chamberTop);
-      ctx.lineTo(cx, chamberBottom);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Gravity Arrow
-      ctx.fillStyle = '#00FF66';
-      ctx.strokeStyle = '#00FF66';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText(gravityRatio >= 0 ? 'g ↓' : 'g ↑', cx - 45, h / 2);
-      ctx.beginPath();
-      if (gravityRatio >= 0) {
-        ctx.moveTo(cx - 45, h / 2 + 6);
-        ctx.lineTo(cx - 45, h / 2 + 24);
-        ctx.lineTo(cx - 48, h / 2 + 18);
-        ctx.moveTo(cx - 45, h / 2 + 24);
-        ctx.lineTo(cx - 42, h / 2 + 18);
-      } else {
-        ctx.moveTo(cx - 45, h / 2 - 6);
-        ctx.lineTo(cx - 45, h / 2 - 24);
-        ctx.lineTo(cx - 48, h / 2 - 18);
-        ctx.moveTo(cx - 45, h / 2 - 24);
-        ctx.lineTo(cx - 42, h / 2 - 18);
-      }
-      ctx.stroke();
-
-      // 4. Trapped Antihydrogen Cloud (if not fully released)
-      if (rampProgress < 100) {
-        const remainingFraction = 1 - rampProgress / 100;
-        const numDots = Math.floor(remainingFraction * 40);
-        ctx.fillStyle = '#FF0055';
-        for (let i = 0; i < numDots; i++) {
-          const t = Date.now() * 0.003 + i * 1.3;
-          const px = cx + Math.sin(t * 1.5 + i) * (chamberW * 0.35);
-          const py =
-            h / 2 +
-            Math.cos(t + i) * (chamberH * 0.28 * remainingFraction) +
-            (gravityRatio * 15 * (1 - remainingFraction)); // Gravity sag
+          // 3. Center line & Gravity Vector
+          ctx.strokeStyle = '#334155';
+          ctx.setLineDash([3, 3]);
           ctx.beginPath();
-          ctx.arc(px, py, 2.5, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(cx, chamberTop);
+          ctx.lineTo(cx, chamberBottom);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Gravity Arrow
+          const gX = Math.max(26, cx - chamberW / 2 - 28);
+          ctx.fillStyle = '#00FF66';
+          ctx.strokeStyle = '#00FF66';
+          ctx.lineWidth = 1.6;
+          ctx.font = 'bold 10px monospace';
+          ctx.fillText(gravityRatio >= 0 ? 'g ↓' : 'g ↑', gX, h / 2);
+          ctx.beginPath();
+          if (gravityRatio >= 0) {
+            ctx.moveTo(gX, h / 2 + 6);
+            ctx.lineTo(gX, h / 2 + 24);
+            ctx.lineTo(gX - 3, h / 2 + 18);
+            ctx.moveTo(gX, h / 2 + 24);
+            ctx.lineTo(gX + 3, h / 2 + 18);
+          } else {
+            ctx.moveTo(gX, h / 2 - 6);
+            ctx.lineTo(gX, h / 2 - 24);
+            ctx.lineTo(gX - 3, h / 2 - 18);
+            ctx.moveTo(gX, h / 2 - 24);
+            ctx.lineTo(gX + 3, h / 2 - 18);
+          }
+          ctx.stroke();
+
+          // 4. Trapped Antihydrogen Cloud (if not fully released)
+          if (rampProgress < 100) {
+            const remainingFraction = 1 - rampProgress / 100;
+            const numDots = Math.floor(remainingFraction * 42);
+            const tNow = reduceMotion ? 0 : Date.now() * 0.003;
+            for (let i = 0; i < numDots; i++) {
+              const t = tNow + i * 1.3;
+              const px = cx + Math.sin(t * 1.5 + i) * (chamberW * 0.35);
+              const py =
+                h / 2 +
+                Math.cos(t + i) * (chamberH * 0.28 * remainingFraction) +
+                gravityRatio * 15 * (1 - remainingFraction);
+              drawAdditiveGlowDot(ctx, px, py, 5.5, '255, 0, 85', 0.72);
+              ctx.fillStyle = '#FF0055';
+              ctx.beginPath();
+              ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // 5. Draw & Animate Active Pion Starburst Tracks
+          activeTracksRef.current.forEach((tr) => {
+            tr.age += 1;
+            const alpha = Math.max(0, 1 - tr.age / 22);
+            const sx = (tr.startX / 300) * w;
+            const sy = (tr.startY / 320) * h;
+            const ex = (tr.endX / 300) * w;
+            const ey = (tr.endY / 320) * h;
+
+            drawAdditiveGlowDot(ctx, sx, sy, 10 * alpha, '255, 230, 0', alpha * 0.8);
+            ctx.strokeStyle = `rgba(255, 230, 0, ${alpha * 0.9})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 2 + (tr.age / 22) * 8, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = tr.color;
+            ctx.globalAlpha = alpha;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+            ctx.globalAlpha = 1.0;
+          });
+          activeTracksRef.current = activeTracksRef.current.filter((tr) => tr.age < 22);
+
+          // 6. Draw Recorded Vertex Markers along chamber cylinder walls
+          annihilations.slice(-80).forEach((ev) => {
+            const vy = h / 2 - ev.z * (chamberH / 0.5);
+            const vx = cx + (ev.wallSide === 'left' ? -chamberW / 2 : chamberW / 2);
+            ctx.fillStyle = ev.isBottom ? '#FF0055' : '#00E5FF';
+            ctx.beginPath();
+            ctx.arc(vx, vy, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          drawCanvasTag(ctx, 12, 16, 'ALPHA-g PENNING-MALMBERG CRYOSTAT', '#00E5FF', 'left', 'rgba(0, 229, 255, 0.35)');
         }
       }
 
-      // 5. Draw & Animate Active Pion Starburst Tracks
-      activeTracksRef.current.forEach((tr) => {
-        tr.age += 1;
-        const alpha = Math.max(0, 1 - tr.age / 22);
-
-        // Expanding vertex flash halo
-        ctx.strokeStyle = `rgba(255, 230, 0, ${alpha * 0.9})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(tr.startX, tr.startY, 2 + (tr.age / 22) * 8, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Pion track trajectory line
-        ctx.strokeStyle = tr.color;
-        ctx.globalAlpha = alpha;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(tr.startX, tr.startY);
-        ctx.lineTo(tr.endX, tr.endY);
-        ctx.stroke();
-        ctx.globalAlpha = 1.0;
-      });
-      activeTracksRef.current = activeTracksRef.current.filter((tr) => tr.age < 22);
-
-      // 6. Draw Recorded Vertex Markers along chamber cylinder walls
-      annihilations.slice(-80).forEach((ev) => {
-        const vy = h / 2 - ev.z * (chamberH / 0.5);
-        ctx.fillStyle = ev.isBottom ? '#FF0055' : '#00E5FF';
-        ctx.beginPath();
-        ctx.arc(cx + (ev.wallSide === 'left' ? -chamberW / 2 : chamberW / 2), vy, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      frameId = requestAnimationFrame(render);
+      if (!reduceMotion) frameId = requestAnimationFrame(render);
     };
 
-    frameId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(frameId);
-  }, [rampProgress, annihilations, gravityRatio]);
+    render();
+    return () => {
+      cancelAnimationFrame(frameId);
+      stopVis();
+    };
+  }, [rampProgress, annihilations, gravityRatio, reduceMotion]);
 
   // Statistical Reconstruction of a_g / g
   const totalAnnihilations = annihilations.length;
@@ -735,9 +762,7 @@ export function AntimatterSimulator() {
                   <div className="relative w-full h-80 bg-black border-2 border-black overflow-hidden flex items-center justify-center">
                     <canvas
                       ref={canvasRef}
-                      width={300}
-                      height={320}
-                      className="w-full h-full object-contain"
+                      className="w-full h-full block"
                     />
 
                     {/* Overlay badge when ramping */}

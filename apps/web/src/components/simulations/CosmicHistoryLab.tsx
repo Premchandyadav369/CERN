@@ -6,6 +6,13 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCanvasTag,
+  drawCernGridBackdrop,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import { Flame, Sparkles } from 'lucide-react';
 
 export const CosmicHistoryLab: React.FC = () => {
@@ -28,87 +35,128 @@ export const CosmicHistoryLab: React.FC = () => {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
     let animId = 0;
     let phase = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
 
-    const particles = Array.from({ length: 36 }, (_, i) => ({
-      angle: (i / 36) * Math.PI * 2,
-      radius: 25 + (i % 5) * 24,
+    const particles = Array.from({ length: 42 }, (_, i) => ({
+      angle: (i / 42) * Math.PI * 2,
+      radius: 24 + (i % 5) * 26,
       speed: 0.4 + (i % 4) * 0.35,
       color: i % 3 === 0 ? '#FF0055' : i % 3 === 1 ? '#00E5FF' : '#00FF66',
+      rgb: i % 3 === 0 ? '255, 0, 85' : i % 3 === 1 ? '0, 229, 255' : '0, 255, 102',
     }));
 
     const render = () => {
-      if (!reduceMotion) phase += 0.025;
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.fillStyle = '#050811';
-      ctx.fillRect(0, 0, w, h);
+      if (isVisible) {
+        if (!reduceMotion) phase += 0.025;
+        const view = setupHiDpiCanvas(canvas, 540, 270);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: isQgpDeconfined ? 'rgba(255, 0, 85, 0.06)' : 'rgba(0, 229, 255, 0.06)',
+            bgInner: isQgpDeconfined ? '#160813' : '#071222',
+            bgOuter: '#03060D',
+            gridStep: 32,
+          });
 
-      const cx = w / 2;
-      const cy = h / 2;
+          const cx = w / 2;
+          const cy = h / 2;
+          const spreadX = Math.min(w * 0.34, 185) / 145;
+          const spreadY = Math.min(h * 0.3, 86) / 88;
 
-      if (isQgpDeconfined) {
-        // Free-roaming deconfined quarks and gluons
-        particles.forEach((p, idx) => {
-          const a = p.angle + phase * p.speed;
-          const r = p.radius + Math.sin(phase * 1.7 + idx) * 14;
-          const x = cx + Math.cos(a) * r * 1.4;
-          const y = cy + Math.sin(a * 1.2) * r * 0.85;
-          ctx.beginPath();
-          ctx.arc(x, y, ewsb.brokenSymmetry ? 5 : 4, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.fill();
-        });
-      } else {
-        // Confined 3-quark Baryon Triplets!
-        for (let b = 0; b < 10; b++) {
-          const bx = cx + Math.cos(b * 0.7 + phase * 0.4) * (40 + (b % 3) * 45);
-          const by = cy + Math.sin(b * 1.1 + phase * 0.35) * (35 + (b % 2) * 38);
-          ctx.beginPath();
-          ctx.arc(bx, by, 14, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
-          ctx.strokeStyle = '#00E5FF';
-          ctx.lineWidth = 1.5;
-          ctx.fill();
-          ctx.stroke();
+          if (isQgpDeconfined) {
+            // Luminous Quark-Gluon Plasma fireball backdrop
+            drawAdditiveGlowDot(ctx, cx, cy, Math.min(w, h) * 0.42, '255, 0, 85', 0.22);
+            particles.forEach((p, idx) => {
+              const a = p.angle + phase * p.speed;
+              const r = p.radius + Math.sin(phase * 1.7 + idx) * 14;
+              const x = cx + Math.cos(a) * r * spreadX * 1.32;
+              const y = cy + Math.sin(a * 1.2) * r * spreadY * 0.85;
+              const dotR = ewsb.brokenSymmetry ? 4.8 : 3.8;
+              drawAdditiveGlowDot(ctx, x, y, dotR * 2.8, p.rgb, 0.72);
+              ctx.beginPath();
+              ctx.arc(x, y, dotR, 0, Math.PI * 2);
+              ctx.fillStyle = p.color;
+              ctx.fill();
+            });
+          } else {
+            // Confined 3-quark Baryon Triplets with gluon flux links
+            for (let b = 0; b < 10; b++) {
+              const bx = cx + Math.cos(b * 0.7 + phase * 0.4) * (36 + (b % 3) * 44) * spreadX;
+              const by = cy + Math.sin(b * 1.1 + phase * 0.35) * (30 + (b % 2) * 36) * spreadY;
+              ctx.beginPath();
+              ctx.arc(bx, by, 15, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(0, 229, 255, 0.1)';
+              ctx.strokeStyle = 'rgba(0, 229, 255, 0.7)';
+              ctx.lineWidth = 1.4;
+              ctx.fill();
+              ctx.stroke();
 
-          for (let q = 0; q < 3; q++) {
-            const qa = phase * 3 + (q * Math.PI * 2) / 3 + b;
-            ctx.beginPath();
-            ctx.arc(bx + Math.cos(qa) * 6, by + Math.sin(qa) * 6, 3, 0, Math.PI * 2);
-            ctx.fillStyle = q === 0 ? '#FF0055' : q === 1 ? '#00FF66' : '#00E5FF';
-            ctx.fill();
+              const qCoords: { x: number; y: number; col: string }[] = [];
+              for (let q = 0; q < 3; q++) {
+                const qa = phase * 3 + (q * Math.PI * 2) / 3 + b;
+                qCoords.push({
+                  x: bx + Math.cos(qa) * 6.5,
+                  y: by + Math.sin(qa) * 6.5,
+                  col: q === 0 ? '#FF0055' : q === 1 ? '#00FF66' : '#00E5FF',
+                });
+              }
+              ctx.strokeStyle = 'rgba(255, 230, 0, 0.35)';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(qCoords[0].x, qCoords[0].y);
+              ctx.lineTo(qCoords[1].x, qCoords[1].y);
+              ctx.lineTo(qCoords[2].x, qCoords[2].y);
+              ctx.closePath();
+              ctx.stroke();
+
+              qCoords.forEach((qc) => {
+                ctx.beginPath();
+                ctx.arc(qc.x, qc.y, 2.8, 0, Math.PI * 2);
+                ctx.fillStyle = qc.col;
+                ctx.fill();
+              });
+            }
           }
+
+          drawCanvasTag(
+            ctx,
+            14,
+            22,
+            isQgpDeconfined
+              ? 'FREE QUARK-GLUON PLASMA DECONFINEMENT'
+              : 'HADRONIZATION: QUARKS LOCKED INSIDE PROTONS & NEUTRONS',
+            '#FFE600',
+            'left',
+            'rgba(255, 230, 0, 0.45)'
+          );
+          drawCanvasTag(
+            ctx,
+            14,
+            h - 18,
+            ewsb.brokenSymmetry
+              ? `Higgs VEV = ${ewsb.vevGev.toFixed(1)} GeV (W/Z/Quarks Massive)`
+              : 'Electroweak Symmetry Restored (W/Z/Quarks Massless!)',
+            '#E2E8F0',
+            'left',
+            'rgba(148, 163, 184, 0.35)'
+          );
         }
       }
-
-      ctx.fillStyle = '#FFE600';
-      ctx.font = 'bold 11px monospace';
-      ctx.fillText(
-        isQgpDeconfined
-          ? 'FREE QUARK-GLUON PLASMA DECONFINEMENT'
-          : 'HADRONIZATION: QUARKS LOCKED INSIDE PROTONS & NEUTRONS',
-        16,
-        24
-      );
-      ctx.fillStyle = '#94A3B8';
-      ctx.fillText(
-        ewsb.brokenSymmetry
-          ? `Higgs VEV = ${ewsb.vevGev.toFixed(1)} GeV (W/Z/Quarks Massive)`
-          : 'Electroweak Symmetry Restored (W/Z/Quarks Massless!)',
-        16,
-        h - 14
-      );
 
       if (!reduceMotion) animId = requestAnimationFrame(render);
     };
 
     render();
-    return () => cancelAnimationFrame(animId);
+    return () => {
+      cancelAnimationFrame(animId);
+      stopVis();
+    };
   }, [isQgpDeconfined, ewsb, reduceMotion]);
 
   return (
@@ -182,7 +230,7 @@ export const CosmicHistoryLab: React.FC = () => {
         </div>
 
         <div className="xl:col-span-7 bg-canvas border-2 border-black p-4 shadow-[4px_4px_0px_#000] space-y-2">
-          <canvas ref={canvasRef} width={540} height={270} className="w-full h-64 border border-black bg-[#050811]" />
+          <canvas ref={canvasRef} className="w-full h-64 block border border-black bg-[#050811]" />
         </div>
       </div>
     </div>

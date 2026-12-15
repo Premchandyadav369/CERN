@@ -6,6 +6,13 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCanvasTag,
+  drawCernGridBackdrop,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import { Sliders, Cpu, Activity, AlertTriangle, ShieldCheck, Gauge, Download } from 'lucide-react';
 
 export const TriggerLab: React.FC = () => {
@@ -68,21 +75,17 @@ export const TriggerLab: React.FC = () => {
   useEffect(() => {
     const canvas = triggerCanvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-    const logicalW = 620;
-    const logicalH = 148;
-    canvas.width = logicalW * dpr;
-    canvas.height = logicalH * dpr;
-    ctx.scale(dpr, dpr);
 
     let rafId = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
+
     interface EventDot {
-      x: number;
-      y: number;
-      vx: number;
+      u: number; // normalized horizontal progress [0..1]
+      yNorm: number;
+      vu: number;
       vy: number;
       stage: 0 | 1 | 2; // 0: incoming, 1: survived L1, 2: survived HLT
       dropped: boolean;
@@ -90,9 +93,9 @@ export const TriggerLab: React.FC = () => {
     }
 
     const dots: EventDot[] = Array.from({ length: 64 }, (_, i) => ({
-      x: (i / 64) * logicalW,
-      y: 34 + ((i * 19) % (logicalH - 56)),
-      vx: 2.3 + (i % 4) * 0.45,
+      u: i / 64,
+      yNorm: 0.22 + (((i * 19) % 100) / 100) * 0.58,
+      vu: 0.0042 + (i % 4) * 0.0008,
       vy: 0,
       stage: 0,
       dropped: false,
@@ -100,126 +103,120 @@ export const TriggerLab: React.FC = () => {
     }));
 
     const renderFrame = (nowMs: number) => {
-      const w = logicalW;
-      const h = logicalH;
-      const { l1Ratio, hltRatio, l1Over, hltOver } = ratesRef.current;
+      if (isVisible) {
+        const view = setupHiDpiCanvas(canvas, 620, 148);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          const { l1Ratio, hltRatio, l1Over, hltOver } = ratesRef.current;
 
-      ctx.fillStyle = '#060a12';
-      ctx.fillRect(0, 0, w, h);
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: 'rgba(0, 229, 255, 0.05)',
+            bgInner: '#0A1322',
+            bgOuter: '#03060D',
+            gridStep: 32,
+          });
 
-      // Subtle oscilloscope grid
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 32) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, h);
-        ctx.stroke();
-      }
-      for (let gy = 0; gy < h; gy += 32) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(w, gy);
-        ctx.stroke();
-      }
-
-      // Draw Pipeline Center Axis
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(0, h / 2);
-      ctx.lineTo(w, h / 2);
-      ctx.stroke();
-
-      const gate1X = 190;
-      const gate2X = 390;
-      const tapeX = 565;
-
-      // Draw L1 Gate
-      const pulse = 0.7 + 0.3 * Math.sin(nowMs * 0.008);
-      ctx.fillStyle = l1Over ? `rgba(239, 68, 68, ${pulse * 0.35})` : 'rgba(0, 229, 255, 0.14)';
-      ctx.fillRect(gate1X - 11, 20, 22, h - 34);
-      ctx.strokeStyle = l1Over ? '#ef4444' : '#00E5FF';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(gate1X - 11, 20, 22, h - 34);
-      ctx.fillStyle = l1Over ? '#fca5a5' : '#00E5FF';
-      ctx.font = '600 10px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('L1 FPGA (100 kHz)', gate1X, 13);
-
-      // Draw HLT Gate
-      ctx.fillStyle = hltOver ? `rgba(239, 68, 68, ${pulse * 0.35})` : 'rgba(255, 176, 32, 0.14)';
-      ctx.fillRect(gate2X - 11, 20, 22, h - 34);
-      ctx.strokeStyle = hltOver ? '#ef4444' : '#FFB020';
-      ctx.strokeRect(gate2X - 11, 20, 22, h - 34);
-      ctx.fillStyle = hltOver ? '#fca5a5' : '#FFB020';
-      ctx.fillText('HLT FARM (2 kHz)', gate2X, 13);
-
-      // Draw Storage Vault
-      ctx.fillStyle = 'rgba(0, 255, 102, 0.16)';
-      ctx.fillRect(tapeX - 14, 22, 28, h - 38);
-      ctx.strokeStyle = '#00FF66';
-      ctx.strokeRect(tapeX - 14, 22, 28, h - 38);
-      ctx.fillStyle = '#00FF66';
-      ctx.fillText('TAPE', tapeX, 13);
-
-      // Update & draw streaming collision events with crisp motion trails
-      for (const d of dots) {
-        if (!reduceMotion) {
-          d.x += d.vx;
-          d.y += d.vy;
-        }
-
-        if (d.stage === 0 && d.x >= gate1X) {
-          if (d.tierKey > l1Ratio * 0.65) {
-            d.dropped = true;
-            d.vy = d.y > h / 2 ? 1.8 : -1.8;
-            d.vx *= 0.4;
-          } else {
-            d.stage = 1;
-          }
-        } else if (d.stage === 1 && !d.dropped && d.x >= gate2X) {
-          if ((d.tierKey * 1.7) % 1 > hltRatio * 0.65) {
-            d.dropped = true;
-            d.vy = d.y > h / 2 ? 1.6 : -1.6;
-            d.vx *= 0.4;
-          } else {
-            d.stage = 2;
-          }
-        }
-
-        if (d.x > w + 10 || d.y < 0 || d.y > h) {
-          d.x = 6;
-          d.y = 32 + ((d.tierKey * 97) % (h - 54));
-          d.vx = 2.3 + (d.tierKey % 0.8) * 1.2;
-          d.vy = 0;
-          d.stage = 0;
-          d.dropped = false;
-        }
-
-        const color = d.dropped
-          ? 'rgba(100, 116, 139, 0.35)'
-          : d.stage === 2
-          ? '#00FF66'
-          : d.stage === 1
-          ? '#FFB020'
-          : '#00E5FF';
-
-        if (!d.dropped) {
-          ctx.strokeStyle = color;
-          ctx.globalAlpha = 0.45;
-          ctx.lineWidth = d.stage === 2 ? 2.5 : 1.5;
+          // Draw Pipeline Center Axis
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.moveTo(d.x - d.vx * 4, d.y);
-          ctx.lineTo(d.x, d.y);
+          ctx.moveTo(0, h / 2);
+          ctx.lineTo(w, h / 2);
           ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
 
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.stage === 2 ? 3.8 : d.dropped ? 2 : 2.8, 0, Math.PI * 2);
-        ctx.fill();
+          const gate1U = 0.31;
+          const gate2U = 0.63;
+          const gate1X = w * gate1U;
+          const gate2X = w * gate2U;
+          const tapeX = w * 0.91;
+
+          // Draw L1 Gate
+          const pulse = 0.7 + 0.3 * Math.sin(nowMs * 0.008);
+          ctx.fillStyle = l1Over ? `rgba(239, 68, 68, ${pulse * 0.35})` : 'rgba(0, 229, 255, 0.14)';
+          ctx.fillRect(gate1X - 11, 22, 22, h - 34);
+          ctx.strokeStyle = l1Over ? '#ef4444' : '#00E5FF';
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(gate1X - 11, 22, 22, h - 34);
+          drawCanvasTag(ctx, gate1X, 13, 'L1 FPGA (100 kHz)', l1Over ? '#fca5a5' : '#00E5FF', 'center');
+
+          // Draw HLT Gate
+          ctx.fillStyle = hltOver ? `rgba(239, 68, 68, ${pulse * 0.35})` : 'rgba(255, 176, 32, 0.14)';
+          ctx.fillRect(gate2X - 11, 22, 22, h - 34);
+          ctx.strokeStyle = hltOver ? '#ef4444' : '#FFB020';
+          ctx.strokeRect(gate2X - 11, 22, 22, h - 34);
+          drawCanvasTag(ctx, gate2X, 13, 'HLT FARM (2 kHz)', hltOver ? '#fca5a5' : '#FFB020', 'center');
+
+          // Draw Storage Vault
+          ctx.fillStyle = 'rgba(0, 255, 102, 0.16)';
+          ctx.fillRect(tapeX - 14, 24, 28, h - 38);
+          ctx.strokeStyle = '#00FF66';
+          ctx.strokeRect(tapeX - 14, 24, 28, h - 38);
+          drawCanvasTag(ctx, tapeX, 13, 'TAPE', '#00FF66', 'center');
+
+          // Update & draw streaming collision events with crisp motion trails
+          for (const d of dots) {
+            if (!reduceMotion) {
+              d.u += d.vu;
+              d.yNorm += d.vy;
+            }
+
+            if (d.stage === 0 && d.u >= gate1U) {
+              if (d.tierKey > l1Ratio * 0.65) {
+                d.dropped = true;
+                d.vy = d.yNorm > 0.5 ? 0.015 : -0.015;
+                d.vu *= 0.4;
+              } else {
+                d.stage = 1;
+              }
+            } else if (d.stage === 1 && !d.dropped && d.u >= gate2U) {
+              if ((d.tierKey * 1.7) % 1 > hltRatio * 0.65) {
+                d.dropped = true;
+                d.vy = d.yNorm > 0.5 ? 0.014 : -0.014;
+                d.vu *= 0.4;
+              } else {
+                d.stage = 2;
+              }
+            }
+
+            if (d.u > 1.02 || d.yNorm < 0 || d.yNorm > 1) {
+              d.u = 0.01;
+              d.yNorm = 0.22 + ((d.tierKey * 0.77) % 0.58);
+              d.vu = 0.0042 + (d.tierKey % 0.8) * 0.002;
+              d.vy = 0;
+              d.stage = 0;
+              d.dropped = false;
+            }
+
+            const dx = d.u * w;
+            const dy = d.yNorm * h;
+            const color = d.dropped
+              ? 'rgba(100, 116, 139, 0.35)'
+              : d.stage === 2
+              ? '#00FF66'
+              : d.stage === 1
+              ? '#FFB020'
+              : '#00E5FF';
+
+            if (!d.dropped) {
+              if (d.stage === 2) {
+                drawAdditiveGlowDot(ctx, dx, dy, 8, '0, 255, 102', 0.85);
+              }
+              ctx.strokeStyle = color;
+              ctx.globalAlpha = 0.45;
+              ctx.lineWidth = d.stage === 2 ? 2.5 : 1.5;
+              ctx.beginPath();
+              ctx.moveTo(dx - d.vu * w * 4, dy);
+              ctx.lineTo(dx, dy);
+              ctx.stroke();
+              ctx.globalAlpha = 1;
+            }
+
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(dx, dy, d.stage === 2 ? 3.5 : d.dropped ? 2 : 2.7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
 
       if (!reduceMotion) {
@@ -230,7 +227,10 @@ export const TriggerLab: React.FC = () => {
     if (reduceMotion) renderFrame(0);
     else rafId = requestAnimationFrame(renderFrame);
 
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      stopVis();
+    };
   }, [reduceMotion]);
 
   // Export JSON
@@ -497,9 +497,7 @@ export const TriggerLab: React.FC = () => {
           </div>
           <canvas
             ref={triggerCanvasRef}
-            width={600}
-            height={130}
-            className="w-full h-28 block bg-[#050811]"
+            className="w-full h-32 block bg-[#050811]"
           />
         </div>
 

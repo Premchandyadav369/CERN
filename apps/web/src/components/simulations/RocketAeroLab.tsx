@@ -27,6 +27,7 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
 import {
   drawAdditiveGlowDot,
+  drawCanvasTag,
   drawCernGridBackdrop,
   drawPhosphorCurve,
   drawVectorArrow,
@@ -629,10 +630,15 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
           ? `PAYLOAD IN ${selectedOrbit.id.toUpperCase()} ORBIT!`
           : `FUEL EXHAUSTED (${mission.twoStageDeltaVKmS.toFixed(1)}/${selectedOrbit.requiredDeltaVKmS} km/s)`;
 
-        ctx.fillStyle = mission.payloadDelivered || lp < 0.75 ? '#00E5FF' : '#FFB020';
-        ctx.font = '600 8.5px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(phaseTxt, rx, 44);
+        drawCanvasTag(
+          ctx,
+          rx,
+          22,
+          phaseTxt,
+          mission.payloadDelivered || lp < 0.75 ? '#00E5FF' : '#FFB020',
+          'center',
+          'rgba(0, 229, 255, 0.3)'
+        );
 
         // === RIGHT PANE: CUTAWAY ENGINE NOZZLE, TURBOPUMP & MACH DIAMONDS ===
         const rCy = h * 0.43;

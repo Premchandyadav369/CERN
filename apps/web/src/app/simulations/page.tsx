@@ -350,6 +350,31 @@ function SimulationsContent() {
       {/* Interactive ELI5 Breakdown + Physics Prediction Bet Arena */}
       <PhysicsBetArena activeModule={activeTab} onSelectModule={handleTabChange} />
 
+      {/* Active Simulator Frame Header */}
+      {(() => {
+        const curTab = tabs.find((t) => t.id === activeTab);
+        const curIdx = tabs.findIndex((t) => t.id === activeTab);
+        return (
+          <div className="px-3.5 py-2 bg-canvas-sub border-2 border-black shadow-[3px_3px_0px_#000] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <div className="flex items-center gap-2 text-white">
+              <span className="w-2 h-2 bg-cern-cyan inline-block" aria-hidden="true" />
+              <span className="font-semibold">
+                {curTab ? curTab.label : activeTab.toUpperCase()}
+              </span>
+              {curIdx >= 0 && (
+                <span className="text-text-muted tabular-nums">
+                  ({curIdx + 1}/{tabs.length})
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3 text-text-muted">
+              <span className="text-emerald-400">HiDPI Calibrated · 60 FPS</span>
+              <span className="hidden sm:inline">Hover or click canvases to inspect telemetry</span>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Dynamically Lazy-Loaded Active Simulator Viewport */}
       <AnimatePresence mode="wait">
         <motion.div

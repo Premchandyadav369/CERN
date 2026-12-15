@@ -17,9 +17,9 @@ export const metadata: Metadata = {
     'PARTON is an interactive, open-source particle physics digital twin and simulation laboratory modeling CERN accelerators, 3D detectors, Parton distributions, Open Data, and ML trigger pipelines.',
   manifest: '/manifest.json',
   icons: {
-    icon: '/icon.svg',
-    shortcut: '/favicon.svg',
-    apple: '/logo.svg',
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    shortcut: '/favicon.svg?v=2',
+    apple: '/logo.svg?v=2',
   },
 };
 

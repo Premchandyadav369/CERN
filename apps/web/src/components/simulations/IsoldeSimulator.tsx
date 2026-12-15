@@ -10,6 +10,13 @@ import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { useGlobalStore } from '@/lib/store';
 import { playDiscoveryChime } from '@/lib/sonifier';
+import {
+  drawAdditiveGlowDot,
+  drawCanvasTag,
+  drawCernGridBackdrop,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import { Atom, Magnet, Crosshair, Radio, Play, Pause, Sparkles } from 'lucide-react';
 
 interface IsotopePreset {
@@ -134,11 +141,13 @@ export const IsoldeSimulator: React.FC = () => {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
     let animId = 0;
     let phase = 0;
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      isVisible = v;
+    });
 
     const ions = Array.from({ length: 18 }, (_, i) => ({
       offset: (i / 18) * 1.0,
@@ -146,140 +155,132 @@ export const IsoldeSimulator: React.FC = () => {
     }));
 
     const render = () => {
-      if (isPlaying && !reduceMotion) {
-        phase = (phase + 0.012) % 1;
-      }
-
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.fillStyle = '#050811';
-      ctx.fillRect(0, 0, w, h);
-
-      // Background subtle blueprint grid
-      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < w; x += 28) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
-      }
-      for (let y = 0; y < h; y += 28) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-
-      // 1) PSB Proton Beam hitting UCx Target + RILIS Laser
-      ctx.fillStyle = '#1E293B';
-      ctx.strokeStyle = '#00E5FF';
-      ctx.lineWidth = 2;
-      ctx.fillRect(34, 108, 44, 44);
-      ctx.strokeRect(34, 108, 44, 44);
-      ctx.fillStyle = '#00E5FF';
-      ctx.font = 'bold 9px monospace';
-      ctx.fillText('UCx TARGET', 28, 168);
-
-      // Incoming 1.4 GeV proton arrow
-      ctx.strokeStyle = '#FF0055';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(4, 130);
-      ctx.lineTo(32, 130);
-      ctx.stroke();
-      ctx.fillStyle = '#FF0055';
-      ctx.fillText('1.4 GeV p', 4, 100);
-
-      // RILIS green laser beam vertically ionizing inside target chamber
-      ctx.strokeStyle = '#00FF66';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.moveTo(56, 30);
-      ctx.lineTo(56, 106);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#00FF66';
-      ctx.fillText('RILIS LASER ION SOURCE', 12, 22);
-
-      // 2) Sector Dipole Magnet Zone (X = 165 to 315)
-      ctx.fillStyle = 'rgba(0, 83, 161, 0.35)';
-      ctx.strokeStyle = '#38BDF8';
-      ctx.lineWidth = 2;
-      ctx.fillRect(165, 55, 140, 150);
-      ctx.strokeRect(165, 55, 140, 150);
-      ctx.fillStyle = '#38BDF8';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText(`GPS DIPOLE (${dipoleFieldT.toFixed(3)} T)`, 172, 46);
-
-      // 3) Focal Exit Slit at X = 445, centered at Y = 130
-      const slitX = 450;
-      const slitY = 130;
-      ctx.fillStyle = '#FFE600';
-      ctx.fillRect(slitX - 3, 25, 6, slitY - 38);
-      ctx.fillRect(slitX - 3, slitY + 13, 6, h - (slitY + 25));
-      ctx.fillStyle = '#FFE600';
-      ctx.font = 'bold 9px monospace';
-      ctx.fillText('MASS SLIT', slitX - 24, 18);
-
-      // Compute normalized deflection dy on focal plane
-      const mapOffsetPx = (offsetMm: number) => Math.max(-95, Math.min(95, offsetMm * 0.65));
-      const targetDy = mapOffsetPx(targetOptics.focalOffsetMm);
-      const contamDy = mapOffsetPx(contaminantOptics.focalOffsetMm);
-
-      // Draw trajectory centerlines
-      const drawPath = (dy: number, color: string, alpha: number) => {
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = alpha;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(78, slitY);
-        ctx.lineTo(165, slitY);
-        ctx.quadraticCurveTo(260, slitY + dy * 0.35, 305, slitY + dy * 0.72);
-        ctx.lineTo(slitX + 55, slitY + dy);
-        ctx.stroke();
-        ctx.globalAlpha = 1.0;
-      };
-
-      drawPath(contamDy, '#94A3B8', 0.45);
-      drawPath(targetDy, '#00E5FF', 0.85);
-
-      // Animate drifting ion packets along paths
-      ions.forEach((ion) => {
-        const s = (phase + ion.offset) % 1;
-        const dy = ion.isTarget ? targetDy : contamDy;
-        let px = 78 + s * (slitX + 45 - 78);
-        let py = slitY;
-
-        if (px > 165 && px <= 305) {
-          const u = (px - 165) / 140;
-          py = slitY + dy * 0.72 * (u * u);
-        } else if (px > 305) {
-          const u = (px - 305) / (slitX + 55 - 305);
-          py = slitY + dy * (0.72 + 0.28 * u);
+      if (isVisible) {
+        if (isPlaying && !reduceMotion) {
+          phase = (phase + 0.012) % 1;
         }
+        const view = setupHiDpiCanvas(canvas, 560, 240);
+        if (view) {
+          const { ctx, width: w, height: h } = view;
+          const sx = (px: number) => (px / 560) * w;
+          const sy = (py: number) => (py / 240) * h;
 
-        // Stop on collimator wall if misses slit
-        if (px >= slitX - 2 && Math.abs(py - slitY) > 12) {
-          px = slitX - 4;
+          drawCernGridBackdrop(ctx, w, h, {
+            accentColor: 'rgba(0, 229, 255, 0.05)',
+            bgInner: '#091426',
+            bgOuter: '#03060D',
+            gridStep: 28,
+          });
+
+          // 1) PSB Proton Beam hitting UCx Target + RILIS Laser
+          ctx.fillStyle = '#1E293B';
+          ctx.strokeStyle = '#00E5FF';
+          ctx.lineWidth = 2;
+          ctx.fillRect(sx(34), sy(108), sx(44), sy(44));
+          ctx.strokeRect(sx(34), sy(108), sx(44), sy(44));
+          drawCanvasTag(ctx, sx(56), sy(168), 'UCx TARGET', '#00E5FF', 'center');
+
+          // Incoming 1.4 GeV proton arrow
+          ctx.strokeStyle = '#FF0055';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(sx(4), sy(130));
+          ctx.lineTo(sx(32), sy(130));
+          ctx.stroke();
+          drawCanvasTag(ctx, sx(6), sy(94), '1.4 GeV p', '#FF0055', 'left');
+
+          // RILIS green laser beam vertically ionizing inside target chamber
+          ctx.strokeStyle = '#00FF66';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(sx(56), sy(30));
+          ctx.lineTo(sx(56), sy(106));
+          ctx.stroke();
+          ctx.setLineDash([]);
+          drawCanvasTag(ctx, sx(10), sy(16), 'RILIS LASER ION SOURCE', '#00FF66', 'left');
+
+          // 2) Sector Dipole Magnet Zone
+          ctx.fillStyle = 'rgba(0, 83, 161, 0.35)';
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 2;
+          ctx.fillRect(sx(165), sy(55), sx(140), sy(150));
+          ctx.strokeRect(sx(165), sy(55), sx(140), sy(150));
+          drawCanvasTag(ctx, sx(235), sy(42), `GPS DIPOLE (${dipoleFieldT.toFixed(3)} T)`, '#38BDF8', 'center');
+
+          // 3) Focal Exit Slit
+          const slitX = sx(450);
+          const slitY = sy(130);
+          ctx.fillStyle = '#FFE600';
+          ctx.fillRect(slitX - 3, sy(25), 6, slitY - sy(38));
+          ctx.fillRect(slitX - 3, slitY + sy(13), 6, h - (slitY + sy(25)));
+          drawCanvasTag(ctx, slitX, sy(16), 'MASS SLIT', '#FFE600', 'center');
+
+          // Compute normalized deflection dy on focal plane
+          const mapOffsetPx = (offsetMm: number) => Math.max(-sy(95), Math.min(sy(95), sy(offsetMm * 0.65)));
+          const targetDy = mapOffsetPx(targetOptics.focalOffsetMm);
+          const contamDy = mapOffsetPx(contaminantOptics.focalOffsetMm);
+
+          const drawPath = (dy: number, color: string, alpha: number) => {
+            ctx.strokeStyle = color;
+            ctx.globalAlpha = alpha;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(sx(78), slitY);
+            ctx.lineTo(sx(165), slitY);
+            ctx.quadraticCurveTo(sx(260), slitY + dy * 0.35, sx(305), slitY + dy * 0.72);
+            ctx.lineTo(slitX + sx(55), slitY + dy);
+            ctx.stroke();
+            ctx.globalAlpha = 1.0;
+          };
+
+          drawPath(contamDy, '#94A3B8', 0.45);
+          drawPath(targetDy, '#00E5FF', 0.85);
+
+          // Animate drifting ion packets along paths
+          ions.forEach((ion) => {
+            const s = (phase + ion.offset) % 1;
+            const dy = ion.isTarget ? targetDy : contamDy;
+            let px = sx(78) + s * (slitX + sx(45) - sx(78));
+            let py = slitY;
+
+            if (px > sx(165) && px <= sx(305)) {
+              const u = (px - sx(165)) / sx(140);
+              py = slitY + dy * 0.72 * (u * u);
+            } else if (px > sx(305)) {
+              const u = (px - sx(305)) / (slitX + sx(55) - sx(305));
+              py = slitY + dy * (0.72 + 0.28 * u);
+            }
+
+            if (px >= slitX - 2 && Math.abs(py - slitY) > sy(12)) {
+              px = slitX - 4;
+            }
+
+            if (ion.isTarget) {
+              drawAdditiveGlowDot(ctx, px, py, 7, targetOptics.passesSlit ? '0, 255, 102' : '255, 230, 0', 0.8);
+            }
+            ctx.beginPath();
+            ctx.arc(px, py, ion.isTarget ? 4.0 : 2.8, 0, Math.PI * 2);
+            ctx.fillStyle = ion.isTarget ? (targetOptics.passesSlit ? '#00FF66' : '#FFE600') : '#64748B';
+            ctx.fill();
+          });
+
+          // Downstream Detector Experiment Chamber
+          ctx.fillStyle = targetOptics.passesSlit ? 'rgba(0,255,102,0.18)' : 'rgba(255,0,85,0.12)';
+          ctx.strokeStyle = targetOptics.passesSlit ? '#00FF66' : '#FF0055';
+          ctx.lineWidth = 2;
+          ctx.fillRect(slitX + sx(24), sy(98), sx(72), sy(64));
+          ctx.strokeRect(slitX + sx(24), sy(98), sx(72), sy(64));
+          drawCanvasTag(
+            ctx,
+            slitX + sx(60),
+            sy(130),
+            targetOptics.passesSlit ? 'BEAM LOCKED' : 'OFF-SLIT',
+            targetOptics.passesSlit ? '#00FF66' : '#FF0055',
+            'center'
+          );
         }
-
-        ctx.beginPath();
-        ctx.arc(px, py, ion.isTarget ? 4.2 : 3.0, 0, Math.PI * 2);
-        ctx.fillStyle = ion.isTarget ? (targetOptics.passesSlit ? '#00FF66' : '#FFE600') : '#64748B';
-        ctx.fill();
-      });
-
-      // Downstream Detector Experiment Chamber
-      ctx.fillStyle = targetOptics.passesSlit ? 'rgba(0,255,102,0.18)' : 'rgba(255,0,85,0.12)';
-      ctx.strokeStyle = targetOptics.passesSlit ? '#00FF66' : '#FF0055';
-      ctx.lineWidth = 2;
-      ctx.fillRect(slitX + 24, 98, 72, 64);
-      ctx.strokeRect(slitX + 24, 98, 72, 64);
-      ctx.fillStyle = targetOptics.passesSlit ? '#00FF66' : '#FF0055';
-      ctx.font = 'bold 9px monospace';
-      ctx.fillText(targetOptics.passesSlit ? 'BEAM LOCKED' : 'OFF-SLIT', slitX + 28, 134);
+      }
 
       if (isPlaying && !reduceMotion) {
         animId = requestAnimationFrame(render);
@@ -287,20 +288,26 @@ export const IsoldeSimulator: React.FC = () => {
     };
 
     render();
-    return () => cancelAnimationFrame(animId);
+    return () => {
+      cancelAnimationFrame(animId);
+      stopVis();
+    };
   }, [dipoleFieldT, extractionKv, targetOptics, contaminantOptics, isPlaying, reduceMotion]);
 
   // 2. Segrè Nuclear Landscape Chart (N vs Z) Canvas
   useEffect(() => {
     const canvas = segreCanvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const view = setupHiDpiCanvas(canvas, 560, 190);
+    if (!view) return;
+    const { ctx, width: w, height: h } = view;
 
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.fillStyle = '#050811';
-    ctx.fillRect(0, 0, w, h);
+    drawCernGridBackdrop(ctx, w, h, {
+      accentColor: 'rgba(255, 230, 0, 0.04)',
+      bgInner: '#09111F',
+      bgOuter: '#03060D',
+      gridStep: 28,
+    });
 
     const maxN = 155;
     const maxZ = 100;
@@ -368,8 +375,9 @@ export const IsoldeSimulator: React.FC = () => {
     // Current Crosshair (targetN, targetZ)
     const cx = toX(targetN);
     const cy = toY(targetZ);
+    drawAdditiveGlowDot(ctx, cx, cy, 12, '255, 230, 0', 0.85);
     ctx.strokeStyle = '#FFE600';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(cx - 10, cy);
     ctx.lineTo(cx + 10, cy);
@@ -377,13 +385,20 @@ export const IsoldeSimulator: React.FC = () => {
     ctx.lineTo(cx, cy + 10);
     ctx.stroke();
 
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 10px monospace';
-    ctx.fillText(`Z=${targetZ}, N=${targetN} (A=${massA})`, Math.min(cx + 8, w - 130), Math.max(20, cy - 8));
+    drawCanvasTag(
+      ctx,
+      Math.min(cx + 10, w - 140),
+      Math.max(18, cy - 12),
+      `Z=${targetZ}, N=${targetN} (A=${massA})`,
+      '#FFFFFF',
+      'left',
+      'rgba(255, 230, 0, 0.55)'
+    );
 
-    // Axis labels
     ctx.fillStyle = '#94A3B8';
-    ctx.fillText('Neutron Number N →', w / 2 - 40, h - 4);
+    ctx.font = 'bold 9.5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Neutron Number N →', w / 2, h - 6);
   }, [targetZ, targetN, massA]);
 
   return (
@@ -546,7 +561,7 @@ export const IsoldeSimulator: React.FC = () => {
                 <span>{isPlaying ? 'Pause' : 'Play'}</span>
               </button>
             </div>
-            <canvas ref={canvasRef} width={560} height={240} className="w-full h-56 border border-black bg-[#050811]" />
+            <canvas ref={canvasRef} className="w-full h-56 block border border-black bg-[#050811]" />
           </div>
 
           {/* Segrè Nuclear Chart */}
@@ -560,7 +575,7 @@ export const IsoldeSimulator: React.FC = () => {
                 {binding.isDoublyMagic ? '★★ DOUBLY MAGIC NUCLEUS' : `Mass Number A = ${massA}`}
               </span>
             </div>
-            <canvas ref={segreCanvasRef} width={560} height={190} className="w-full h-44 border border-black bg-[#050811]" />
+            <canvas ref={segreCanvasRef} className="w-full h-44 block border border-black bg-[#050811]" />
           </div>
         </div>
       </div>

@@ -108,13 +108,28 @@ export function drawCernGridBackdrop(
   // Minor grid lines
   ctx.save();
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 0.75;
+  ctx.lineWidth = 0.7;
   ctx.beginPath();
   for (let x = step; x < w; x += step) {
     ctx.moveTo(x, 0);
     ctx.lineTo(x, h);
   }
   for (let y = step; y < h; y += step) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+  }
+  ctx.stroke();
+
+  // Subtle major subdivision grid every 4 steps for instrument scale cues
+  const majorStep = step * 4;
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  for (let x = majorStep; x < w; x += majorStep) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+  }
+  for (let y = majorStep; y < h; y += majorStep) {
     ctx.moveTo(0, y);
     ctx.lineTo(w, y);
   }
@@ -164,6 +179,46 @@ export function drawCernGridBackdrop(
   ctx.lineTo(w - pad, h - pad);
   ctx.lineTo(w - pad, h - pad - bLen);
   ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draws a crisp dark-backed HUD pill label on a 2D canvas so vector annotations
+ * stay readable over glowing orbits, particle tracks, and heatmaps.
+ */
+export function drawCanvasTag(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  text: string,
+  color = '#E2E8F0',
+  align: CanvasTextAlign = 'left',
+  borderColor?: string
+) {
+  ctx.save();
+  ctx.font = '600 9.5px monospace';
+  const padX = 5;
+  const pillH = 15;
+  const metrics = ctx.measureText(text);
+  const pillW = Math.ceil(metrics.width + padX * 2);
+
+  let boxX = x;
+  if (align === 'center') boxX = x - pillW / 2;
+  else if (align === 'right') boxX = x - pillW;
+  const boxY = Math.round(y - pillH / 2);
+
+  ctx.fillStyle = 'rgba(3, 6, 13, 0.86)';
+  ctx.fillRect(Math.round(boxX), boxY, pillW, pillH);
+  if (borderColor) {
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 0.85;
+    ctx.strokeRect(Math.round(boxX), boxY, pillW, pillH);
+  }
+
+  ctx.fillStyle = color;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, Math.round(boxX + padX), boxY + pillH / 2 + 0.5);
   ctx.restore();
 }
 

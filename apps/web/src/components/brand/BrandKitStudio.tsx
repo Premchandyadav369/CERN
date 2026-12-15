@@ -27,7 +27,7 @@ const BRAND_PALETTE = [
 ];
 
 export const BrandKitStudio: React.FC = () => {
-  const [variant, setVariant] = useState<PartonLogoVariant>('full');
+  const [variant, setVariant] = useState<PartonLogoVariant>('minimal');
   const [backdropId, setBackdropId] = useState<(typeof BACKDROP_OPTIONS)[number]['id']>('obsidian');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -99,7 +99,7 @@ export const BrandKitStudio: React.FC = () => {
 
         ctx.fillStyle = '#FFE600';
         ctx.font = 'bold 20px monospace';
-        ctx.fillText('33 QUANTITATIVE LABS · CERN OPEN DATA · C++17 / TS / PY', 394, 294);
+        ctx.fillText('30 QUANTITATIVE LABS · CERN OPEN DATA · C++17 / TS / PY', 394, 294);
       } else {
         ctx.clearRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
@@ -146,8 +146,8 @@ export const BrandKitStudio: React.FC = () => {
             <div className="flex flex-wrap gap-1.5 font-mono text-xs">
               {(
                 [
-                  { id: 'full', label: 'Collider Emblem' },
-                  { id: 'minimal', label: 'Simple App Icon' },
+                  { id: 'minimal', label: 'Minimal App Icon' },
+                  { id: 'full', label: 'Axis Grid Mark' },
                   { id: 'monochrome', label: 'Monochrome Stamp' },
                 ] as const
               ).map((tab) => (
@@ -204,7 +204,7 @@ export const BrandKitStudio: React.FC = () => {
                     backdropId === 'light' ? 'text-blue-700' : 'text-cern-cyan'
                   }`}
                 >
-                  3 Quarks · Gluon Sea · Hard Scatter
+                  Storage Ring · Injection Tangent · Vertex
                 </div>
               </div>
             </div>

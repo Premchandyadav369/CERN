@@ -28,6 +28,7 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
 import {
   drawAdditiveGlowDot,
+  drawCanvasTag,
   drawCernGridBackdrop,
   drawPhosphorCurve,
   observeOffscreenVisibility,
@@ -1132,13 +1133,24 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         ctx.arc(earthX, earthY, 6.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Lagrange Markers + JWST Lissajous Halo Loop around L2!
-        ctx.font = '600 8.5px monospace';
+        // Sun–Earth–L4 & Sun–Earth–L5 60° Trojan Stability Equilateral Lines
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.32)';
+        ctx.lineWidth = 1;
+        [lPoints[3], lPoints[4]].forEach((lp) => {
+          ctx.beginPath();
+          ctx.moveTo(sunX, cy);
+          ctx.lineTo(lp.x, lp.y);
+          ctx.lineTo(earthX, earthY);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // Lagrange Markers + JWST Lissajous Halo Loop around L2 + Crisp Pill Labels
         lPoints.forEach((lp) => {
           drawAdditiveGlowDot(ctx, lp.x, lp.y, 7, lp.id.startsWith('L2') ? '0, 255, 102' : '0, 229, 255', 0.8);
-          ctx.fillStyle = lp.col;
-          ctx.textAlign = 'left';
-          ctx.fillText(lp.id, lp.x + 8, lp.y + 3);
+          drawCanvasTag(ctx, lp.x + 10, lp.y, lp.id, lp.col, 'left', 'rgba(15, 23, 42, 0.9)');
           if (lp.id.startsWith('L2')) {
             ctx.strokeStyle = 'rgba(0, 255, 102, 0.55)';
             ctx.lineWidth = 1.2;

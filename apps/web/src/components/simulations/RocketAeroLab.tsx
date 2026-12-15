@@ -475,18 +475,25 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         const padLift = mission.canLiftoffPad ? lp * 175 : Math.sin(t * 14) * 1.2;
         const baseY = groundY - padLift;
 
-        // Atmospheric bands (Sea Level blue -> Stratosphere indigo -> Space black stars)
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
-        for (let s = 0; s < 18; s++) {
+        // Atmospheric Ascent Sky Ramp (Pad Twilight -> Stratosphere Cobalt -> Orbital Stars)
+        const skyFade = Math.max(0, 1 - lp * 1.35);
+        if (skyFade > 0.02) {
+          const skyGrad = ctx.createLinearGradient(12, 34, 12, groundY + 6);
+          skyGrad.addColorStop(0, `rgba(14, 116, 144, ${0.12 * skyFade})`);
+          skyGrad.addColorStop(1, `rgba(2, 132, 199, ${0.26 * skyFade})`);
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(14, 34, splitX - 24, groundY - 28);
+        }
+        ctx.fillStyle = `rgba(226, 232, 240, ${0.35 + lp * 0.55})`;
+        for (let s = 0; s < 24; s++) {
           ctx.fillRect(((s * 67 + 19) % (splitX - 24)) + 12, ((s * 41 + 36) % (h - 140)), 1.5, 1.5);
         }
 
-        // Launch Tower + Concrete Flame Trench
+        // Launch Tower + Retracting Umbilical Clamp Arm + Concrete Flame Trench
         ctx.fillStyle = '#1E293B';
         ctx.fillRect(20, groundY + 6, splitX - 36, 10);
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 1.5;
-        // Umbilical Gantry Mast
         ctx.strokeRect(rx - 44, groundY - 120, 12, 126);
         for (let gy = groundY - 110; gy < groundY; gy += 18) {
           ctx.beginPath();
@@ -494,6 +501,18 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
           ctx.lineTo(rx - 32, gy + 12);
           ctx.stroke();
         }
+        const armSwing = lp > 0.04 ? Math.min(0.65, (lp - 0.04) * 8) : 0;
+        ctx.save();
+        ctx.translate(rx - 32, groundY - 78);
+        ctx.rotate(-armSwing);
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(24, 0);
+        ctx.stroke();
+        ctx.restore();
+        ctx.lineWidth = 1.5;
 
         // Pad Steam & Ignition Exhaust Billows when near pad (lp < 0.35)
         if (lp < 0.35) {
@@ -557,10 +576,15 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         ctx.fillStyle = '#FFE600';
         ctx.fillRect(rx - 5, payY - 5, 10, 10);
         if (lp > 0.78) {
-          // Unfolded Solar Arrays!
+          // Unfolded Solar Arrays + Pulsing Telemetry Beacon Rings!
           ctx.fillStyle = '#00E5FF';
           ctx.fillRect(rx - 22, payY - 3, 15, 6);
           ctx.fillRect(rx + 7, payY - 3, 15, 6);
+          const pingR = 14 + ((t * 24) % 24);
+          ctx.strokeStyle = `rgba(0, 255, 102, ${Math.max(0.1, 1 - pingR / 38)})`;
+          ctx.beginPath();
+          ctx.arc(rx, payY, pingR, 0, Math.PI * 2);
+          ctx.stroke();
         }
 
         // Fairing Clam-Shell Halves opening at lp > 0.68
@@ -769,8 +793,27 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         ctx.fill();
         ctx.stroke();
 
-        // Chamber Interior Combustion Core Glow
+        // Chamber Interior Combustion Core Glow + Heated Throat Copper Radiance
         drawAdditiveGlowDot(ctx, throatX - 12, cy + vibY, 22 + (chamberPressureBar / 350) * 10, staticFire.flameRgb, 0.95);
+        const throatHeatAlpha = Math.min(0.65, Math.max(0.15, (staticFire.chamberTempK - 2200) / 1800));
+        ctx.strokeStyle = `rgba(251, 146, 60, ${throatHeatAlpha})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(throatX - 4, cy - 12 + vibY);
+        ctx.lineTo(throatX + 8, cy - 15 + vibY);
+        ctx.moveTo(throatX - 4, cy + 12 + vibY);
+        ctx.lineTo(throatX + 8, cy + 15 + vibY);
+        ctx.stroke();
+        ctx.lineWidth = 1.5;
+
+        // Expanding Acoustic Sound Pressure Waves radiating out from Nozzle Exit
+        for (let ac = 0; ac < 3; ac++) {
+          const acR = 14 + ((t * 58 + ac * 28) % 86);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${Math.max(0.04, 0.36 - acR / 240)})`;
+          ctx.beginPath();
+          ctx.arc(exitX + 10, cy + vibY, acR, -0.9, 0.9);
+          ctx.stroke();
+        }
 
         // 4. Supersonic Exhaust Plume + Dynamic Shock Diamonds + Fuel-Rich Carbon Soot!
         const plumeLen = Math.min(w - exitX - 24, 150 + (staticFire.thrustKn / 1200) * 115);

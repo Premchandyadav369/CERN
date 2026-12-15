@@ -58,8 +58,10 @@ import {
 const CosmicHistoryLab = dynamic(() => import('./CosmicHistoryLab').then((m) => m.CosmicHistoryLab));
 const DarkMatterHaloscope = dynamic(() => import('./DarkMatterHaloscope').then((m) => m.DarkMatterHaloscope));
 const AntimatterSimulator = dynamic(() => import('./AntimatterSimulator').then((m) => m.AntimatterSimulator));
+const SolarSystemLab = dynamic(() => import('./SolarSystemLab').then((m) => m.SolarSystemLab));
 
 export type UniverseMode =
+  | 'solar-system'
   | 'black-hole'
   | 'wormhole'
   | 'lensing'
@@ -79,6 +81,7 @@ export type UniverseMode =
   | 'antimatter';
 
 const UNIVERSE_MODES: { id: UniverseMode; subtitle: string; label: string; group: 'native' | 'cern-space'; icon: LucideIcon }[] = [
+  { id: 'solar-system', subtitle: 'NASA JPL Orrery & 2026 Fleet', label: 'Solar System Simulator', group: 'native', icon: Orbit },
   { id: 'black-hole', subtitle: 'Schwarzschild & Doppler Disk', label: 'Black Holes & Horizons', group: 'native', icon: Orbit },
   { id: 'wormhole', subtitle: 'Morris-Thorne Portal', label: 'Wormholes & Exotic Energy', group: 'native', icon: GitMerge },
   { id: 'lensing', subtitle: 'Curved Geodesics', label: 'Why Gravity Bends Light', group: 'native', icon: Eye },
@@ -1493,7 +1496,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             const isBh = supernova.remnantType === 'STELLAR BLACK HOLE';
             drawAdditiveGlowDot(ctx, cx, cy, shockR * 1.15, isBh ? '168, 85, 247' : '56, 189, 248', 0.55 * (1 - shockP * 0.4));
 
-            // Expanding Supernova Nebula Filaments
+            // Expanding Supernova Nebula Filaments + Turbulent Multi-Element Knots & Pulsar Jet!
             for (let f = 0; f < 16; f++) {
               const ang = (f * Math.PI) / 8 + Math.sin(t + f) * 0.08;
               ctx.strokeStyle = f % 2 === 0 ? 'rgba(0, 229, 255, 0.72)' : 'rgba(251, 146, 60, 0.68)';
@@ -1502,6 +1505,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
               ctx.moveTo(cx + Math.cos(ang) * (shockR * 0.45), cy + Math.sin(ang) * (shockR * 0.45));
               ctx.lineTo(cx + Math.cos(ang) * shockR, cy + Math.sin(ang) * shockR);
               ctx.stroke();
+              drawAdditiveGlowDot(
+                ctx,
+                cx + Math.cos(ang) * (shockR * 0.88),
+                cy + Math.sin(ang) * (shockR * 0.88),
+                6,
+                f % 3 === 0 ? '251, 146, 60' : f % 3 === 1 ? '0, 229, 255' : '192, 132, 252',
+                0.78 * (1 - shockP * 0.5)
+              );
             }
 
             if (isBh) {
@@ -1513,6 +1524,17 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
               ctx.fill();
               ctx.stroke();
             } else {
+              // Sweeping Newborn Crab Pulsar Beams!
+              const beamA = t * 5.2;
+              for (const sgn of [-1, 1]) {
+                ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(beamA) * sgn * 88, cy + Math.sin(beamA) * sgn * 88);
+                ctx.stroke();
+              }
+              ctx.lineWidth = 1.5;
               drawAdditiveGlowDot(ctx, cx, cy, 16, '0, 229, 255', 0.98);
               ctx.fillStyle = '#FFFFFF';
               ctx.beginPath();
@@ -1622,11 +1644,15 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         ctx.ellipse(cx, cy, orbitPx, orbitPx * 0.28, 0, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Wobble Star around barycenter
+        // Wobble Star around barycenter with realistic Limb Darkening
         const orbAng = t * 1.1;
         const wobX = cx - Math.cos(orbAng) * 3;
-        drawAdditiveGlowDot(ctx, wobX, cy, starR * 1.8, starRgb, 0.9);
-        ctx.fillStyle = exoStarSolar < 0.6 ? '#FCA5A5' : '#FEF08A';
+        drawAdditiveGlowDot(ctx, wobX, cy, starR * 1.85, starRgb, 0.9);
+        const limbGrad = ctx.createRadialGradient(wobX - starR * 0.2, cy - starR * 0.2, 2, wobX, cy, starR);
+        limbGrad.addColorStop(0, '#FFFFFF');
+        limbGrad.addColorStop(0.55, exoStarSolar < 0.6 ? '#FCA5A5' : '#FEF08A');
+        limbGrad.addColorStop(1, exoStarSolar < 0.6 ? '#991B1B' : '#B45309');
+        ctx.fillStyle = limbGrad;
         ctx.beginPath();
         ctx.arc(wobX, cy, starR, 0, Math.PI * 2);
         ctx.fill();
@@ -1642,9 +1668,9 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           ctx.fill();
         }
 
-        // Right Panel: Live Photometric Transit Light Curve
-        const lcX = w * 0.68;
-        const lcW = w * 0.28;
+        // Right Panel: Live Photometric Transit Light Curve + Moving Scan Head + JWST Biosignatures
+        const lcX = w * 0.66;
+        const lcW = w * 0.3;
         const lcPts: { x: number; y: number }[] = [];
         for (let i = 0; i <= 40; i++) {
           const u = i / 40;
@@ -1652,15 +1678,32 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           const inDip = Math.abs(phase) < 0.22;
           const dipFrac = inDip ? Math.cos((phase / 0.22) * Math.PI * 0.5) : 0;
           const dipPx = Math.min(55, 8 + dipFrac * exoplanet.transitDepthPct * 26);
-          lcPts.push({ x: lcX + u * lcW, y: 88 + dipPx });
+          lcPts.push({ x: lcX + u * lcW, y: 86 + dipPx });
         }
         drawPhosphorCurve(ctx, lcPts, '#00E5FF', 2.2);
+        const scanU = (((orbAng % (Math.PI * 2)) / (Math.PI * 2)) + 1) % 1;
+        const scanIdx = Math.min(lcPts.length - 1, Math.floor(scanU * (lcPts.length - 1)));
+        drawAdditiveGlowDot(ctx, lcPts[scanIdx].x, lcPts[scanIdx].y, 7, '255, 230, 0', 0.95);
+
         ctx.fillStyle = '#94A3B8';
         ctx.font = '600 8.5px monospace';
         ctx.textAlign = 'left';
-        ctx.fillText('TRANSIT LIGHT CURVE (ΔF)', lcX, 68);
+        ctx.fillText('TRANSIT LIGHT CURVE (ΔF)', lcX, 66);
         ctx.fillStyle = transitingNow ? '#FFE600' : '#00FF66';
-        ctx.fillText(transitingNow ? '● TRANSIT DIP LIVE!' : 'OUT OF TRANSIT (100% FLUX)', lcX, 168);
+        ctx.fillText(transitingNow ? '● TRANSIT DIP LIVE!' : 'OUT OF TRANSIT (100% FLUX)', lcX, 162);
+
+        // JWST Infrared Absorption Bars (H2O / CO2 / CH4)
+        const hzActive = exoplanet.habitabilityZone.includes('GOLDILOCKS');
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillText('JWST IR BIOSIGNATURE SPECTRUM:', lcX, 186);
+        ['H2O', 'CO2', 'CH4', 'O3'].forEach((mol, mIdx) => {
+          const mx = lcX + mIdx * 44;
+          const barH = hzActive ? 14 + (mIdx % 2) * 8 + Math.sin(t * 2 + mIdx) * 3 : 6;
+          ctx.fillStyle = hzActive ? '#00FF66' : '#475569';
+          ctx.fillRect(mx, 212 - barH, 24, barH);
+          ctx.fillStyle = '#CBD5E1';
+          ctx.fillText(mol, mx + 2, 224);
+        });
 
         const stripTop = h - 54;
         ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
@@ -1934,10 +1977,10 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-mono font-semibold text-white">
-              Deep Space, General Relativity &amp; Cosmology Hub (17 Integrated Labs)
+              Deep Space, Solar System &amp; Relativity Hub (18 Integrated Labs)
             </span>
             <span className="px-2 py-0.5 bg-canvas-sub border border-black text-[10px] font-mono text-cern-cyan">
-              14 Space/GR Labs + 3 CERN Cosmos Labs
+              15 Space/Solar Labs + 3 CERN Cosmos Labs
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -3300,6 +3343,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       </div>
       ) : (
         <div>
+          {mode === 'solar-system' && <SolarSystemLab />}
           {mode === 'cosmic' && <CosmicHistoryLab />}
           {mode === 'dark-matter' && <DarkMatterHaloscope />}
           {mode === 'antimatter' && <AntimatterSimulator />}

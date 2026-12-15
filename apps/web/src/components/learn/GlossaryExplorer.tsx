@@ -801,6 +801,25 @@ const EXTRA_GLOSSARY: RichGlossaryItem[] = [
     simLabel: 'Open Kessler Debris Cascade Lab',
     relatedIds: ['lagrange-points', 'tsiolkovsky-rocket'],
   },
+  {
+    id: 'solar-system-kepler',
+    term: 'Solar System Orrery, Kepler’s Laws & Vis-Viva',
+    symbol: 'a, e, T',
+    units: 'AU · km/s · yr',
+    category: 'Cosmos & Relativity',
+    equationLatex: 'v^2 = GM_\\odot\\!\\left(\\frac{2}{r} - \\frac{1}{a}\\right), \\qquad T^2 = \\frac{4\\pi^2}{GM_\\odot}a^3',
+    eli5: 'Planets closer to the Sun race around like tight-lane track runners (Mercury hits 47.4 km/s!), while distant ice worlds take centuries per lap—and Voyager 1 crossed 1 Full Light-Day away in Nov 2026!',
+    beginner: 'Kepler’s laws describe every elliptical planetary orbit around the Sun; Earth (1.0 AU) orbits inside the liquid-water Goldilocks zone alongside 2026 NASA/ESA probes.',
+    undergrad: 'Solving Kepler’s transcendental equation M = E - e sin(E) yields true anomaly ν(t) and heliocentric distance r(t); Vis-Viva governs perihelion speedup and aphelion slowdown.',
+    researcher: 'Combines NASA JPL Planetary/Moon Fact Sheets (Galilean, Titan, Enceladus) with Nov/Dec 2026 ephemerides for Voyager 1 (173.45 AU, 1 light-day), Roman L2 First Light, Artemis II, Europa Clipper, and ESA Hera.',
+    cernContext: 'Central-force inverse-square kinematics underpins both planetary celestial mechanics and Coulomb scattering.',
+    cernValue: 'Earth 1.0 AU (29.8 km/s) · Voyager 1: 173.45 AU',
+    paperLabel: 'NASA JPL Planetary Fact Sheet',
+    paperUrl: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/',
+    simPath: '/simulations?module=solar-system',
+    simLabel: 'Open Solar System Simulator',
+    relatedIds: ['lagrange-points', 'oberth-slingshot', 'exoplanet-transit'],
+  },
 ];
 
 const JSON_META_MAP: Record<

@@ -49,7 +49,8 @@ type SimKind =
   | 'oberth-slingshot'
   | 'tidal-spaghettification'
   | 'exoplanet-transit'
-  | 'space-weather-cme';
+  | 'space-weather-cme'
+  | 'kepler-vis-viva';
 
 interface SimCanvasProps {
   kind: SimKind;
@@ -456,6 +457,29 @@ const FormulaSimCanvas: React.FC<SimCanvasProps> = ({ kind, paramA, paramB = 0, 
           ctx.fillStyle = paramB < 6.6 ? '#EF4444' : '#00FF66';
           ctx.font = '600 9.5px monospace';
           ctx.fillText(`CME ${Math.round(paramA)} km/s -> MAGNETOPAUSE ${paramB.toFixed(1)} R_E`, 14, 22);
+        } else if (kind === 'kepler-vis-viva') {
+          const cx = w * 0.5;
+          const cy = h * 0.56;
+          const semiAu = Math.max(0.38, paramA);
+          const vKmS = paramB;
+          const rx = 44 + (Math.log10(semiAu / 0.35) / Math.log10(40 / 0.35)) * 135;
+          const ry = rx * 0.42;
+          drawAdditiveGlowDot(ctx, cx, cy, 18, '251, 191, 36', 0.95);
+          ctx.fillStyle = '#FEF08A';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.5)';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          const ang = t * (3.2 / Math.pow(semiAu, 0.75));
+          const px = cx + Math.cos(ang) * rx;
+          const py = cy + Math.sin(ang) * ry;
+          drawAdditiveGlowDot(ctx, px, py, 9, '0, 229, 255', 0.95);
+          ctx.fillStyle = '#00FF66';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`ORBIT a=${semiAu.toFixed(2)} AU -> VIS-VIVA v=${vKmS.toFixed(1)} km/s · T=${Math.pow(semiAu, 1.5).toFixed(2)} yr`, 14, 22);
         }
       }
       if (!reduceMotion && visible) raf = requestAnimationFrame(render);
@@ -554,6 +578,10 @@ export const InteractiveFormulasLab: React.FC = () => {
   const [cmeSpeedKmS, setCmeSpeedKmS] = useState<number>(1500);
   const cmeRes = calculateSpaceWeatherPhysics(cmeSpeedKmS, 28, -22);
 
+  // 15. Kepler's 3rd Law & Vis-Viva Speed
+  const [keplerSemiAu, setKeplerSemiAu] = useState<number>(1.0);
+  const keplerSpeedKmS = 29.7847 / Math.sqrt(Math.max(0.35, keplerSemiAu));
+
   const showCard = (cat: Exclude<FormulaCategory, 'All'>, id: string) => {
     if (focusFormula && id === focusFormula) return true;
     return category === 'All' || category === cat;
@@ -574,7 +602,7 @@ export const InteractiveFormulasLab: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-black text-amber-300 font-mono text-[11px] font-semibold">
             <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Interactive Formula Lab — 14 Live Animated Physics Simulations + ELI5</span>
+            <span>Interactive Formula Lab — 15 Live Animated Physics Simulations + ELI5</span>
           </div>
           <FidelityBadge type="ANALYTIC" />
         </div>
@@ -1132,6 +1160,43 @@ export const InteractiveFormulasLab: React.FC = () => {
             </div>
             <Link href="/simulations?module=universe-laws&sub=space-weather" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
               <Play className="w-3.5 h-3.5" /> <span>Launch Full Solar CME &amp; Aurora Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 15. Kepler 3rd Law & Vis-Viva Solar System Orbit */}
+        {showCard('Rockets & Space', 'kepler-vis-viva') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">15. Kepler 3rd Law &amp; Vis-Viva Speed</h3>
+                <span className="text-[11px] font-mono text-amber-300">Solar System</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="v^2 = GM_\odot\!\left(\frac{2}{r} - \frac{1}{a}\right), \qquad T^2 = a^3\text{ [yr}^2\text{, AU}^3\text{]}" displayMode />
+              </div>
+              <FormulaSimCanvas kind="kepler-vis-viva" paramA={keplerSemiAu} paramB={keplerSpeedKmS} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Closer to the Sun means stronger pull, forcing Mercury (0.39 AU) to whip around at 47.4 km/s while Neptune takes 164 years!
+              </div>
+              <ThresholdSlider
+                label="Planet Semi-Major Axis (a)"
+                value={keplerSemiAu}
+                min={0.39}
+                max={39.48}
+                step={0.1}
+                unit="AU"
+                onChange={setKeplerSemiAu}
+                thresholdValue={1.0}
+                thresholdLabel="1.0 AU Earth"
+                zones={[
+                  { upTo: 1.7, label: 'Inner Habitable Band', tone: 'nominal', meaning: `v = ${keplerSpeedKmS.toFixed(1)} km/s · Orbit Period = ${Math.pow(keplerSemiAu, 1.5).toFixed(2)} yr.` },
+                  { upTo: 40, label: 'Outer Gas/Ice Giants', tone: 'discovery', meaning: `Slow orbital speed v = ${keplerSpeedKmS.toFixed(1)} km/s.` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=solar-system" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Full NASA Solar System Orrery</span> <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         )}

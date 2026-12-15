@@ -86,15 +86,16 @@ const DetectorMaterialViewer = dynamic(() => import('@/components/detectors/Dete
 const PeriodicTableLab = dynamic(() => import('@/components/simulations/PeriodicTableLab').then((m) => m.PeriodicTableLab), { loading: SimLoading });
 const CreateNewElementLab = dynamic(() => import('@/components/simulations/CreateNewElementLab').then((m) => m.CreateNewElementLab), { loading: SimLoading });
 const UniverseLawsLab = dynamic(() => import('@/components/simulations/UniverseLawsLab').then((m) => m.UniverseLawsLab), { loading: SimLoading });
+const SolarSystemLab = dynamic(() => import('@/components/simulations/SolarSystemLab').then((m) => m.SolarSystemLab), { loading: SimLoading });
 const RocketAeroLab = dynamic(() => import('@/components/simulations/RocketAeroLab').then((m) => m.RocketAeroLab), { loading: SimLoading });
 const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/ScienceLiteratureBridge').then((m) => m.ScienceLiteratureBridge), { loading: SimLoading });
 
 type SimCategory = 'all' | 'rockets' | 'space' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (29)' },
+  { id: 'all', label: 'All Labs (30)' },
   { id: 'rockets', label: 'Rockets, Propellants & Aero (1)' },
-  { id: 'space', label: 'Space & Universe Laws (1)' },
+  { id: 'space', label: 'Solar System & Deep Space (2)' },
   { id: 'marvel', label: 'Stark & MCU Hubs (2)' },
   { id: 'colliders', label: 'Colliders & Optics (7)' },
   { id: 'detectors', label: 'Experiments & Detectors (10)' },
@@ -154,6 +155,7 @@ function SimulationsContent() {
     { id: 'sm-3d', category: 'quantum' as SimCategory, label: '3D Standard Model', icon: Atom, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'higgs-ewsb', category: 'quantum' as SimCategory, label: 'Higgs Mexican Hat', icon: Crown, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'rocket-aero', category: 'rockets' as SimCategory, label: 'Rockets, Prop Mixtures & Aero', icon: Rocket, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FBBF24]' },
+    { id: 'solar-system', category: 'space' as SimCategory, label: 'Solar System Orrery (NASA 2026)', icon: Compass, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'universe-laws', category: 'space' as SimCategory, label: 'Universe Laws & Deep Space', icon: Orbit, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'bragg-peak', category: 'data' as SimCategory, label: 'Hadron Therapy & Bragg Peak', icon: HeartPulse, color: 'text-cern-magenta', shadow: 'shadow-[4px_4px_0px_#FF0055]' },
     { id: 'trigger', category: 'data' as SimCategory, label: 'Trigger & DAQ', icon: Gauge, color: 'text-amber-400', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
@@ -386,6 +388,7 @@ function SimulationsContent() {
           {activeTab === 'cloud-chamber' && <CloudChamberSimulator />}
           {activeTab === 'higgs-ewsb' && <HiggsMechanismSimulator />}
           {activeTab === 'cosmic' && <CosmicHistoryLab />}
+          {activeTab === 'solar-system' && <SolarSystemLab />}
           {activeTab === 'universe-laws' && <UniverseLawsLab />}
           {activeTab === 'rocket-aero' && <RocketAeroLab />}
           {activeTab === 'dark-matter' && <DarkMatterHaloscope />}

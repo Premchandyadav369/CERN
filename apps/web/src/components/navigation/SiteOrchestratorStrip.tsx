@@ -80,13 +80,14 @@ const TRACKS: OrchestratorTrack[] = [
     accent: 'text-purple-400 border-purple-400',
     icon: Orbit,
     nodes: [
+      { label: 'Solar System Orrery', href: '/simulations?module=solar-system', matchPath: '/simulations', matchModule: 'solar-system' },
       { label: 'Doppler Black Hole', href: '/simulations?module=universe-laws&sub=black-hole', matchPath: '/simulations', matchModule: 'universe-laws', matchSub: 'black-hole' },
       { label: 'Andromeda Wormhole', href: '/simulations?module=universe-laws&sub=wormhole', matchPath: '/simulations', matchModule: 'universe-laws', matchSub: 'wormhole' },
       { label: 'Supernovae & Remnants', href: '/simulations?module=universe-laws&sub=supernova', matchPath: '/simulations', matchModule: 'universe-laws', matchSub: 'supernova' },
       { label: 'Spaghettification', href: '/simulations?module=universe-laws&sub=spaghettification', matchPath: '/simulations', matchModule: 'universe-laws', matchSub: 'spaghettification' },
       { label: 'Exoplanet Transits', href: '/simulations?module=universe-laws&sub=exoplanets', matchPath: '/simulations', matchModule: 'universe-laws', matchSub: 'exoplanets' },
       { label: 'Solar CME & Kessler', href: '/simulations?module=universe-laws&sub=space-weather', matchPath: '/simulations', matchModule: 'universe-laws', matchSub: 'space-weather' },
-      { label: '45-Term Space Glossary', href: '/learn?tab=glossary&term=exoplanet-transit', matchPath: '/learn' },
+      { label: '46-Term Space Glossary', href: '/learn?tab=glossary&term=solar-system-kepler', matchPath: '/learn' },
     ],
   },
 ];

@@ -557,9 +557,9 @@ export default function HomePage() {
             </div>
           </Link>
 
-          {/* Space, Rockets & Universe Laws Hub Card */}
+          {/* Space, Solar System & Universe Laws Hub Card */}
           <Link
-            href="/simulations?module=universe-laws"
+            href="/simulations?module=universe-laws&sub=solar-system"
             className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] hover:border-cern-cyan/70 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-px active:translate-y-px transition-[transform,border-color] duration-150 space-y-3 group flex flex-col justify-between"
           >
             <div className="space-y-3">
@@ -567,20 +567,20 @@ export default function HomePage() {
                 <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-cern-cyan transition-colors duration-150">
                   <Rocket className="w-4 h-4" strokeWidth={1.5} />
                 </div>
-                <span className="text-xs font-mono text-text-muted">12 space labs</span>
+                <span className="text-xs font-mono text-text-muted">18 space labs</span>
               </div>
               <div>
                 <h3 className="text-base font-display font-semibold text-white group-hover:text-cern-cyan transition-colors duration-150">
-                  Deep Space &amp; Universe Laws Hub
+                  Solar System &amp; Deep Space Hub
                 </h3>
                 <p className="text-xs text-text-secondary mt-1.5 leading-relaxed font-sans">
-                  Doppler Black Holes, Interstellar Wormholes, Kerr Frame-Dragging, Sun–Earth Lagrange
-                  L1–L5 Points, GR Lensing &amp; LIGO waves.
+                  NASA JPL Solar System Orrery, 2026 Spacecraft Fleet, Exoplanets, Supernovae,
+                  Black Holes, Wormholes &amp; Lagrange L1–L5.
                 </p>
               </div>
             </div>
             <div className="text-xs font-mono text-text-secondary group-hover:text-cern-cyan pt-2 border-t-2 border-black flex items-center justify-between transition-colors duration-150">
-              <span>11 General Relativity &amp; Cosmos labs</span>
+              <span>18 Solar System &amp; GR Cosmos labs</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
             </div>
           </Link>

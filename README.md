@@ -154,13 +154,13 @@ All **17 App Router routes** and **4 API endpoints** are audited live by [`scrip
 | `/experiments` | **Flagship & Fixed-Target Labs** | `ATLAS`, `CMS`, `ALICE`, `LHCb`, `ISOLDE`, `ALPHA`, `CAST`, `SHiP / BDF`, `FASER`, `MoEDAL`, `AWAKE`, `n_TOF`, and `HL-LHC / QTI` |
 | `/portfolio` | **CERN Technical Dossier** | Live `@cern-x/sim-core` benchmark runner against PDG/CERN tolerances, department alignment matrix, and signed JSON dossier export |
 | `/detectors` | **3D Detector Digital Twins** | Toggleable `ATLAS` / `CMS` / `ALICE` / `LHCb` subdetector layers, **Open Data 3D Handoff**, LEGO calorimeters, $\text{PbWO}_4$ & $\text{Nb}_3\text{Sn}$ crystal lattices |
-| `/simulations` | **29 Interactive Physics Hubs** | Category filters across **7 domains** (**Rockets & Propellants**, **Deep Space & Universe Laws**, **Stark & MCU**, **Colliders**, **Detectors**, **Quantum**, **Data/Medical**), `ThresholdSlider`, `Eli5Card`, **Physics Bet Arena (`CR`)**, and `.py`/`.ipynb` export |
+| `/simulations` | **30 Interactive Physics Hubs** | Category filters across **7 domains** (**Solar System & Deep Space**, **Rockets & Propellants**, **Stark & MCU**, **Colliders**, **Detectors**, **Quantum**, **Data/Medical**), `ThresholdSlider`, `Eli5Card`, **Physics Bet Arena (`CR`)**, and `.py`/`.ipynb` export |
 | `/engineering` | **Cryo, Vacuum & RF Twin** | 3D Dipole Cryostat, **$1.9\text{ K}$ Superfluid $\text{He-II}$ Quantized Vortex GLSL Twin**, UHV beam lifetime, and $400.79\text{ MHz}$ RF phase surfing |
 | `/computing` | **WLCG Exascale Grid Simulator** | Multi-tier Tier-0 / Tier-1 / Tier-2 discrete-event throughput, tape archival, and HL-LHC pile-up queue dynamics |
 | `/ai-lab` | **LHC-TriggerMind & Groq AI Lab** | Browser TriggerMind MLP inference, SHAP explainability, and **GroqCloud `GPT-OSS 120B / 20B` Physics Copilot** |
 | `/open-data` | **Real CERN Open Data Lab** | Authentic $Z^0 \to \mu^+\mu^-$ dimuon spectrum, live **`/api/cern-live`** stream, and 1-click **`Inspect 3D`** detector handoff |
 | `/challenges` | **Physics Challenges & Law Limits** | **8 Interactive Parameter Challenges** + **8 Law Violation Interlocks** (`Break Laws & Hard Limitations`) explaining hard physical ceilings |
-| `/learn` | **14 Animated Formulas, 45-Term Glossary & Elements** | **14 live 60 FPS animated formula sims**, **118-Element Periodic Table & Create New Element Lab**, **End-to-End 45-Term Glossary** (`Accelerators`, `Detectors`, `Quantum & Higgs`, `Cosmos & Relativity`, `Nuclear & Data`), **Site Orchestrator**, & 1954–2030 Timeline |
+| `/learn` | **15 Animated Formulas, 46-Term Glossary & Elements** | **15 live 60 FPS animated formula sims**, **118-Element Periodic Table & Create New Element Lab**, **End-to-End 46-Term Glossary** (`Accelerators`, `Detectors`, `Quantum & Higgs`, `Cosmos & Relativity`, `Nuclear & Data`), **Site Orchestrator**, & 1954–2030 Timeline |
 | `/methodology` | **End-to-End Methodology & Proofs** | 5-stage pipeline, **Live Browser Physics Verifier**, full KaTeX ledger, and interactive `data/manifest.json` inspector |
 | `/brand` | **PARTON Logo, Icons & PWA Kit** | Minimalist PARTON emblem & icon ladder (`16px–512px`) with 1-click **SVG / PNG** exports |
 | `/about` | **Governance & Disclaimer** | Non-affiliation notice, permitted data classification charter, and fidelity badges (`ANALYTIC`, `TOY`, `MONTE CARLO`, `ILLUSTRATIVE`) |
@@ -168,9 +168,12 @@ All **17 App Router routes** and **4 API endpoints** are audited live by [`scrip
 
 ---
 
-## 5. All 29 Simulation Hubs (Separated Rockets, Space, Jets & MCU Hubs)
+## 5. All 30 Simulation Hubs (Solar System, Rockets, Deep Space, Jets & MCU Hubs)
 
-Simulations on [`/simulations`](apps/web/src/app/simulations/page.tsx) are organized into **29 clean top-level hubs**, cleanly separating **Rockets, Propellant Testing & Aerodynamics (`?module=rocket-aero`)** from **Universe Laws & Deep Space (`?module=universe-laws`)**:
+Simulations on [`/simulations`](apps/web/src/app/simulations/page.tsx) are organized into **30 clean top-level hubs**, featuring a dedicated **NASA JPL Solar System Simulator (`?module=solar-system`)** alongside **Rockets, Propellant Testing & Aerodynamics (`?module=rocket-aero`)** and **Universe Laws & Deep Space (`?module=universe-laws`)**:
+
+### Solar System Simulator (`?module=solar-system`)
+- Full interactive 60 FPS **NASA JPL Planetary Fact Sheet Orrery** (`Mercury` → `Pluto` + Kuiper Belt + Main Asteroid Belt + Comet ion tail), Newton–Raphson Kepler solver, **Kepler's 2nd Law Equal-Area Sweep Wedge**, Earth-to-planet Hohmann Transfer ellipse ($\Delta v$ & days), Major Moons zoom (`Io`, `Europa`, `Ganymede`, `Callisto`, `Saturn Rings`, `Enceladus`, `Titan`), Time-Warp scrubber (`1d/s`–`180d/s`), and **Dec 2026 NASA/ESA Spacecraft Fleet** (`Voyager 1` 1 Light-Day @ `173.45 AU`, `Parker Solar Probe`, `JWST` + `Nancy Grace Roman L2`, `Artemis II`, `ESA Hera`, `Europa Clipper`).
 
 ### Rockets, Spaceflight & Aerodynamics Hub (`?module=rocket-aero` · 7 Interactive Labs)
   1. **Rocket & Payload Centre (`rockets`)**: Compare real flight engines (**SpaceX** `Merlin 1D+` & `Raptor 3`, **NASA** `RS-25` & `F-1`, **ISRO** `CE-20` & `SCE-200`, **ESA** `Vulcain 2.1`, **JAXA** `LE-9`, **CNSA** `YF-100`) with a live **Launch Mission Sequence** (pad steam billows, Max-Q vapor cone, Stage-1 drop, fairing jettison, satellite deployment), cutaway turbopump & Mach diamonds, and real **Payloads** (`Chandrayaan-3`, `JWST`, `Crew Dragon`, `Starlink`, `Mega-Cargo`) to `LEO`/`GTO`/`Moon`/`Mars`.

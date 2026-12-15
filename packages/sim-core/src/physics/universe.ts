@@ -757,3 +757,489 @@ export function calculateKesslerCascadePhysics(
     kesslerRunaway: reproductionNumberR0 >= 1.0,
   };
 }
+
+export type SolarBodyId =
+  | 'mercury'
+  | 'venus'
+  | 'earth'
+  | 'mars'
+  | 'jupiter'
+  | 'saturn'
+  | 'uranus'
+  | 'neptune'
+  | 'pluto';
+
+export interface SolarSystemMoonSpec {
+  name: string;
+  orbitRadiusFactor: number;
+  periodDays: number;
+  radiusKm: number;
+  gravityMS2: number;
+  tempC: number;
+  colorHex: string;
+  fact: string;
+}
+
+export interface SolarSystemBodySpec {
+  id: SolarBodyId;
+  name: string;
+  classification: 'Terrestrial' | 'Gas Giant' | 'Ice Giant' | 'Dwarf Planet';
+  semiMajorAu: number;
+  eccentricity: number;
+  orbitalPeriodDays: number;
+  orbitalPeriodYears: number;
+  meanOrbitalSpeedKmS: number;
+  radiusKm: number;
+  massEarth: number;
+  gravityMS2: number;
+  escapeSpeedKmS: number;
+  dayHours: number;
+  meanTempC: number;
+  axialTiltDeg: number;
+  inclinationDeg: number;
+  j2000MeanLongDeg: number;
+  moonsCount: number;
+  colorHex: string;
+  glowRgb: string;
+  hasRings?: boolean;
+  eli5Summary: string;
+  nasaFact: string;
+  majorMoons: SolarSystemMoonSpec[];
+}
+
+/**
+ * NASA Goddard / JPL Planetary & Satellite Fact Sheet (Metric) + Orbital Elements
+ */
+export const SOLAR_SYSTEM_BODIES: SolarSystemBodySpec[] = [
+  {
+    id: 'mercury',
+    name: 'Mercury',
+    classification: 'Terrestrial',
+    semiMajorAu: 0.387,
+    eccentricity: 0.206,
+    orbitalPeriodDays: 88.0,
+    orbitalPeriodYears: 0.24,
+    meanOrbitalSpeedKmS: 47.4,
+    radiusKm: 2439.7,
+    massEarth: 0.055,
+    gravityMS2: 3.7,
+    escapeSpeedKmS: 4.3,
+    dayHours: 4222.6,
+    meanTempC: 167,
+    axialTiltDeg: 0.03,
+    inclinationDeg: 7.0,
+    j2000MeanLongDeg: 252.3,
+    moonsCount: 0,
+    colorHex: '#94A3B8',
+    glowRgb: '148, 163, 184',
+    eli5Summary: 'Smallest planet zipping fastest around the Sun in a super-ovaled (eccentric) loop—one solar day lasts two full Mercurian years!',
+    nasaFact: 'Huge metallic iron core makes up ~85% of planet radius; Messenger & BepiColombo target.',
+    majorMoons: [],
+  },
+  {
+    id: 'venus',
+    name: 'Venus',
+    classification: 'Terrestrial',
+    semiMajorAu: 0.723,
+    eccentricity: 0.007,
+    orbitalPeriodDays: 224.7,
+    orbitalPeriodYears: 0.62,
+    meanOrbitalSpeedKmS: 35.0,
+    radiusKm: 6051.8,
+    massEarth: 0.815,
+    gravityMS2: 8.87,
+    escapeSpeedKmS: 10.36,
+    dayHours: -5832.5,
+    meanTempC: 464,
+    axialTiltDeg: 177.4,
+    inclinationDeg: 3.39,
+    j2000MeanLongDeg: 181.98,
+    moonsCount: 0,
+    colorHex: '#FBBF24',
+    glowRgb: '251, 191, 36',
+    eli5Summary: 'Hottest planet even though second out! Thick CO2 blanket traps heat to melt lead, while spinning backwards slower than its year.',
+    nasaFact: '92 bar surface pressure (like 900 m under Earth ocean); target for DAVINCI, VERITAS & ESA EnVision.',
+    majorMoons: [],
+  },
+  {
+    id: 'earth',
+    name: 'Earth',
+    classification: 'Terrestrial',
+    semiMajorAu: 1.0,
+    eccentricity: 0.017,
+    orbitalPeriodDays: 365.25,
+    orbitalPeriodYears: 1.0,
+    meanOrbitalSpeedKmS: 29.8,
+    radiusKm: 6371.0,
+    massEarth: 1.0,
+    gravityMS2: 9.81,
+    escapeSpeedKmS: 11.19,
+    dayHours: 24.0,
+    meanTempC: 15,
+    axialTiltDeg: 23.44,
+    inclinationDeg: 0.0,
+    j2000MeanLongDeg: 100.46,
+    moonsCount: 1,
+    colorHex: '#38BDF8',
+    glowRgb: '56, 189, 248',
+    eli5Summary: 'Right in the Goldilocks Liquid-Water Zone! Protective dipole magnetic shield + ozone + stabilizing Moon let life thrive.',
+    nasaFact: 'Sun–Earth L2 (1.50M km outer shadow) hosts JWST and Nancy Grace Roman (dec 2026 first light).',
+    majorMoons: [
+      { name: 'Moon', orbitRadiusFactor: 2.3, periodDays: 27.32, radiusKm: 1737.4, gravityMS2: 1.62, tempC: -20, colorHex: '#CBD5E1', fact: 'Visited by crewed Artemis II flyby in April 2026.' },
+    ],
+  },
+  {
+    id: 'mars',
+    name: 'Mars',
+    classification: 'Terrestrial',
+    semiMajorAu: 1.523,
+    eccentricity: 0.094,
+    orbitalPeriodDays: 687.0,
+    orbitalPeriodYears: 1.88,
+    meanOrbitalSpeedKmS: 24.1,
+    radiusKm: 3389.5,
+    massEarth: 0.107,
+    gravityMS2: 3.71,
+    escapeSpeedKmS: 5.03,
+    dayHours: 24.62,
+    meanTempC: -65,
+    axialTiltDeg: 25.19,
+    inclinationDeg: 1.85,
+    j2000MeanLongDeg: 355.45,
+    moonsCount: 2,
+    colorHex: '#F97316',
+    glowRgb: '249, 115, 22',
+    eli5Summary: 'Rust-red desert world with Olympus Mons (3× Everest height!) and twin potato-shaped moons Phobos & Deimos.',
+    nasaFact: 'Perseverance & Curiosity rovers active on Jezero/Gale; 24.6 h sol almost matches Earth day.',
+    majorMoons: [
+      { name: 'Phobos', orbitRadiusFactor: 1.65, periodDays: 0.32, radiusKm: 11.2, gravityMS2: 0.0057, tempC: -40, colorHex: '#94A3B8', fact: 'Rises in the west & sets in the east inside 8 hours!' },
+      { name: 'Deimos', orbitRadiusFactor: 2.45, periodDays: 1.26, radiusKm: 6.2, gravityMS2: 0.003, tempC: -40, colorHex: '#CBD5E1', fact: 'Tiny captured-asteroid moon slowly drifting outward.' },
+    ],
+  },
+  {
+    id: 'jupiter',
+    name: 'Jupiter',
+    classification: 'Gas Giant',
+    semiMajorAu: 5.205,
+    eccentricity: 0.049,
+    orbitalPeriodDays: 4331,
+    orbitalPeriodYears: 11.86,
+    meanOrbitalSpeedKmS: 13.1,
+    radiusKm: 69911,
+    massEarth: 317.8,
+    gravityMS2: 23.1,
+    escapeSpeedKmS: 59.5,
+    dayHours: 9.9,
+    meanTempC: -110,
+    axialTiltDeg: 3.13,
+    inclinationDeg: 1.31,
+    j2000MeanLongDeg: 34.4,
+    moonsCount: 95,
+    colorHex: '#F59E0B',
+    glowRgb: '245, 158, 11',
+    eli5Summary: 'King of Planets! Bigger than all other planets combined, spinning once every 9.9 hours and hosting ocean-world moon Europa!',
+    nasaFact: 'Voyager/Cassini slingshot engine; NASA Europa Clipper finished Dec 2026 Earth assist en route for 2030 arrival.',
+    majorMoons: [
+      { name: 'Io', orbitRadiusFactor: 1.65, periodDays: 1.77, radiusKm: 1821.6, gravityMS2: 1.8, tempC: -155, colorHex: '#FACC15', fact: 'Most volcanically active body in the Solar System (400+ active volcanoes!).' },
+      { name: 'Europa', orbitRadiusFactor: 2.15, periodDays: 3.55, radiusKm: 1560.8, gravityMS2: 1.31, tempC: -170, colorHex: '#E0F2FE', fact: 'Icy shell over global saltwater ocean (2× Earth ocean volume).' },
+      { name: 'Ganymede', orbitRadiusFactor: 2.7, periodDays: 7.15, radiusKm: 2634.1, gravityMS2: 1.43, tempC: -160, colorHex: '#94A3B8', fact: 'Largest moon (bigger than Mercury!) with its own magnetic field.' },
+      { name: 'Callisto', orbitRadiusFactor: 3.3, periodDays: 16.69, radiusKm: 2410.3, gravityMS2: 1.24, tempC: -155, colorHex: '#64748B', fact: 'Ancient heavily cratered icy crust with candidate deep ocean.' },
+    ],
+  },
+  {
+    id: 'saturn',
+    name: 'Saturn',
+    classification: 'Gas Giant',
+    semiMajorAu: 9.582,
+    eccentricity: 0.052,
+    orbitalPeriodDays: 10747,
+    orbitalPeriodYears: 29.42,
+    meanOrbitalSpeedKmS: 9.7,
+    radiusKm: 58232,
+    massEarth: 95.16,
+    gravityMS2: 9.0,
+    escapeSpeedKmS: 35.5,
+    dayHours: 10.7,
+    meanTempC: -140,
+    axialTiltDeg: 26.73,
+    inclinationDeg: 2.49,
+    j2000MeanLongDeg: 49.94,
+    moonsCount: 146,
+    colorHex: '#FDE047',
+    glowRgb: '253, 224, 71',
+    hasRings: true,
+    eli5Summary: 'Ringed giant light enough to float in water! Surrounded by dazzling water-ice rings, geyser moon Enceladus, and hazy Titan.',
+    nasaFact: 'Cassini-Huygens revealed liquid hydrocarbon lakes on Titan and hydrothermal organics erupting from Enceladus.',
+    majorMoons: [
+      { name: 'Mimas', orbitRadiusFactor: 1.65, periodDays: 0.94, radiusKm: 198.2, gravityMS2: 0.064, tempC: -200, colorHex: '#CBD5E1', fact: 'Carries huge 130 km Herschel Crater ("Death Star" look).' },
+      { name: 'Enceladus', orbitRadiusFactor: 2.05, periodDays: 1.37, radiusKm: 252.1, gravityMS2: 0.113, tempC: -200, colorHex: '#FFFFFF', fact: 'South-polar ice geysers blast subsurface ocean plumes into E-ring.' },
+      { name: 'Rhea', orbitRadiusFactor: 2.5, periodDays: 4.52, radiusKm: 763.8, gravityMS2: 0.264, tempC: -175, colorHex: '#94A3B8', fact: 'Second-largest Saturn moon, bright water-ice terrains.' },
+      { name: 'Titan', orbitRadiusFactor: 3.15, periodDays: 15.94, radiusKm: 2574.7, gravityMS2: 1.35, tempC: -179, colorHex: '#F59E0B', fact: 'Only moon with dense N2 atmosphere + liquid methane/ethane rivers & NASA Dragonfly target!' },
+    ],
+  },
+  {
+    id: 'uranus',
+    name: 'Uranus',
+    classification: 'Ice Giant',
+    semiMajorAu: 19.201,
+    eccentricity: 0.047,
+    orbitalPeriodDays: 30589,
+    orbitalPeriodYears: 83.75,
+    meanOrbitalSpeedKmS: 6.8,
+    radiusKm: 25362,
+    massEarth: 14.54,
+    gravityMS2: 8.69,
+    escapeSpeedKmS: 21.3,
+    dayHours: -17.24,
+    meanTempC: -195,
+    axialTiltDeg: 97.77,
+    inclinationDeg: 0.77,
+    j2000MeanLongDeg: 313.23,
+    moonsCount: 28,
+    colorHex: '#67E8F9',
+    glowRgb: '103, 232, 249',
+    hasRings: true,
+    eli5Summary: 'Ice giant knocked completely sideways (98° tilt!)—it literally rolls around the Sun on its side every 84 Earth years!',
+    nasaFact: 'Methane red-light absorption gives cyan glow; 13 faint dark vertical rings & Miranda cliff canyons.',
+    majorMoons: [
+      { name: 'Miranda', orbitRadiusFactor: 1.85, periodDays: 1.41, radiusKm: 235.8, gravityMS2: 0.079, tempC: -213, colorHex: '#CBD5E1', fact: 'Verona Rupes: tallest cliff in Solar System (~20 km sheer drop!).' },
+      { name: 'Titania', orbitRadiusFactor: 2.65, periodDays: 8.71, radiusKm: 788.4, gravityMS2: 0.367, tempC: -203, colorHex: '#94A3B8', fact: 'Largest Uranian moon scarred by fault valleys.' },
+    ],
+  },
+  {
+    id: 'neptune',
+    name: 'Neptune',
+    classification: 'Ice Giant',
+    semiMajorAu: 30.047,
+    eccentricity: 0.01,
+    orbitalPeriodDays: 59800,
+    orbitalPeriodYears: 163.7,
+    meanOrbitalSpeedKmS: 5.4,
+    radiusKm: 24622,
+    massEarth: 17.15,
+    gravityMS2: 11.15,
+    escapeSpeedKmS: 23.5,
+    dayHours: 16.11,
+    meanTempC: -200,
+    axialTiltDeg: 28.32,
+    inclinationDeg: 1.77,
+    j2000MeanLongDeg: 304.88,
+    moonsCount: 16,
+    colorHex: '#3B82F6',
+    glowRgb: '59, 130, 246',
+    eli5Summary: 'Windy deep-blue outpost 30× Earth-Sun distance with 2,100 km/h supersonic storms and backwards-orbiting icy moon Triton!',
+    nasaFact: 'First planet discovered via pure mathematical gravity prediction before optical sighting (1846).',
+    majorMoons: [
+      { name: 'Triton', orbitRadiusFactor: 2.25, periodDays: 5.88, radiusKm: 1353.4, gravityMS2: 0.779, tempC: -235, colorHex: '#E0F2FE', fact: 'Retrograde captured Kuiper dwarf planet with active N2 geysers!' },
+    ],
+  },
+  {
+    id: 'pluto',
+    name: 'Pluto (Kuiper)',
+    classification: 'Dwarf Planet',
+    semiMajorAu: 39.48,
+    eccentricity: 0.244,
+    orbitalPeriodDays: 90560,
+    orbitalPeriodYears: 247.9,
+    meanOrbitalSpeedKmS: 4.7,
+    radiusKm: 1188.3,
+    massEarth: 0.0022,
+    gravityMS2: 0.62,
+    escapeSpeedKmS: 1.21,
+    dayHours: -153.3,
+    meanTempC: -225,
+    axialTiltDeg: 122.5,
+    inclinationDeg: 17.16,
+    j2000MeanLongDeg: 238.9,
+    moonsCount: 5,
+    colorHex: '#FCA5A5',
+    glowRgb: '252, 165, 165',
+    eli5Summary: 'Heart-glacier dwarf world inside the icy Kuiper Belt whose tilted oval path occasionally swings closer to the Sun than Neptune!',
+    nasaFact: 'New Horizons (2015) revealed Sputnik Planitia nitrogen-ice glacier & binary-barycenter dance with Charon.',
+    majorMoons: [
+      { name: 'Charon', orbitRadiusFactor: 2.15, periodDays: 6.39, radiusKm: 606.0, gravityMS2: 0.288, tempC: -220, colorHex: '#94A3B8', fact: 'Half Pluto diameter — both orbit an external shared center of mass!' },
+    ],
+  },
+];
+
+export interface SolarSystemProbeSpec {
+  id: string;
+  name: string;
+  agency: string;
+  distanceAu: number;
+  lightTimeLabel: string;
+  speedKmS: number;
+  milestone2026: string;
+  angleDeg: number;
+  zone: 'inner' | 'interplanetary' | 'interstellar';
+}
+
+export const SOLAR_SYSTEM_PROBES: SolarSystemProbeSpec[] = [
+  {
+    id: 'parker',
+    name: 'Parker Solar Probe',
+    agency: 'NASA',
+    distanceAu: 0.04,
+    lightTimeLabel: '20 sec',
+    speedKmS: 190.8,
+    milestone2026: 'Extended Solar Corona passes at ~687,000 km/h inside carbon heat shield.',
+    angleDeg: 35,
+    zone: 'inner',
+  },
+  {
+    id: 'jwst-roman',
+    name: 'JWST + Nancy Grace Roman',
+    agency: 'NASA / ESA / CSA',
+    distanceAu: 1.01,
+    lightTimeLabel: '8m 25s (Sun)',
+    speedKmS: 29.8,
+    milestone2026: 'Both operate at Sun–Earth L2 (1.50M km): Roman launched Aug 30, 2026 & released Dec 2026 First Light!',
+    angleDeg: 100,
+    zone: 'inner',
+  },
+  {
+    id: 'artemis-2',
+    name: 'Artemis II (Orion Milestone)',
+    agency: 'NASA / CSA',
+    distanceAu: 1.002,
+    lightTimeLabel: '1.3 sec (Earth–Moon)',
+    speedKmS: 10.9,
+    milestone2026: 'Crewed lunar flyby completed Apr 1–11, 2026 (Wiseman, Glover, Koch, Hansen).',
+    angleDeg: 104,
+    zone: 'inner',
+  },
+  {
+    id: 'hera',
+    name: 'ESA Hera (Didymos–Dimorphos)',
+    agency: 'ESA',
+    distanceAu: 1.64,
+    lightTimeLabel: '13m 38s',
+    speedKmS: 22.4,
+    milestone2026: 'Arrived Nov 2026 at binary asteroid Didymos to inspect DART planetary defense crater!',
+    angleDeg: 155,
+    zone: 'interplanetary',
+  },
+  {
+    id: 'europa-clipper',
+    name: 'Europa Clipper',
+    agency: 'NASA',
+    distanceAu: 1.25,
+    lightTimeLabel: '10m 24s',
+    speedKmS: 34.2,
+    milestone2026: 'Executed Dec 3, 2026 Earth Gravity-Assist Slingshot on final vector to Jupiter (Apr 2030)!',
+    angleDeg: 112,
+    zone: 'interplanetary',
+  },
+  {
+    id: 'voyager-2',
+    name: 'Voyager 2',
+    agency: 'NASA JPL',
+    distanceAu: 145.42,
+    lightTimeLabel: '20h 09m',
+    speedKmS: 15.4,
+    milestone2026: 'Interstellar medium plasma & cosmic-ray survey across ~21.75 billion km.',
+    angleDeg: 295,
+    zone: 'interstellar',
+  },
+  {
+    id: 'voyager-1',
+    name: 'Voyager 1 (1 Light-Day!)',
+    agency: 'NASA JPL',
+    distanceAu: 173.45,
+    lightTimeLabel: '24h 02m',
+    speedKmS: 16.9,
+    milestone2026: 'Nov 18, 2026: First human spacecraft in history to cross 1 Full Light-Day (~25.9B km)!',
+    angleDeg: 215,
+    zone: 'interstellar',
+  },
+];
+
+export interface SolarBodyDynamicState {
+  body: SolarSystemBodySpec;
+  trueAnomalyRad: number;
+  heliocentricAngleRad: number;
+  distanceAu: number;
+  distanceMillionKm: number;
+  perihelionAu: number;
+  aphelionAu: number;
+  instantSpeedKmS: number;
+  sunLightMinutes: number;
+  hohmannDeltaVFromEarthKmS: number;
+  hohmannTransferDays: number;
+  inHabitableZone: boolean;
+}
+
+/**
+ * Solves Kepler's Equation M = E - e*sin(E) iteratively (Newton-Raphson) to compute
+ * instantaneous orbital position, Vis-Viva velocity, and Earth-to-target Hohmann transfer.
+ */
+export function calculateSolarSystemBodyState(
+  bodyId: SolarBodyId,
+  daysElapsed: number
+): SolarBodyDynamicState {
+  const body = SOLAR_SYSTEM_BODIES.find((b) => b.id === bodyId) ?? SOLAR_SYSTEM_BODIES[2];
+  const a = body.semiMajorAu;
+  const e = body.eccentricity;
+
+  // Mean anomaly M [rad]
+  const meanMotion = (2 * Math.PI) / body.orbitalPeriodDays;
+  const phaseZero = (body.j2000MeanLongDeg * Math.PI) / 180;
+  let M = (phaseZero + meanMotion * daysElapsed) % (2 * Math.PI);
+  if (M < 0) M += 2 * Math.PI;
+
+  // Newton-Raphson Kepler solver: E - e sin E = M
+  let E = M;
+  for (let iter = 0; iter < 6; iter++) {
+    const f = E - e * Math.sin(E) - M;
+    const fp = 1 - e * Math.cos(E);
+    E -= f / Math.max(1e-6, fp);
+  }
+
+  // True anomaly nu & heliocentric radius r [AU]
+  const cosE = Math.cos(E);
+  const sinE = Math.sin(E);
+  const trueAnomalyRad = Math.atan2(Math.sqrt(1 - e * e) * sinE, cosE - e);
+  const distanceAu = a * (1 - e * cosE);
+  const distanceMillionKm = distanceAu * 149.59787;
+
+  const perihelionAu = a * (1 - e);
+  const aphelionAu = a * (1 + e);
+
+  // Vis-Viva equation around Sun: GM_sun in AU^3 -> km/s scaling (v_Earth_mean = 29.7847 km/s)
+  const MU_SUN_KM3_S2 = 1.3271244e11;
+  const AU_KM = 149597870.7;
+  const rKm = distanceAu * AU_KM;
+  const aKm = a * AU_KM;
+  const instantSpeedKmS = Math.sqrt(Math.max(0, MU_SUN_KM3_S2 * (2 / rKm - 1 / aKm)));
+
+  // One-way speed-of-light travel time from Sun [minutes]
+  const sunLightMinutes = (distanceAu * 499.00478) / 60;
+
+  // Coplanar circular approximation Hohmann transfer delta-v from Earth (1.0 AU) to semi-major axis a
+  const r1Km = AU_KM;
+  const r2Km = aKm;
+  const v1 = Math.sqrt(MU_SUN_KM3_S2 / r1Km);
+  const v2 = Math.sqrt(MU_SUN_KM3_S2 / r2Km);
+  const aTransKm = 0.5 * (r1Km + r2Km);
+  const vTrans1 = Math.sqrt(MU_SUN_KM3_S2 * (2 / r1Km - 1 / aTransKm));
+  const vTrans2 = Math.sqrt(MU_SUN_KM3_S2 * (2 / r2Km - 1 / aTransKm));
+  const hohmannDeltaVFromEarthKmS = Math.abs(vTrans1 - v1) + Math.abs(v2 - vTrans2);
+  const hohmannTransferDays = 0.5 * Math.pow((1 + a) / 2, 1.5) * 365.25;
+
+  const inHabitableZone = distanceAu >= 0.95 && distanceAu <= 1.67;
+
+  return {
+    body,
+    trueAnomalyRad,
+    heliocentricAngleRad: trueAnomalyRad + phaseZero * 0.25,
+    distanceAu,
+    distanceMillionKm,
+    perihelionAu,
+    aphelionAu,
+    instantSpeedKmS,
+    sunLightMinutes,
+    hohmannDeltaVFromEarthKmS,
+    hohmannTransferDays,
+    inHabitableZone,
+  };
+}

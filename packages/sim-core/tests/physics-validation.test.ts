@@ -64,6 +64,9 @@ import {
   calculateAlcubierreWarpPhysics,
   calculateSpaceWeatherPhysics,
   calculateKesslerCascadePhysics,
+  SOLAR_SYSTEM_BODIES,
+  SOLAR_SYSTEM_PROBES,
+  calculateSolarSystemBodyState,
 } from '../src/physics/universe.js';
 import {
   ROCKET_ENGINES,
@@ -587,6 +590,30 @@ describe('Physics Validation Suite', () => {
       expect(cleanShell.kesslerRunaway).toBe(false);
       expect(congestedLeo.kesslerRunaway).toBe(true);
       expect(congestedLeo.projectedFragmentsYear20).toBeGreaterThan(10000);
+    });
+
+    it('solves Kepler & Vis-Viva Solar System orbital states and matches NASA JPL planetary speeds & 2026 probes', () => {
+      expect(SOLAR_SYSTEM_BODIES.length).toBe(9);
+      expect(SOLAR_SYSTEM_PROBES.length).toBeGreaterThanOrEqual(7);
+
+      const earth = calculateSolarSystemBodyState('earth', 0);
+      expect(earth.body.semiMajorAu).toBeCloseTo(1.0, 2);
+      expect(earth.instantSpeedKmS).toBeGreaterThan(29.0);
+      expect(earth.instantSpeedKmS).toBeLessThan(30.6);
+      expect(earth.sunLightMinutes).toBeCloseTo(8.32, 0);
+      expect(earth.inHabitableZone).toBe(true);
+
+      const jupiter = calculateSolarSystemBodyState('jupiter', 365.25);
+      expect(jupiter.body.moonsCount).toBe(95);
+      expect(jupiter.body.majorMoons.length).toBe(4);
+      expect(jupiter.hohmannDeltaVFromEarthKmS).toBeGreaterThan(12.0);
+      expect(jupiter.inHabitableZone).toBe(false);
+
+      const mars = calculateSolarSystemBodyState('mars', 100);
+      expect(mars.hohmannTransferDays).toBeCloseTo(259, -1); // ~259 day Hohmann Mars transfer!
+
+      const v1 = SOLAR_SYSTEM_PROBES.find((p) => p.id === 'voyager-1')!;
+      expect(v1.distanceAu).toBeGreaterThan(170);
     });
   });
 });

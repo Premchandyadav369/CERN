@@ -586,7 +586,11 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
     let raf = 0;
 
     const render = () => {
-      if (isPlaying && !reduceMotion && isVisible) {
+      if (isPlaying && !reduceMotion) {
+        raf = requestAnimationFrame(render);
+      }
+      if (!isVisible) return;
+      if (isPlaying && !reduceMotion) {
         phaseRef.current += 0.028;
         pulseRef.current = Math.max(0.15, pulseRef.current * 0.972);
       }
@@ -1899,10 +1903,6 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       ctx.font = '600 10px monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`PARTON × GENERAL RELATIVITY ENGINE // ${mode.toUpperCase()}`, 18, 22);
-
-      if (isPlaying && !reduceMotion && isVisible) {
-        raf = requestAnimationFrame(render);
-      }
     };
 
     render();

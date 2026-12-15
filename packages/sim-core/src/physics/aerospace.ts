@@ -933,3 +933,300 @@ export function calculateDeepSpacePropulsion(
     massRatio,
   };
 }
+
+export type LandingVehicleId =
+  | 'starship-sh'
+  | 'starship-ship'
+  | 'falcon-9'
+  | 'new-glenn'
+  | 'neutron';
+
+export interface ReusableLandingVehicleSpec {
+  id: LandingVehicleId;
+  agency: 'SpaceX' | 'Blue Origin' | 'Rocket Lab';
+  vehicle: string;
+  stageLabel: string;
+  heightM: number;
+  diameterM: number;
+  dryMassTons: number;
+  maxLandingThrustKn: number;
+  ispSlSec: number;
+  propellantType: 'Methalox' | 'Kerolox';
+  recoveryMethod: 'MECHAZILLA CHOPSTICKS' | 'AUTONOMOUS DRONESHIP / PAD' | 'JACKLYN BARGE PAD';
+  canHover: boolean;
+  hasBellyFlopFlip: boolean;
+  accentHex: string;
+  flameRgb: string;
+  defaultIgniteAltM: number;
+  defaultEntrySpeedMs: number;
+  defaultReserveTons: number;
+  summary: string;
+}
+
+/** Published / reference stage recovery specifications across leading orbital boosters. */
+export const REUSABLE_LANDING_VEHICLES: ReusableLandingVehicleSpec[] = [
+  {
+    id: 'starship-sh',
+    agency: 'SpaceX',
+    vehicle: 'Starship Super Heavy',
+    stageLabel: 'Booster 12+ · 3 Raptor Landing',
+    heightM: 71.0,
+    diameterM: 9.0,
+    dryMassTons: 205,
+    maxLandingThrustKn: 8238, // 3 center gimbaled Raptor 3 engines
+    ispSlSec: 327,
+    propellantType: 'Methalox',
+    recoveryMethod: 'MECHAZILLA CHOPSTICKS',
+    canHover: true,
+    hasBellyFlopFlip: false,
+    accentHex: '#00E5FF',
+    flameRgb: '168, 85, 247',
+    defaultIgniteAltM: 1200,
+    defaultEntrySpeedMs: 145,
+    defaultReserveTons: 28,
+    summary:
+      '205 t stainless-steel booster steers with grid fins and hovers on 3 gimbaled Raptor 3 engines straight into Starbase Mechazilla chopstick arms.',
+  },
+  {
+    id: 'starship-ship',
+    agency: 'SpaceX',
+    vehicle: 'Starship Upper Stage',
+    stageLabel: 'Belly-Flop Flip -> Tower Catch',
+    heightM: 50.3,
+    diameterM: 9.0,
+    dryMassTons: 100,
+    maxLandingThrustKn: 6850, // 3 sea-level Raptors executing flip & catch
+    ispSlSec: 327,
+    propellantType: 'Methalox',
+    recoveryMethod: 'MECHAZILLA CHOPSTICKS',
+    canHover: true,
+    hasBellyFlopFlip: true,
+    accentHex: '#C084FC',
+    flameRgb: '192, 132, 252',
+    defaultIgniteAltM: 950,
+    defaultEntrySpeedMs: 92,
+    defaultReserveTons: 18,
+    summary:
+      'Drops horizontally at ~92 m/s terminal velocity using four actuated flaps, then fires 3 Raptors for a rapid 90° flip maneuver onto tower pins.',
+  },
+  {
+    id: 'falcon-9',
+    agency: 'SpaceX',
+    vehicle: 'Falcon 9 Block 5',
+    stageLabel: '1-Engine Hoverslam (ASDS / LZ-1)',
+    heightM: 41.2,
+    diameterM: 3.7,
+    dryMassTons: 25.6,
+    maxLandingThrustKn: 845, // 1 center Merlin 1D+ (min thrust ~420 kN > 251 kN weight => cannot hover!)
+    ispSlSec: 282,
+    propellantType: 'Kerolox',
+    recoveryMethod: 'AUTONOMOUS DRONESHIP / PAD',
+    canHover: false,
+    hasBellyFlopFlip: false,
+    accentHex: '#FBBF24',
+    flameRgb: '251, 146, 60',
+    defaultIgniteAltM: 1650,
+    defaultEntrySpeedMs: 185,
+    defaultReserveTons: 12,
+    summary:
+      'Single Merlin 1D+ minimum throttle still exceeds empty booster weight—forcing a pinpoint Suicide Burn reaching 0 m/s exactly at landing-leg contact.',
+  },
+  {
+    id: 'new-glenn',
+    agency: 'Blue Origin',
+    vehicle: 'New Glenn GS1',
+    stageLabel: '2× BE-4 · 6-Leg Sea Barge',
+    heightM: 57.5,
+    diameterM: 7.0,
+    dryMassTons: 68.0,
+    maxLandingThrustKn: 4800, // 2 central BE-4 engines (deep throttle)
+    ispSlSec: 310,
+    propellantType: 'Methalox',
+    recoveryMethod: 'JACKLYN BARGE PAD',
+    canHover: true,
+    hasBellyFlopFlip: false,
+    accentHex: '#38BDF8',
+    flameRgb: '56, 189, 248',
+    defaultIgniteAltM: 1100,
+    defaultEntrySpeedMs: 155,
+    defaultReserveTons: 18,
+    summary:
+      '7 m Methalox first stage glides on four strakes and deploys six ruggedized landing legs down onto the moving Atlantic landing platform.',
+  },
+  {
+    id: 'neutron',
+    agency: 'Rocket Lab',
+    vehicle: 'Neutron Stage 1',
+    stageLabel: 'Carbon Composite · Archimedes',
+    heightM: 34.0,
+    diameterM: 7.0,
+    dryMassTons: 32.0,
+    maxLandingThrustKn: 2670, // 3 Archimedes Methalox throttled cluster
+    ispSlSec: 318,
+    propellantType: 'Methalox',
+    recoveryMethod: 'AUTONOMOUS DRONESHIP / PAD',
+    canHover: true,
+    hasBellyFlopFlip: false,
+    accentHex: '#00FF66',
+    flameRgb: '0, 229, 255',
+    defaultIgniteAltM: 900,
+    defaultEntrySpeedMs: 140,
+    defaultReserveTons: 10,
+    summary:
+      'Wide flared carbon-composite architecture survives hot re-entry without entry burns and touches down smoothly on integrated non-retracting legs.',
+  },
+];
+
+export interface PropulsiveLandingResult {
+  vehicleSpec: ReusableLandingVehicleSpec;
+  landingThrustKn: number;
+  effectiveTwr: number;
+  terminalTwr: number;
+  netDecelMs2: number;
+  requiredIgnitionAltM: number;
+  touchdownSpeedMs: number;
+  burnDurationSec: number;
+  propellantConsumedTons: number;
+  remainingFuelTons: number;
+  peakLandingG: number;
+  tvcGimbalDeg: number;
+  lateralDriftM: number;
+  outcome:
+    | 'MECHAZILLA CHOPSTICKS CATCH'
+    | 'PINPOINT PAD TOUCHDOWN'
+    | 'FUEL EXHAUSTED MID-AIR'
+    | 'HARD IMPACT / RUD';
+  catchSuccess: boolean;
+}
+
+/**
+ * Evaluates terminal descent kinematics, suicide-burn stopping altitude, Tsiolkovsky propellant burn,
+ * and crosswind TVC gimbal compensation for reusable orbital rocket recovery.
+ */
+export function calculatePropulsiveLandingPhysics(
+  vehicleId: LandingVehicleId,
+  ignitionAltitudeM: number,
+  entrySpeedMs: number,
+  burnThrottlePct: number,
+  horizontalWindMs: number,
+  propellantReserveTons: number
+): PropulsiveLandingResult {
+  const vehicleSpec =
+    REUSABLE_LANDING_VEHICLES.find((v) => v.id === vehicleId) ?? REUSABLE_LANDING_VEHICLES[0];
+
+  const safeAltM = Math.max(200, Math.min(4000, ignitionAltitudeM));
+  const safeSpeedMs = Math.max(40, Math.min(320, entrySpeedMs));
+  const safeThrottle = Math.max(0.35, Math.min(1.0, burnThrottlePct / 100));
+  const safeWindMs = Math.max(0, Math.min(35, horizontalWindMs));
+  const safeReserveTons = Math.max(1.5, Math.min(60, propellantReserveTons));
+
+  const mDryKg = vehicleSpec.dryMassTons * 1000;
+  const mFuelKg = safeReserveTons * 1000;
+  const mStartKg = mDryKg + mFuelKg;
+  const avgMassKg = mDryKg + mFuelKg * 0.5;
+
+  const landingThrustKn = vehicleSpec.maxLandingThrustKn * safeThrottle;
+  const tvcGimbalDeg = Math.min(14.0, safeWindMs * 0.42);
+  const cosTilt = Math.cos((tvcGimbalDeg * Math.PI) / 180);
+
+  // Belly-flop horizontal attitude creates much higher aerodynamic drag assistance during terminal drop
+  const aeroDragDecelMs2 = vehicleSpec.hasBellyFlopFlip
+    ? 0.0014 * safeSpeedMs * safeSpeedMs
+    : 0.00028 * safeSpeedMs * safeSpeedMs;
+
+  const thrustVertN = landingThrustKn * 1000 * cosTilt;
+  const effectiveTwr = (landingThrustKn * 1000) / (mStartKg * G0_STANDARD);
+  const terminalTwr = (landingThrustKn * 1000) / (mDryKg * G0_STANDARD);
+  const netDecelMs2 = thrustVertN / avgMassKg + aeroDragDecelMs2 - G0_STANDARD;
+
+  const requiredIgnitionAltM =
+    netDecelMs2 > 0.35 ? (safeSpeedMs * safeSpeedMs) / (2 * netDecelMs2) : 9999;
+
+  const massFlowKgS = (landingThrustKn * 1000) / (vehicleSpec.ispSlSec * G0_STANDARD);
+
+  let touchdownSpeedMs = safeSpeedMs;
+  let burnDurationSec = 0;
+  let propellantConsumedKg = mFuelKg;
+  let fuelStarved = false;
+
+  if (netDecelMs2 <= 0.35) {
+    // Insufficient thrust-to-weight: vehicle continues accelerating or drops hard into pad
+    const netFallAccel = Math.max(0.4, G0_STANDARD - thrustVertN / avgMassKg);
+    touchdownSpeedMs = Math.sqrt(safeSpeedMs * safeSpeedMs + 2 * netFallAccel * safeAltM);
+    burnDurationSec = safeAltM / Math.max(20, (safeSpeedMs + touchdownSpeedMs) * 0.5);
+    propellantConsumedKg = Math.min(mFuelKg, massFlowKgS * burnDurationSec);
+  } else if (safeAltM < requiredIgnitionAltM) {
+    // Ignited too late: burns continuously through deck impact
+    const residualV2 = Math.max(0, safeSpeedMs * safeSpeedMs - 2 * netDecelMs2 * safeAltM);
+    touchdownSpeedMs = Math.sqrt(residualV2);
+    burnDurationSec = Math.max(0.5, (safeSpeedMs - touchdownSpeedMs) / netDecelMs2);
+    propellantConsumedKg = massFlowKgS * burnDurationSec;
+    if (propellantConsumedKg > mFuelKg) {
+      fuelStarved = true;
+      propellantConsumedKg = mFuelKg;
+      touchdownSpeedMs = Math.max(12, touchdownSpeedMs + 14);
+    }
+  } else {
+    // Started high enough: hoverslam / guided catch arrests velocity cleanly unless fuel starves
+    const extraAltM = safeAltM - requiredIgnitionAltM;
+    const stopTimeSec = safeSpeedMs / netDecelMs2;
+    const extraTimeSec = vehicleSpec.canHover
+      ? (extraAltM / 42) * 0.65
+      : (extraAltM / 48) * 0.95; // Hoverslam vehicles waste steep fuel margin if lit early
+    burnDurationSec = stopTimeSec + extraTimeSec;
+    propellantConsumedKg = massFlowKgS * (stopTimeSec + extraTimeSec * 0.62);
+
+    if (propellantConsumedKg > mFuelKg) {
+      fuelStarved = true;
+      propellantConsumedKg = mFuelKg;
+      const fracShort = 1 - mFuelKg / Math.max(1, massFlowKgS * stopTimeSec);
+      const dropHeightM = Math.max(8, safeAltM * Math.max(0.08, fracShort));
+      touchdownSpeedMs = Math.sqrt(2 * G0_STANDARD * dropHeightM);
+    } else {
+      // Closed-loop final approach targets ~0.9 - 2.4 m/s soft capture
+      touchdownSpeedMs = vehicleSpec.canHover
+        ? Math.min(2.2, 0.8 + safeWindMs * 0.04)
+        : Math.min(3.4, 1.4 + safeWindMs * 0.06);
+    }
+  }
+
+  const propellantConsumedTons = Math.min(safeReserveTons, propellantConsumedKg / 1000);
+  const remainingFuelTons = Math.max(0, safeReserveTons - propellantConsumedTons);
+  const peakLandingG = Math.max(1.0, (thrustVertN / mDryKg + aeroDragDecelMs2) / G0_STANDARD);
+
+  // Wind drift scales with wind speed relative to lateral authority (chopsticks tighter than barge!)
+  const controlGain = vehicleSpec.recoveryMethod === 'MECHAZILLA CHOPSTICKS' ? 0.08 : 0.14;
+  const lateralDriftM = Math.max(0.12, safeWindMs * controlGain * (1.25 - safeThrottle * 0.4));
+  const maxDriftTolM = vehicleSpec.recoveryMethod === 'MECHAZILLA CHOPSTICKS' ? 2.4 : 4.8;
+
+  let outcome: PropulsiveLandingResult['outcome'] = 'HARD IMPACT / RUD';
+  if (fuelStarved) {
+    outcome = 'FUEL EXHAUSTED MID-AIR';
+  } else if (touchdownSpeedMs <= 4.5 && lateralDriftM <= maxDriftTolM && effectiveTwr >= 1.02) {
+    outcome =
+      vehicleSpec.recoveryMethod === 'MECHAZILLA CHOPSTICKS'
+        ? 'MECHAZILLA CHOPSTICKS CATCH'
+        : 'PINPOINT PAD TOUCHDOWN';
+  }
+
+  const catchSuccess =
+    outcome === 'MECHAZILLA CHOPSTICKS CATCH' || outcome === 'PINPOINT PAD TOUCHDOWN';
+
+  return {
+    vehicleSpec,
+    landingThrustKn,
+    effectiveTwr,
+    terminalTwr,
+    netDecelMs2,
+    requiredIgnitionAltM,
+    touchdownSpeedMs,
+    burnDurationSec,
+    propellantConsumedTons,
+    remainingFuelTons,
+    peakLandingG,
+    tvcGimbalDeg,
+    lateralDriftM,
+    outcome,
+    catchSuccess,
+  };
+}

@@ -820,6 +820,25 @@ const EXTRA_GLOSSARY: RichGlossaryItem[] = [
     simLabel: 'Open Solar System Simulator',
     relatedIds: ['lagrange-points', 'oberth-slingshot', 'exoplanet-transit'],
   },
+  {
+    id: 'propulsive-landing-catch',
+    term: 'Suicide Burn, Hoverslam & Mechazilla Catch',
+    symbol: 'h_burn, TWR, θ_TVC',
+    units: 'm · m/s · deg',
+    category: 'Cosmos & Relativity',
+    equationLatex: 'h_{\\text{burn}} = \\frac{v_{\\text{entry}}^2}{2\\left(\\frac{F\\cos\\theta_{\\text{TVC}} + D}{m} - g_0\\right)}',
+    eli5: 'Landing an orbital rocket back onto an ocean barge or catching a 71-meter Starship booster between tower chopsticks means timing a precise retro-burn so vertical speed hits zero right at capture!',
+    beginner: 'Falcon 9 cannot hover empty on one Merlin engine, so its speed must reach 0 m/s at exact leg contact (hoverslam). Starship uses 3 Raptor 3s to hover gently into Starbase catch arms.',
+    undergrad: 'Couples kinematic stopping distance v²/(2a_net), thrust-vector control (TVC) crosswind gimbaling, and aerodynamic grid-fin / belly-flop flip drag.',
+    researcher: 'Operates on SpaceX Super Heavy (3× Raptor 3), Starship Ship belly-flop flip, Falcon 9 ASDS, Blue Origin New Glenn GS1, and Rocket Lab Neutron.',
+    cernContext: 'High-rate closed-loop GNC state estimation parallels real-time FPGA accelerator feedback loops.',
+    cernValue: 'Starship Catch < 2 m/s · F9 ASDS < 3.5 m/s',
+    paperLabel: 'Tsiolkovsky & Closed-Loop GNC Recovery',
+    paperUrl: 'https://www.nasa.gov/mission/artemis/',
+    simPath: '/simulations?module=rocket-aero&sub=landing',
+    simLabel: 'Open Starship & Booster Landing Lab',
+    relatedIds: ['tsiolkovsky-rocket', 'atmospheric-reentry', 'oberth-slingshot'],
+  },
 ];
 
 const JSON_META_MAP: Record<

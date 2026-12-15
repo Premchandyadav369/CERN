@@ -78,6 +78,8 @@ import {
   PROPELLANT_MIXTURES,
   calculateStaticFireTest,
   calculateGravityAssistPhysics,
+  REUSABLE_LANDING_VEHICLES,
+  calculatePropulsiveLandingPhysics,
   calculateReentryPlasmaPhysics,
   calculateDeepSpacePropulsion,
 } from '../src/physics/aerospace.js';
@@ -614,6 +616,30 @@ describe('Physics Validation Suite', () => {
 
       const v1 = SOLAR_SYSTEM_PROBES.find((p) => p.id === 'voyager-1')!;
       expect(v1.distanceAu).toBeGreaterThan(170);
+    });
+
+    it('solves reusable rocket suicide-burn altitude, TVC gimbal, and Starship Mechazilla catch vs late ignition', () => {
+      expect(REUSABLE_LANDING_VEHICLES.length).toBe(5);
+      const starshipNominal = calculatePropulsiveLandingPhysics('starship-sh', 1200, 145, 78, 8, 28);
+      expect(starshipNominal.outcome).toBe('MECHAZILLA CHOPSTICKS CATCH');
+      expect(starshipNominal.catchSuccess).toBe(true);
+      expect(starshipNominal.touchdownSpeedMs).toBeLessThan(3.0);
+
+      // Too-low ignition fails to arrest speed -> Hard Impact / RUD
+      const lateFalcon = calculatePropulsiveLandingPhysics('falcon-9', 350, 220, 90, 5, 14);
+      expect(lateFalcon.outcome).toBe('HARD IMPACT / RUD');
+      expect(lateFalcon.catchSuccess).toBe(false);
+      expect(lateFalcon.touchdownSpeedMs).toBeGreaterThan(20);
+
+      // Nominal Falcon 9 ASDS landing succeeds cleanly
+      const goodFalcon = calculatePropulsiveLandingPhysics('falcon-9', 1650, 185, 92, 6, 12);
+      expect(goodFalcon.outcome).toBe('PINPOINT PAD TOUCHDOWN');
+      expect(goodFalcon.catchSuccess).toBe(true);
+
+      // Starved propellant triggers mid-air fuel exhaustion
+      const starved = calculatePropulsiveLandingPhysics('starship-sh', 1400, 145, 80, 5, 2.0);
+      expect(starved.outcome).toBe('FUEL EXHAUSTED MID-AIR');
+      expect(starved.catchSuccess).toBe(false);
     });
   });
 });

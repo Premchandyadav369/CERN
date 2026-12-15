@@ -103,7 +103,11 @@ export const StarkArcReactorLab: React.FC = () => {
     let raf = 0;
 
     const draw = () => {
-      if (isPlaying && !reduceMotion && isVisible) {
+      if (isPlaying && !reduceMotion) {
+        raf = requestAnimationFrame(draw);
+      }
+      if (!isVisible) return;
+      if (isPlaying && !reduceMotion) {
         phaseRef.current += 0.032;
         pulseRef.current = Math.max(0.15, pulseRef.current * 0.972);
       }
@@ -481,10 +485,6 @@ export const StarkArcReactorLab: React.FC = () => {
       ctx.font = '600 10px monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`STARK INDUSTRIES × CERN CAD // MODULE: ${mode.toUpperCase()}`, 18, 22);
-
-      if (isPlaying && !reduceMotion && isVisible) {
-        raf = requestAnimationFrame(draw);
-      }
     };
 
     draw();

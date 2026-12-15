@@ -395,7 +395,7 @@ export default function PortfolioDossierPage() {
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">CI UNIT VERIFICATION</span>
-            <span className="text-emerald-400 font-bold text-base">37 / 37 Vitest PASS</span>
+            <span className="text-emerald-400 font-bold text-base">38 / 38 Vitest PASS</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">UNIFIED SIMULATION HUBS</span>
@@ -410,10 +410,10 @@ export default function PortfolioDossierPage() {
 
       <Eli5Card
         title="For Technical Reviewers: Why This Platform Separates Solvers From UI"
-        analogy="Most educational science apps hardcode visual animations separately from math, so graphs can lie when parameters change. PARTON runs one strict @cern-x/sim-core physics engine tested by 34 automated unit assertions—guaranteeing that every HiDPI canvas, KaTeX readout, and benchmark score computes identical physical truth."
+        analogy="Most educational science apps hardcode visual animations separately from math, so graphs can lie when parameters change. PARTON runs one strict @cern-x/sim-core physics engine tested by 38 automated unit assertions—guaranteeing that every HiDPI canvas, KaTeX readout, and benchmark score computes identical physical truth."
         keyPoints={[
           'Zero hardcoded fake answers: click Re-Run Live Browser Benchmarks below to execute @cern-x/sim-core directly in JS memory and verify tolerances.',
-          'Includes C++17 40 MHz FPGA Level-1 trigger emulation, Python two-loop RGE vacuum stability, Zod schema provenance, and 50-route health checks.'
+          'Includes C++17 40 MHz FPGA Level-1 trigger emulation, Python two-loop RGE vacuum stability, Zod schema provenance, and 62-route health checks.'
         ]}
         whatToTry="Click 'Re-Run Live Browser Benchmarks' below, filter by your CERN/engineering group, or export the signed verification JSON dossier!"
         citationLabel="Software Engineering Architecture & CERN Open Science Standards"

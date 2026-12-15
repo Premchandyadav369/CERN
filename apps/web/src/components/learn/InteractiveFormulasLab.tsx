@@ -18,6 +18,7 @@ import {
   calculateTidalDisruptionPhysics,
   calculateExoplanetTransitPhysics,
   calculateSpaceWeatherPhysics,
+  calculatePropulsiveLandingPhysics,
   asimovSignificance,
 } from '@cern-x/sim-core';
 import {
@@ -50,7 +51,8 @@ type SimKind =
   | 'tidal-spaghettification'
   | 'exoplanet-transit'
   | 'space-weather-cme'
-  | 'kepler-vis-viva';
+  | 'kepler-vis-viva'
+  | 'propulsive-landing';
 
 interface SimCanvasProps {
   kind: SimKind;
@@ -480,9 +482,40 @@ const FormulaSimCanvas: React.FC<SimCanvasProps> = ({ kind, paramA, paramB = 0, 
           ctx.fillStyle = '#00FF66';
           ctx.font = '600 9.5px monospace';
           ctx.fillText(`ORBIT a=${semiAu.toFixed(2)} AU -> VIS-VIVA v=${vKmS.toFixed(1)} km/s · T=${Math.pow(semiAu, 1.5).toFixed(2)} yr`, 14, 22);
+        } else if (kind === 'propulsive-landing') {
+          const cx = w * 0.5;
+          const groundY = h - 22;
+          const cycle = (t * 0.35) % 1;
+          const yShip = 38 + (1 - Math.pow(1 - cycle, 2)) * (groundY - 64);
+          // Chopsticks tower arms
+          const tx = cx + 44;
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(tx, groundY - 96, 12, 96);
+          ctx.strokeStyle = '#FBBF24';
+          ctx.lineWidth = 2.5;
+          const armSpread = cycle > 0.72 && paramB < 4.5 ? 6 : 16;
+          ctx.beginPath();
+          ctx.moveTo(tx, groundY - 56);
+          ctx.lineTo(cx - 12, groundY - 56 - armSpread);
+          ctx.moveTo(tx, groundY - 52);
+          ctx.lineTo(cx - 12, groundY - 52 + armSpread);
+          ctx.stroke();
+          // Descending Starship / Booster stack
+          ctx.fillStyle = '#E2E8F0';
+          ctx.fillRect(cx - 6, yShip - 18, 12, 34);
+          if (cycle > 0.38) {
+            drawAdditiveGlowDot(ctx, cx, yShip + 22, 14, '168, 85, 247', 0.9);
+          }
+          ctx.fillStyle = paramB <= 4.5 ? '#00FF66' : '#EF4444';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(
+            `h_ignite=${Math.round(paramA)} m -> TOUCHDOWN v=${paramB.toFixed(1)} m/s`,
+            14,
+            22
+          );
         }
       }
-      if (!reduceMotion && visible) raf = requestAnimationFrame(render);
+      if (!reduceMotion) raf = requestAnimationFrame(render);
     };
     render();
     return () => {
@@ -582,6 +615,10 @@ export const InteractiveFormulasLab: React.FC = () => {
   const [keplerSemiAu, setKeplerSemiAu] = useState<number>(1.0);
   const keplerSpeedKmS = 29.7847 / Math.sqrt(Math.max(0.35, keplerSemiAu));
 
+  // 16. Propulsive Landing & Mechazilla Catch
+  const [landAltM, setLandAltM] = useState<number>(1200);
+  const landRes = calculatePropulsiveLandingPhysics('starship-sh', landAltM, 145, 78, 8, 28);
+
   const showCard = (cat: Exclude<FormulaCategory, 'All'>, id: string) => {
     if (focusFormula && id === focusFormula) return true;
     return category === 'All' || category === cat;
@@ -602,7 +639,7 @@ export const InteractiveFormulasLab: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-black text-amber-300 font-mono text-[11px] font-semibold">
             <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Interactive Formula Lab — 15 Live Animated Physics Simulations + ELI5</span>
+            <span>Interactive Formula Lab — 16 Live Animated Physics Simulations + ELI5</span>
           </div>
           <FidelityBadge type="ANALYTIC" />
         </div>
@@ -1197,6 +1234,43 @@ export const InteractiveFormulasLab: React.FC = () => {
             </div>
             <Link href="/simulations?module=solar-system" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
               <Play className="w-3.5 h-3.5" /> <span>Launch Full NASA Solar System Orrery</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 16. Reusable Booster Suicide Burn & Mechazilla Catch */}
+        {showCard('Rockets & Space', 'propulsive-landing') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">16. Suicide-Burn &amp; Starship Catch Kinematics</h3>
+                <span className="text-[11px] font-mono text-amber-300">Reusable Recovery</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="h_{\text{burn}} = \frac{v_{\text{entry}}^2}{2\,a_{\text{net}}}, \qquad a_{\text{net}} = \frac{F\cos\theta + D_{\text{aero}}}{m} - g_0" displayMode />
+              </div>
+              <FormulaSimCanvas kind="propulsive-landing" paramA={landAltM} paramB={landRes.touchdownSpeedMs} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Firing landing engines too low fails to stop the booster before hitting the tower/droneship—timing the Suicide Burn stops a skyscraper at 0 m/s!
+              </div>
+              <ThresholdSlider
+                label="Landing Burn Ignition Height"
+                value={landAltM}
+                min={350}
+                max={2500}
+                step={50}
+                unit="m"
+                onChange={setLandAltM}
+                thresholdValue={Math.round(landRes.requiredIgnitionAltM)}
+                thresholdLabel="Min Suicide Burn"
+                zones={[
+                  { upTo: Math.max(350, Math.round(landRes.requiredIgnitionAltM) - 1), label: 'Hard Impact!', tone: 'critical', meaning: `Hits deck at ${landRes.touchdownSpeedMs.toFixed(1)} m/s—too low!` },
+                  { upTo: 2500, label: 'Mechazilla Catch OK', tone: 'nominal', meaning: `Stops smoothly at ${landRes.touchdownSpeedMs.toFixed(1)} m/s (${landRes.remainingFuelTons.toFixed(1)}t margin).` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=rocket-aero&sub=landing" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Starship &amp; Booster Landing Lab</span> <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         )}

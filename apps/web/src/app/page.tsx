@@ -595,20 +595,20 @@ export default function HomePage() {
                 <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-cern-cyan transition-colors duration-150">
                   <Rocket className="w-4 h-4" strokeWidth={1.5} />
                 </div>
-                <span className="text-xs font-mono text-amber-300">Static Fire + 9 Engines</span>
+                <span className="text-xs font-mono text-amber-300">Landing + 9 Engines</span>
               </div>
               <div>
                 <h3 className="text-base font-display font-semibold text-white group-hover:text-cern-cyan transition-colors duration-150">
-                  Rockets, Propellants &amp; Aero Hub
+                  Rockets, Re-Landing &amp; Aero Hub
                 </h3>
                 <p className="text-xs text-text-secondary mt-1.5 leading-relaxed font-sans">
-                  Merlin/Raptor/RS-25/ISRO CE-20 Payload Centre + live Static-Fire LOX/LH₂/LCH₄/RP-1
-                  propellant O/F test stand, jets &amp; Mach cones.
+                  Starship Mechazilla Catch &amp; Falcon 9 / New Glenn Re-Landing + Static-Fire LOX/LCH₄/RP-1
+                  O/F test stand, jets &amp; Mach cones.
                 </p>
               </div>
             </div>
             <div className="text-xs font-mono text-text-secondary group-hover:text-cern-cyan pt-2 border-t-2 border-black flex items-center justify-between transition-colors duration-150">
-              <span>Launch sequence &amp; propellant mix lab</span>
+              <span>Re-landing, launch &amp; propellant labs</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
             </div>
           </Link>

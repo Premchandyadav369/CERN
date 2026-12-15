@@ -43,6 +43,7 @@ const ROUTES = [
   '/simulations?module=universe-laws&sub=space-weather',
   '/simulations?module=universe-laws&sub=kessler',
   '/simulations?module=rocket-aero',
+  '/simulations?module=rocket-aero&sub=landing',
   '/simulations?module=rocket-aero&sub=slingshot',
   '/simulations?module=rocket-aero&sub=reentry',
   '/simulations?module=rocket-aero&sub=deep-propulsion',

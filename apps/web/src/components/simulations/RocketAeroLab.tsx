@@ -15,10 +15,13 @@ import {
   calculateGravityAssistPhysics,
   calculateReentryPlasmaPhysics,
   calculateDeepSpacePropulsion,
+  REUSABLE_LANDING_VEHICLES,
+  calculatePropulsiveLandingPhysics,
   type JetCycleType,
   type SlingshotPlanetId,
   type ReentryProfileId,
   type DeepPropulsionType,
+  type LandingVehicleId,
 } from '@cern-x/sim-core';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
@@ -49,10 +52,12 @@ import {
   Compass,
   Zap,
   Sparkles,
+  ArrowDownToLine,
 } from 'lucide-react';
 
 export type AeroSubTab =
   | 'rockets'
+  | 'landing'
   | 'test-stand'
   | 'slingshot'
   | 'reentry'
@@ -79,6 +84,16 @@ const ELI5_BY_AERO_TAB: Record<
       'Staging (dropping heavy empty tanks) + Fairing release (shedding nose shells in space) lets light upper stages reach 28,000 km/h orbital speed.',
     ],
     prompt: 'Pick Merlin 1D (9x Falcon 9), Raptor 3, or ISRO CE-20, select a Payload + Orbit target, and press Launch Mission Sequence!',
+  },
+  landing: {
+    title: 'ELI5: How SpaceX Catches Starship With Chopsticks & Lands Boosters Back From Space',
+    analogy:
+      'Throwing a skyscraper-tall booster back down from space and stopping it at exact 0 km/h on a tiny barge—or catching it mid-air between two metal tower arms ("Mechazilla chopsticks")—requires steering with waffle grid fins, flipping upright with gimbaled engines, and firing a precisely timed Suicide Burn!',
+    points: [
+      'Falcon 9 Hoverslam: Even 1 Merlin engine throttled down pushes harder than the empty booster weighs, so it CANNOT hover—velocity must reach 0 m/s right at deck contact!',
+      'Starship Belly-Flop & Chopsticks Catch: Starship falls sideways like a skydiver on 4 flaps to shed speed in air, flips upright onto 3 Raptor 3s, and settles gently onto Starbase catch pins.',
+    ],
+    prompt: 'Switch between Starship Super Heavy Catch, Starship Ship Belly-Flop, Falcon 9 ASDS Drone Ship, New Glenn, and Neutron—then tune Ignition Altitude or Crosswind!',
   },
   'test-stand': {
     title: 'ELI5: Rocket Engine Static-Fire Test Stand & Propellant Mixture Chemistry',
@@ -151,13 +166,14 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
   const [internalTab, setInternalTab] = useState<AeroSubTab>('rockets');
   const subTab = activeSubTab ?? internalTab;
 
-  // Sync deep-linked sub-tab (?sub=test-stand, rockets, slingshot, reentry, deep-propulsion, jets, aero)
+  // Sync deep-linked sub-tab (?sub=rockets, landing, test-stand, slingshot, reentry, deep-propulsion, jets, aero)
   useEffect(() => {
     if (embedded || typeof window === 'undefined') return;
     const sub = new URLSearchParams(window.location.search).get('sub') as AeroSubTab | null;
     if (
       sub &&
       (sub === 'rockets' ||
+        sub === 'landing' ||
         sub === 'test-stand' ||
         sub === 'slingshot' ||
         sub === 'reentry' ||
@@ -224,6 +240,27 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
   const [deepPropKg, setDeepPropKg] = useState<number>(1400);
   const [deepDryKg, setDeepDryKg] = useState<number>(1800);
 
+  // Reusable Booster Propulsive Re-Landing & Starship Mechazilla Catch State
+  const [landingVehicleId, setLandingVehicleId] = useState<LandingVehicleId>('starship-sh');
+  const [landingIgniteAltM, setLandingIgniteAltM] = useState<number>(1200);
+  const [landingEntrySpeedMs, setLandingEntrySpeedMs] = useState<number>(145);
+  const [landingThrottlePct, setLandingThrottlePct] = useState<number>(78);
+  const [landingWindMs, setLandingWindMs] = useState<number>(8);
+  const [landingReserveTons, setLandingReserveTons] = useState<number>(28);
+
+  const landing = useMemo(
+    () =>
+      calculatePropulsiveLandingPhysics(
+        landingVehicleId,
+        landingIgniteAltM,
+        landingEntrySpeedMs,
+        landingThrottlePct,
+        landingWindMs,
+        landingReserveTons
+      ),
+    [landingVehicleId, landingIgniteAltM, landingEntrySpeedMs, landingThrottlePct, landingWindMs, landingReserveTons]
+  );
+
   const slingshot = useMemo(
     () => calculateGravityAssistPhysics(slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS),
     [slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS]
@@ -287,9 +324,15 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef<number>(0);
   const launchProgressRef = useRef<number>(0.18); // 0 -> 1 orbital mission sequence
+  const landingProgressRef = useRef<number>(0.42); // 0 -> 1 descent/flip/burn/catch sequence
 
   const triggerLaunchSequence = () => {
     launchProgressRef.current = 0.02;
+    setIsPlaying(true);
+  };
+
+  const triggerLandingSequence = () => {
+    landingProgressRef.current = 0.02;
     setIsPlaying(true);
   };
 
@@ -313,6 +356,31 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         dotY: 84 - Math.min(72, (mission.twoStageDeltaVKmS / 18) * 72),
         threshY: 84 - Math.min(72, (selectedOrbit.requiredDeltaVKmS / 18) * 72),
         threshLabel: `${selectedOrbit.id.toUpperCase()} ${selectedOrbit.requiredDeltaVKmS} km/s`,
+      };
+    }
+    if (subTab === 'landing') {
+      for (let i = 0; i <= 28; i++) {
+        const vSpd = 60 + (i / 28) * 220;
+        const hReq = calculatePropulsiveLandingPhysics(
+          landingVehicleId,
+          landingIgniteAltM,
+          vSpd,
+          landingThrottlePct,
+          landingWindMs,
+          landingReserveTons
+        ).requiredIgnitionAltM;
+        const x = 14 + ((vSpd - 60) / 220) * 252;
+        const y = 84 - Math.min(72, (hReq / 3500) * 72);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return {
+        title: `Suicide-Burn Ignition Height vs Terminal Speed (${landing.vehicleSpec.vehicle})`,
+        legend: 'h_ignite (m)',
+        path: pts.join(' '),
+        dotX: 14 + ((Math.max(60, Math.min(280, landingEntrySpeedMs)) - 60) / 220) * 252,
+        dotY: 84 - Math.min(72, (landingIgniteAltM / 3500) * 72),
+        threshY: 84 - Math.min(72, (Math.min(3500, landing.requiredIgnitionAltM) / 3500) * 72),
+        threshLabel: `Min Ignite ${Math.round(landing.requiredIgnitionAltM)} m`,
       };
     }
     if (subTab === 'test-stand') {
@@ -423,7 +491,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       threshY: null as number | null,
       threshLabel: '',
     };
-  }, [subTab, selectedEngine, clusterCount, propellantTons, selectedOrbit, payloadTons, mission.twoStageDeltaVKmS, jetAltKm, aoaDeg, wingAreaM2, jetCycle, mach, aero, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire, slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS, slingshot, reentryProfile, reentryVelKmS, reentryGammaDeg, reentryNoseM, reentry, deepPropType, reactorPowerKw, deepPropKg, deepDryKg, deepProp]);
+  }, [subTab, selectedEngine, clusterCount, propellantTons, selectedOrbit, payloadTons, mission.twoStageDeltaVKmS, jetAltKm, aoaDeg, wingAreaM2, jetCycle, mach, aero, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire, slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS, slingshot, reentryProfile, reentryVelKmS, reentryGammaDeg, reentryNoseM, reentry, deepPropType, reactorPowerKw, deepPropKg, deepDryKg, deepProp, landingVehicleId, landingIgniteAltM, landingEntrySpeedMs, landingThrottlePct, landingWindMs, landingReserveTons, landing]);
 
   // Cinema-Grade HiDPI 60 FPS Aerospace & Launch Pad Mission Canvas
   useEffect(() => {
@@ -435,13 +503,24 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
     });
 
     let raf = 0;
+    let lastTs = performance.now();
 
-    const render = () => {
-      if (isPlaying && !reduceMotion && isVisible) {
-        phaseRef.current += 0.04;
-        // Loop launch progress smoothly through staging & payload release
-        launchProgressRef.current += 0.0022;
-        if (launchProgressRef.current > 1.05) launchProgressRef.current = 0.0;
+    const render = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.008, (now - lastTs) / 1000));
+      lastTs = now;
+
+      if (isPlaying && !reduceMotion) {
+        raf = requestAnimationFrame(render);
+      }
+      if (!isVisible) return;
+
+      if (isPlaying && !reduceMotion) {
+        phaseRef.current += 2.4 * dt;
+        // Loop launch & landing sequences deterministically in real wall-clock seconds (~5-6s cycle)
+        launchProgressRef.current += 0.16 * dt;
+        if (launchProgressRef.current > 1.12) launchProgressRef.current = 0.0;
+        landingProgressRef.current += 0.19 * dt;
+        if (landingProgressRef.current > 1.18) landingProgressRef.current = 0.0;
       }
 
       const vp = setupHiDpiCanvas(canvas, 640, 390);
@@ -449,6 +528,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       const { ctx, width: w, height: h } = vp;
       const t = phaseRef.current;
       const lp = Math.min(1, launchProgressRef.current);
+      const dp = Math.min(1, landingProgressRef.current);
 
       drawCernGridBackdrop(ctx, w, h, {
         accentColor: subTab === 'aero' ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255, 176, 32, 0.075)',
@@ -1357,6 +1437,285 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
           24,
           stripTop + 21
         );
+      } else if (subTab === 'landing') {
+        // === REUSABLE BOOSTER PROPULSIVE RE-LANDING & MECHAZILLA CHOPSTICKS CATCH ===
+        const spec = landing.vehicleSpec;
+        const isTowerCatch = spec.recoveryMethod === 'MECHAZILLA CHOPSTICKS';
+        const groundY = h - 68;
+        const padX = isTowerCatch ? w * 0.44 : w * 0.5;
+        const topSkyY = 66;
+        const catchArmY = groundY - 74;
+        const contactBaseY = isTowerCatch ? catchArmY + 12 : groundY - 8;
+
+        // 1. Atmospheric Entry Layer Backdrop & Crosswind Shear Arrows
+        const windArrows = Math.max(0, Math.min(4, Math.floor(landingWindMs / 6)));
+        for (let wa = 0; wa < windArrows; wa++) {
+          const wy = 92 + wa * 46;
+          const wx = ((t * (18 + landingWindMs * 1.4) + wa * 140) % (w - 80)) + 28;
+          drawVectorArrow(ctx, wx, wy, wx + 28, wy, 'rgba(56, 189, 248, 0.35)', 1.2, 5);
+        }
+
+        // 2. Landing Infrastructure: Starbase Mechazilla Tower OR Autonomous Ocean Droneship
+        if (isTowerCatch) {
+          const towerX = padX + 54;
+          // Starbase Orbit Mount Pedestal
+          ctx.fillStyle = '#1E293B';
+          ctx.strokeStyle = '#64748B';
+          ctx.lineWidth = 1.6;
+          ctx.fillRect(padX - 38, groundY - 22, 76, 22);
+          ctx.strokeRect(padX - 38, groundY - 22, 76, 22);
+
+          // Main Steel Lattice Integration Tower
+          ctx.fillStyle = '#0F172A';
+          ctx.strokeStyle = '#94A3B8';
+          ctx.fillRect(towerX, groundY - 178, 32, 178);
+          ctx.strokeRect(towerX, groundY - 178, 32, 178);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.beginPath();
+          for (let seg = 0; seg < 7; seg++) {
+            const sy = groundY - seg * 25;
+            ctx.moveTo(towerX, sy);
+            ctx.lineTo(towerX + 32, sy - 25);
+            ctx.moveTo(towerX + 32, sy);
+            ctx.lineTo(towerX, sy - 25);
+          }
+          ctx.stroke();
+
+          // Mechazilla Hydraulic Catch Carriage & Sweeping Chopsticks Arms
+          const armCloseFrac = dp > 0.72 && landing.catchSuccess ? Math.min(1, (dp - 0.72) / 0.18) : 0;
+          const armSpread = 22 - armCloseFrac * 12;
+          ctx.fillStyle = '#F59E0B';
+          ctx.fillRect(towerX - 4, catchArmY - 12, 40, 14);
+          ctx.strokeStyle = '#FBBF24';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(towerX, catchArmY - 6);
+          ctx.lineTo(padX - 24, catchArmY - armSpread * 0.2);
+          ctx.moveTo(towerX, catchArmY - 2);
+          ctx.lineTo(padX - 24, catchArmY + armSpread * 0.55);
+          ctx.stroke();
+          ctx.lineWidth = 1.5;
+
+          drawCanvasTag(ctx, towerX + 16, groundY - 190, 'MECHAZILLA TOWER', '#FBBF24', 'center');
+        } else {
+          // Ocean Waves + ASDS Autonomous Droneship / Jacklyn Barge Deck
+          const swell = Math.sin(t * 2.1) * 2.5;
+          ctx.fillStyle = 'rgba(14, 116, 144, 0.25)';
+          ctx.fillRect(20, groundY + 4, w - 40, 18);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.beginPath();
+          for (let ox = 20; ox <= w - 20; ox += 16) {
+            const oy = groundY + 4 + Math.sin(ox * 0.05 + t * 2.5) * 2.2;
+            if (ox === 20) ctx.moveTo(ox, oy);
+            else ctx.lineTo(ox, oy);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = '#1E293B';
+          ctx.strokeStyle = '#00E5FF';
+          ctx.lineWidth = 1.8;
+          ctx.fillRect(padX - 88, groundY - 8 + swell * 0.4, 176, 14);
+          ctx.strokeRect(padX - 88, groundY - 8 + swell * 0.4, 176, 14);
+          ctx.fillStyle = '#FBBF24';
+          ctx.fillRect(padX - 24, groundY - 9 + swell * 0.4, 48, 2.5);
+          drawCanvasTag(
+            ctx,
+            padX,
+            groundY + 12,
+            spec.recoveryMethod === 'JACKLYN BARGE PAD' ? 'JACKLYN SEA BARGE' : 'ASDS DRONESHIP',
+            '#38BDF8',
+            'center'
+          );
+        }
+
+        // Concrete / Steel Ground Horizon
+        ctx.fillStyle = '#09111E';
+        ctx.fillRect(16, groundY + 16, w - 32, 4);
+
+        // 3. Kinematic Trajectory Curve (Descent Deceleration Profile)
+        const easeDecel = 1 - Math.pow(1 - Math.min(1, dp / 0.94), 2.15);
+        const crashDrop = !landing.catchSuccess && dp > 0.85 ? (dp - 0.85) * 40 : 0;
+        const shipCenterY = topSkyY + easeDecel * (contactBaseY - 38 - topSkyY) + crashDrop;
+        const driftScale = (landing.lateralDriftM / 3.0) * 18;
+        const shipCenterX = padX - 18 * (1 - easeDecel) + easeDecel * (landing.catchSuccess ? 0 : driftScale);
+
+        // Starship Upper Stage 90deg -> 0deg Flip vs Vertical Booster Entry Angle
+        let rotRad = 0;
+        if (spec.hasBellyFlopFlip) {
+          if (dp < 0.42) rotRad = Math.PI * 0.48;
+          else if (dp < 0.64) rotRad = Math.PI * 0.48 * (1 - (dp - 0.42) / 0.22);
+          else rotRad = (landing.tvcGimbalDeg * Math.PI) / 180 * (1 - dp) * 0.45;
+        } else {
+          rotRad = ((landing.tvcGimbalDeg * Math.PI) / 180) * (1 - Math.max(0, (dp - 0.7) / 0.3)) * 0.55;
+        }
+
+        // Laser Altimeter Radar Cone beneath Vehicle
+        if (dp < 0.92) {
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.28)';
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(shipCenterX, shipCenterY + 20);
+          ctx.lineTo(padX - 12, groundY - 8);
+          ctx.moveTo(shipCenterX, shipCenterY + 20);
+          ctx.lineTo(padX + 12, groundY - 8);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Draw Vehicle + Flaps / Grid Fins + Legs + Gimbaled Engine Plume
+        ctx.save();
+        ctx.translate(shipCenterX, shipCenterY);
+        ctx.rotate(rotRad);
+
+        const bodyH = spec.id === 'starship-sh' ? 76 : spec.id === 'new-glenn' ? 66 : 58;
+        const bodyW = spec.diameterM >= 7 ? 17 : 11;
+
+        // Fuselage Stainless / Carbon-Composite Body
+        const bodyGrad = ctx.createLinearGradient(-bodyW / 2, 0, bodyW / 2, 0);
+        if (spec.id === 'neutron') {
+          bodyGrad.addColorStop(0, '#334155');
+          bodyGrad.addColorStop(0.5, '#64748B');
+          bodyGrad.addColorStop(1, '#0F172A');
+        } else if (spec.hasBellyFlopFlip) {
+          bodyGrad.addColorStop(0, '#111827'); // Black silica heat tiles side
+          bodyGrad.addColorStop(0.55, '#E2E8F0');
+          bodyGrad.addColorStop(1, '#94A3B8');
+        } else {
+          bodyGrad.addColorStop(0, '#94A3B8');
+          bodyGrad.addColorStop(0.5, '#F8FAFC');
+          bodyGrad.addColorStop(1, '#475569');
+        }
+        ctx.fillStyle = bodyGrad;
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(-bodyW / 2, -bodyH / 2, bodyW, bodyH);
+        ctx.strokeRect(-bodyW / 2, -bodyH / 2, bodyW, bodyH);
+
+        // Nosecone for Starship Upper Stage OR Top Interstage + Deployed Grid Fins for Boosters
+        if (spec.hasBellyFlopFlip) {
+          ctx.beginPath();
+          ctx.moveTo(-bodyW / 2, -bodyH / 2);
+          ctx.quadraticCurveTo(0, -bodyH / 2 - 22, bodyW / 2, -bodyH / 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Forward & Aft Aerodynamic Flaps
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(-bodyW / 2 - 6, -bodyH / 2 + 4, 6, 12);
+          ctx.fillRect(bodyW / 2, -bodyH / 2 + 4, 6, 12);
+          ctx.fillRect(-bodyW / 2 - 8, bodyH / 2 - 18, 8, 16);
+          ctx.fillRect(bodyW / 2, bodyH / 2 - 18, 8, 16);
+        } else {
+          // Deployed Waffle Grid Fins at top of booster
+          ctx.fillStyle = '#0F172A';
+          ctx.strokeStyle = '#00E5FF';
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(-bodyW / 2 - 9, -bodyH / 2 + 5, 9, 6);
+          ctx.strokeRect(-bodyW / 2 - 9, -bodyH / 2 + 5, 9, 6);
+          ctx.fillRect(bodyW / 2, -bodyH / 2 + 5, 9, 6);
+          ctx.strokeRect(bodyW / 2, -bodyH / 2 + 5, 9, 6);
+        }
+
+        // Deploying Carbon Landing Legs (Falcon 9, New Glenn, Neutron)
+        if (!isTowerCatch) {
+          const legDeploy = dp > 0.66 ? Math.min(1, (dp - 0.66) / 0.2) : 0;
+          const legAng = 0.12 + legDeploy * 0.82;
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 2.4;
+          for (const side of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(side * (bodyW / 2), bodyH / 2 - 4);
+            ctx.lineTo(
+              side * (bodyW / 2 + Math.sin(legAng) * 18),
+              bodyH / 2 - 4 + Math.cos(legAng * 0.65) * 14
+            );
+            ctx.stroke();
+          }
+          ctx.lineWidth = 1.4;
+        }
+
+        // Active Propulsive Landing Burn Engine Plume (ignites at dp >= 0.40 unless fuel exhausted!)
+        const fuelCutOff = landing.outcome === 'FUEL EXHAUSTED MID-AIR' && dp > 0.74;
+        const engineFiring = dp >= 0.38 && dp <= 0.94 && !fuelCutOff;
+        if (engineFiring) {
+          const tvcTilt = (landing.tvcGimbalDeg * Math.PI) / 180 * 0.55;
+          ctx.save();
+          ctx.translate(0, bodyH / 2);
+          ctx.rotate(-tvcTilt);
+          const plumeLen = 36 + (landingThrottlePct / 100) * 34 + Math.sin(t * 28) * 5;
+          drawAdditiveGlowDot(ctx, 0, 8, 16, spec.flameRgb, 0.95);
+          for (let d = 1; d <= 4; d++) {
+            const py = (d / 4.5) * plumeLen;
+            const alpha = Math.max(0.2, 1 - d * 0.22);
+            drawAdditiveGlowDot(ctx, 0, py, 10 * alpha, spec.flameRgb, alpha);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Pad / Deck Backwash Exhaust Spray when close to deck (dp > 0.76)
+        if (dp > 0.76 && dp < 0.96 && landing.catchSuccess) {
+          const sprayY = isTowerCatch ? groundY - 22 : groundY - 8;
+          for (const dir of [-1, 1]) {
+            const sx = padX + dir * (16 + ((dp - 0.76) * 260));
+            drawAdditiveGlowDot(ctx, sx, sprayY, 12, '226, 232, 240', 0.55);
+          }
+        }
+
+        // Terminal Status Banner inside Sky (Touchdown Lock OR RUD Alert)
+        const remFrac = Math.max(0, 1 - easeDecel);
+        const curAltM = Math.round(landingIgniteAltM * remFrac);
+        const curSpdMs = Math.round(
+          dp < 0.38
+            ? landingEntrySpeedMs
+            : landing.touchdownSpeedMs + (landingEntrySpeedMs - landing.touchdownSpeedMs) * remFrac
+        );
+
+        drawCanvasTag(
+          ctx,
+          18,
+          44,
+          `ALT: ${curAltM} m · V_z: -${curSpdMs} m/s · TVC: ${landing.tvcGimbalDeg.toFixed(1)}°`,
+          '#00E5FF',
+          'left',
+          'rgba(0, 229, 255, 0.35)'
+        );
+
+        if (dp >= 0.88) {
+          drawAdditiveGlowDot(
+            ctx,
+            padX,
+            contactBaseY - 12,
+            26,
+            landing.catchSuccess ? '0, 255, 102' : '239, 68, 68',
+            0.55
+          );
+          drawCanvasTag(
+            ctx,
+            padX,
+            34,
+            landing.catchSuccess
+              ? `${landing.outcome} · ${landing.touchdownSpeedMs.toFixed(1)} m/s`
+              : `${landing.outcome} (${landing.touchdownSpeedMs.toFixed(0)} m/s!)`,
+            landing.catchSuccess ? '#00FF66' : '#FCA5A5',
+            'center',
+            landing.catchSuccess ? '#00FF66' : '#EF4444'
+          );
+        }
+
+        const stripTop = h - 50;
+        ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+        ctx.fillRect(16, stripTop, w - 32, 34);
+        ctx.strokeStyle = landing.catchSuccess ? 'rgba(0, 255, 102, 0.45)' : 'rgba(239, 68, 68, 0.55)';
+        ctx.strokeRect(16, stripTop, w - 32, 34);
+        ctx.fillStyle = landing.catchSuccess ? '#00FF66' : '#FCA5A5';
+        ctx.font = '600 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `${spec.vehicle.toUpperCase()} · SUICIDE BURN MIN: ${Math.round(landing.requiredIgnitionAltM)}m · TWR: ${landing.effectiveTwr.toFixed(2)}× · FUEL LEFT: ${landing.remainingFuelTons.toFixed(1)}t`,
+          24,
+          stripTop + 21
+        );
       }
 
       // Top Left Telemetry Badge
@@ -1364,18 +1723,14 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       ctx.font = '600 10px monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`PARTON × AEROSPACE CAD // ${subTab.toUpperCase()}`, 18, 22);
-
-      if (isPlaying && !reduceMotion && isVisible) {
-        raf = requestAnimationFrame(render);
-      }
     };
 
-    render();
+    raf = requestAnimationFrame(render);
     return () => {
       cancelAnimationFrame(raf);
       cleanupVis();
     };
-  }, [subTab, isPlaying, selectedEngine, clusterCount, throttlePct, rocket, mission, aero, mach, aoaDeg, jetCycle, payloadTons, selectedOrbit, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire, reduceMotion, slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS, slingshot, reentryProfile, reentryVelKmS, reentryGammaDeg, reentryNoseM, reentry, deepPropType, reactorPowerKw, deepPropKg, deepDryKg, deepProp]);
+  }, [subTab, isPlaying, selectedEngine, clusterCount, throttlePct, rocket, mission, aero, mach, aoaDeg, jetCycle, payloadTons, selectedOrbit, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire, reduceMotion, slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS, slingshot, reentryProfile, reentryVelKmS, reentryGammaDeg, reentryNoseM, reentry, deepPropType, reactorPowerKw, deepPropKg, deepDryKg, deepProp, landingVehicleId, landingIgniteAltM, landingEntrySpeedMs, landingThrottlePct, landingWindMs, landingReserveTons, landing]);
 
   const eli5 = ELI5_BY_AERO_TAB[subTab];
 
@@ -1396,6 +1751,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             {[
               { id: 'rockets' as const, label: 'Rocket & Payload Centre', icon: Rocket },
+              { id: 'landing' as const, label: 'Starship Catch & Booster Re-Landing', icon: ArrowDownToLine },
               { id: 'test-stand' as const, label: 'Static Fire Propellant Stand', icon: FlaskConical },
               { id: 'slingshot' as const, label: 'Gravity Assist & Oberth Slingshot', icon: Compass },
               { id: 'reentry' as const, label: 'Re-entry Heat Shield Plasma', icon: Sparkles },
@@ -1522,6 +1878,52 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         </div>
       )}
 
+      {/* Reusable Booster Recovery Fleet Matrix */}
+      {subTab === 'landing' && (
+        <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span className="text-white font-semibold flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-cern-cyan" />
+              <span>Reusable Booster Fleet — Mechazilla Tower Catch, Belly-Flop Flip &amp; Sea Barge Landings</span>
+            </span>
+            <span className="text-[10px] text-emerald-400">
+              {landing.vehicleSpec.agency} · {landing.vehicleSpec.recoveryMethod}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs font-mono">
+            {REUSABLE_LANDING_VEHICLES.map((v) => {
+              const active = v.id === landingVehicleId;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => {
+                    setLandingVehicleId(v.id);
+                    setLandingIgniteAltM(v.defaultIgniteAltM);
+                    setLandingEntrySpeedMs(v.defaultEntrySpeedMs);
+                    setLandingReserveTons(v.defaultReserveTons);
+                    setLandingThrottlePct(v.id === 'falcon-9' ? 92 : 78);
+                    triggerLandingSequence();
+                  }}
+                  className={`p-2.5 border-2 border-black text-left cursor-pointer transition-colors duration-150 ${
+                    active
+                      ? 'bg-cern-cyan text-black font-semibold shadow-[2px_2px_0px_#000]'
+                      : 'bg-canvas-sub text-text-secondary hover:text-white hover:bg-canvas-raised'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[10px] opacity-85">
+                    <span>{v.agency}</span>
+                    <span>{v.dryMassTons}t Dry</span>
+                  </div>
+                  <div className="text-xs font-bold mt-0.5 truncate">{v.vehicle}</div>
+                  <div className="text-[10px] opacity-80 truncate">{v.stageLabel}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Static Fire Propellant Mixture Matrix */}
       {subTab === 'test-stand' && (
         <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-2.5">
@@ -1621,6 +2023,114 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                 onChange={setThrottlePct}
                 zones={[
                   { upTo: 109, label: 'Throttle Active', tone: 'nominal', meaning: `Chamber runs at ${Math.round(rocket.massFlowKgS)} kg/s mass flow.` },
+                ]}
+              />
+            </>
+          )}
+
+          {subTab === 'landing' && (
+            <>
+              <ThresholdSlider
+                label="Suicide-Burn Ignition Altitude"
+                value={landingIgniteAltM}
+                min={300}
+                max={3500}
+                step={50}
+                unit="m"
+                onChange={setLandingIgniteAltM}
+                thresholdValue={Math.round(landing.requiredIgnitionAltM)}
+                thresholdLabel="Min Suicide Burn"
+                zones={[
+                  {
+                    upTo: Math.max(300, Math.round(landing.requiredIgnitionAltM) - 1),
+                    label: 'Ignited Too Low!',
+                    tone: 'critical',
+                    meaning: `Vehicle slams into deck at ${landing.touchdownSpeedMs.toFixed(1)} m/s—raise ignition height above ${Math.round(landing.requiredIgnitionAltM)} m!`,
+                  },
+                  {
+                    upTo: 3500,
+                    label: 'Safe Capture Window',
+                    tone: 'nominal',
+                    meaning: `Stops cleanly within ${landing.burnDurationSec.toFixed(1)} s with ${landing.remainingFuelTons.toFixed(1)}t fuel left.`,
+                  },
+                ]}
+              />
+              <ThresholdSlider
+                label="Terminal Entry Speed (Pre-Burn)"
+                value={landingEntrySpeedMs}
+                min={60}
+                max={280}
+                step={5}
+                unit="m/s"
+                onChange={setLandingEntrySpeedMs}
+                zones={[
+                  {
+                    upTo: 280,
+                    label: 'Kinetic Energy',
+                    tone: 'discovery',
+                    meaning: `Requires ${Math.round(landing.requiredIgnitionAltM)} m minimum stopping distance at current throttle.`,
+                  },
+                ]}
+              />
+              <ThresholdSlider
+                label="Landing Engine Throttle"
+                value={landingThrottlePct}
+                min={40}
+                max={100}
+                step={2}
+                unit="%"
+                onChange={setLandingThrottlePct}
+                zones={[
+                  {
+                    upTo: 100,
+                    label: `TWR ${landing.effectiveTwr.toFixed(2)}×`,
+                    tone: landing.effectiveTwr >= 1.05 ? 'nominal' : 'critical',
+                    meaning: `${Math.round(landing.landingThrustKn).toLocaleString()} kN braking thrust (peak ${landing.peakLandingG.toFixed(1)} g).`,
+                  },
+                ]}
+              />
+              <ThresholdSlider
+                label="Crosswind Shear & Reserve Fuel"
+                value={landingWindMs}
+                min={0}
+                max={30}
+                step={1}
+                unit="m/s"
+                onChange={setLandingWindMs}
+                thresholdValue={20}
+                thresholdLabel="Catch Drift Limit"
+                zones={[
+                  {
+                    upTo: 20,
+                    label: 'TVC Gimbal Trim',
+                    tone: 'nominal',
+                    meaning: `Nozzles gimbal ${landing.tvcGimbalDeg.toFixed(1)}° into wind (lateral error ${landing.lateralDriftM.toFixed(2)} m).`,
+                  },
+                  {
+                    upTo: 30,
+                    label: 'Excess Lateral Drift',
+                    tone: 'critical',
+                    meaning: `Crosswind pushes booster ${landing.lateralDriftM.toFixed(2)} m off centerline!`,
+                  },
+                ]}
+              />
+              <ThresholdSlider
+                label="Landing Propellant Tank Reserve"
+                value={landingReserveTons}
+                min={2}
+                max={45}
+                step={0.5}
+                unit="t"
+                onChange={setLandingReserveTons}
+                thresholdValue={Math.max(2, Number(landing.propellantConsumedTons.toFixed(1)))}
+                thresholdLabel="Burn Fuel Need"
+                zones={[
+                  {
+                    upTo: 45,
+                    label: landing.remainingFuelTons > 0 ? 'Margin OK' : 'Empty Tank!',
+                    tone: landing.outcome === 'FUEL EXHAUSTED MID-AIR' ? 'critical' : 'nominal',
+                    meaning: `Consumes ${landing.propellantConsumedTons.toFixed(1)}t over ${landing.burnDurationSec.toFixed(1)} s descent burn.`,
+                  },
                 ]}
               />
             </>
@@ -1973,6 +2483,8 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
               tex={
                 subTab === 'rockets'
                   ? '\\Delta v = I_{\\text{sp}}\\,g_0\\,\\ln\\left(\\frac{m_{\\text{wet}}}{m_{\\text{dry}}}\\right), \\qquad \\text{TWR} = \\frac{F_{\\text{cluster}}}{m_{\\text{pad}}\\,g_0}'
+                  : subTab === 'landing'
+                  ? 'h_{\\text{burn}} = \\frac{v_{\\text{entry}}^2}{2\\,a_{\\text{net}}}, \\qquad a_{\\text{net}} = \\frac{F\\cos\\theta_{\\text{TVC}} + D_{\\text{aero}}}{m} - g_0'
                   : subTab === 'test-stand'
                   ? 'c^* = \\frac{P_c\\,A_t}{\\dot{m}} \\propto \\sqrt{\\frac{T_c}{M_{\\text{mol}}}}, \\qquad I_{\\text{sp}} = \\frac{c^*\\,C_F}{g_0}'
                   : subTab === 'slingshot'
@@ -1996,6 +2508,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black text-xs font-mono">
               <span className="text-white font-semibold">
                 {subTab === 'rockets' && `Mission Control: ${clusterCount}× ${selectedEngine.name} -> ${selectedPayload.name}`}
+                {subTab === 'landing' && `Propulsive Recovery: ${landing.vehicleSpec.vehicle} (${landing.vehicleSpec.recoveryMethod})`}
                 {subTab === 'test-stand' && `Static-Fire Stand: ${selectedMixture.name} @ O/F ${ofRatio.toFixed(2)} (${chamberPressureBar} bar)`}
                 {subTab === 'slingshot' && `Interplanetary Slingshot: ${slingshot.planetName} Gravity Assist + Oberth`}
                 {subTab === 'reentry' && `Heat-Shield Tunnel: ${reentry.profileLabel} (${reentryVelKmS.toFixed(1)} km/s)`}
@@ -2012,6 +2525,16 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Launch Mission Sequence</span>
+                  </button>
+                )}
+                {subTab === 'landing' && (
+                  <button
+                    type="button"
+                    onClick={triggerLandingSequence}
+                    className="px-2.5 py-1 bg-cern-cyan hover:bg-sky-300 text-black font-semibold border border-black cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Replay Descent &amp; Catch</span>
                   </button>
                 )}
                 <button
@@ -2051,6 +2574,31 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                     <span className="text-text-muted block text-[10px]">Mission Verdict</span>
                     <span className={mission.payloadDelivered ? 'text-emerald-400 font-semibold' : 'text-amber-300 font-semibold'}>
                       {mission.payloadDelivered ? 'IN ORBIT' : 'NEED MORE Δv'}
+                    </span>
+                  </div>
+                </>
+              ) : subTab === 'landing' ? (
+                <>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Min Suicide-Burn Alt</span>
+                    <span className="text-cern-cyan font-semibold">{Math.round(landing.requiredIgnitionAltM)} m</span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Touchdown Speed</span>
+                    <span className={landing.touchdownSpeedMs <= 4.5 ? 'text-emerald-400 font-semibold' : 'text-red-400 font-semibold'}>
+                      {landing.touchdownSpeedMs.toFixed(2)} m/s
+                    </span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">TVC Gimbal / Drift</span>
+                    <span className="text-white font-semibold">
+                      {landing.tvcGimbalDeg.toFixed(1)}° · {landing.lateralDriftM.toFixed(2)} m
+                    </span>
+                  </div>
+                  <div className="p-2.5 bg-canvas-sub border border-black">
+                    <span className="text-text-muted block text-[10px]">Recovery Verdict</span>
+                    <span className={landing.catchSuccess ? 'text-emerald-400 font-semibold' : 'text-red-400 font-semibold'}>
+                      {landing.outcome}
                     </span>
                   </div>
                 </>
@@ -2168,6 +2716,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             <div
               className={`p-3 border-2 border-black text-xs font-sans flex items-start gap-2 ${
                 (subTab === 'rockets' && !mission.payloadDelivered) ||
+                (subTab === 'landing' && !landing.catchSuccess) ||
                 (subTab === 'test-stand' && staticFire.chamberMeltWarning) ||
                 (subTab === 'slingshot' && slingshot.crashesIntoPlanet) ||
                 (subTab === 'reentry' && reentry.thermalOverloadRisk) ||
@@ -2178,6 +2727,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
               }`}
             >
               {(subTab === 'rockets' && !mission.payloadDelivered) ||
+              (subTab === 'landing' && !landing.catchSuccess) ||
               (subTab === 'test-stand' && staticFire.chamberMeltWarning) ||
               (subTab === 'slingshot' && slingshot.crashesIntoPlanet) ||
               (subTab === 'reentry' && reentry.thermalOverloadRisk) ||
@@ -2193,6 +2743,10 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                     (mission.payloadDelivered
                       ? `Orbit Achieved: ${payloadTons.toFixed(1)}t Payload Deployed to ${selectedOrbit.label}!`
                       : `Payload Margin Short: Needs ${selectedOrbit.requiredDeltaVKmS} km/s (Current ${mission.twoStageDeltaVKmS.toFixed(1)} km/s)`)}
+                  {subTab === 'landing' &&
+                    (landing.catchSuccess
+                      ? `${landing.outcome}: ${landing.vehicleSpec.vehicle} Recovered Safely (${landing.touchdownSpeedMs.toFixed(1)} m/s)!`
+                      : `${landing.outcome}: Touchdown ${landing.touchdownSpeedMs.toFixed(1)} m/s / Drift ${landing.lateralDriftM.toFixed(1)} m`)}
                   {subTab === 'test-stand' &&
                     (staticFire.chamberMeltWarning
                       ? `TEST STAND ABORT ALERT: Oxidizer-Rich / Overpressure Chamber Melt Risk (${Math.round(staticFire.chamberTempK)} K)`
@@ -2212,6 +2766,8 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
                 <span>
                   {subTab === 'rockets' &&
                     `${selectedEngine.agency} ${selectedEngine.name}: ${selectedPayload.summary} Payload accounts for just ${mission.payloadFractionPct.toFixed(2)}% of the ${Math.round(mission.padTotalMassTons)}t total pad stack!`}
+                  {subTab === 'landing' &&
+                    `${landing.vehicleSpec.summary} Required burn start ${Math.round(landing.requiredIgnitionAltM)} m vs set ${landingIgniteAltM} m (${landing.burnDurationSec.toFixed(1)} s burn, ${landing.propellantConsumedTons.toFixed(1)}t propellant used, ${landing.peakLandingG.toFixed(1)} g peak).`}
                   {subTab === 'test-stand' &&
                     `${selectedMixture.description} At O/F = ${ofRatio.toFixed(2)} and ${chamberPressureBar} bar, choked mass flow is ${Math.round(staticFire.massFlowKgS)} kg/s with ${staticFire.shockDiamondCount} visible Mach shock diamonds.`}
                   {subTab === 'slingshot' &&

@@ -77,6 +77,7 @@ const NAV_GROUPS: NavGroup[] = [
     subLinks: [
       { href: '/simulations', label: '30 Interactive Physics Hubs' },
       { href: '/simulations?module=solar-system', label: 'Solar System Simulator (NASA)' },
+      { href: '/simulations?module=rocket-aero&sub=landing', label: 'Starship Catch & Booster Landing' },
       { href: '/simulations?module=rocket-aero', label: 'Rockets & Propellant Test Stand' },
       { href: '/simulations?module=universe-laws', label: 'Black Holes, Wormholes & Space' },
       { href: '/ai-lab', label: 'AI TriggerMind & Copilot' },

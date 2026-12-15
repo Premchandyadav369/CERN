@@ -154,7 +154,7 @@ function SimulationsContent() {
     { id: 'feynman', category: 'quantum' as SimCategory, label: 'Feynman S-Matrix', icon: GitBranch, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'sm-3d', category: 'quantum' as SimCategory, label: '3D Standard Model', icon: Atom, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'higgs-ewsb', category: 'quantum' as SimCategory, label: 'Higgs Mexican Hat', icon: Crown, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
-    { id: 'rocket-aero', category: 'rockets' as SimCategory, label: 'Rockets, Prop Mixtures & Aero', icon: Rocket, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FBBF24]' },
+    { id: 'rocket-aero', category: 'rockets' as SimCategory, label: 'Rockets, Re-Landing & Aero', icon: Rocket, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FBBF24]' },
     { id: 'solar-system', category: 'space' as SimCategory, label: 'Solar System Orrery (NASA 2026)', icon: Compass, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'universe-laws', category: 'space' as SimCategory, label: 'Universe Laws & Deep Space', icon: Orbit, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'bragg-peak', category: 'data' as SimCategory, label: 'Hadron Therapy & Bragg Peak', icon: HeartPulse, color: 'text-cern-magenta', shadow: 'shadow-[4px_4px_0px_#FF0055]' },

@@ -97,7 +97,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-xs font-mono">
               <li className="flex items-center gap-1.5 text-emerald-400 font-medium">
                 <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
-                <span className="tabular-nums">Physics tests: 37/37 pass · 61/61 routes</span>
+                <span className="tabular-nums">Physics tests: 38/38 pass · 62/62 routes</span>
               </li>
               <li className="flex items-center gap-1.5 text-text-secondary font-medium">
                 <GitBranch className="w-4 h-4 text-text-muted" strokeWidth={1.5} />

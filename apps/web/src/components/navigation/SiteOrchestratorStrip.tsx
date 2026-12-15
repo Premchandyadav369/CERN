@@ -58,12 +58,13 @@ const TRACKS: OrchestratorTrack[] = [
   },
   {
     id: 'rockets-propellants',
-    title: '03 · Rockets, Slingshots, Re-entry & Ion Propulsion',
-    subtitle: 'O/F chemistry static fire, 2-stage LEO payloads, gravity assists, plasma re-entry & Hall Ion thrusters',
+    title: '03 · Rockets, Starship Catch, Re-entry & Ion Propulsion',
+    subtitle: 'Starship Mechazilla catch & F9 ASDS landing, O/F static fire, 2-stage payloads, gravity assists, plasma re-entry & Hall Ion',
     badge: 'Aerospace',
     accent: 'text-amber-300 border-amber-300',
     icon: Rocket,
     nodes: [
+      { label: 'Starship Catch & F9 Landing', href: '/simulations?module=rocket-aero&sub=landing', matchPath: '/simulations', matchModule: 'rocket-aero', matchSub: 'landing' },
       { label: 'Static-Fire Mixtures', href: '/simulations?module=rocket-aero&sub=test-stand', matchPath: '/simulations', matchModule: 'rocket-aero', matchSub: 'test-stand' },
       { label: 'Rocket & Payload Hub', href: '/simulations?module=rocket-aero&sub=rockets', matchPath: '/simulations', matchModule: 'rocket-aero', matchSub: 'rockets' },
       { label: 'Gravity Assist & Oberth', href: '/simulations?module=rocket-aero&sub=slingshot', matchPath: '/simulations', matchModule: 'rocket-aero', matchSub: 'slingshot' },
@@ -87,7 +88,7 @@ const TRACKS: OrchestratorTrack[] = [
       { label: 'Spaghettification', href: '/simulations?module=universe-laws&sub=spaghettification', matchPath: '/simulations', matchModule: 'universe-laws', matchSub: 'spaghettification' },
       { label: 'Exoplanet Transits', href: '/simulations?module=universe-laws&sub=exoplanets', matchPath: '/simulations', matchModule: 'universe-laws', matchSub: 'exoplanets' },
       { label: 'Solar CME & Kessler', href: '/simulations?module=universe-laws&sub=space-weather', matchPath: '/simulations', matchModule: 'universe-laws', matchSub: 'space-weather' },
-      { label: '46-Term Space Glossary', href: '/learn?tab=glossary&term=solar-system-kepler', matchPath: '/learn' },
+      { label: '47-Term Space Glossary', href: '/learn?tab=glossary&term=propulsive-landing-catch', matchPath: '/learn' },
     ],
   },
 ];

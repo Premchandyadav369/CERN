@@ -190,7 +190,11 @@ export const AvengersMcuHub: React.FC = () => {
     let raf = 0;
 
     const render = () => {
-      if (isPlaying && !reduceMotion && isVisible) {
+      if (isPlaying && !reduceMotion) {
+        raf = requestAnimationFrame(render);
+      }
+      if (!isVisible) return;
+      if (isPlaying && !reduceMotion) {
         phaseRef.current += 0.032;
         impulseRef.current = Math.max(0.15, impulseRef.current * 0.972);
       }
@@ -654,10 +658,6 @@ export const AvengersMcuHub: React.FC = () => {
       ctx.font = '600 10px monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`PARTON × MCU PHYSICS ENGINE // ${tab.toUpperCase()}`, 18, 22);
-
-      if (isPlaying && !reduceMotion && isVisible) {
-        raf = requestAnimationFrame(render);
-      }
     };
 
     render();

@@ -1,6 +1,6 @@
 # PARTON — Open Interactive Platform to Learn Particle Physics, CERN, Quantum, Fusion & Space
 
-> Independent, free, open-source interactive STEM learning platform built on verified deterministic physics kernels (`@cern-x/sim-core`, 45 Vitest checks) across 38 interactive simulators, planetary suit survival & off-world H2O/O2/H2 ISRU reactors, 6 direct-manipulation physics playgrounds, 101 ELI5 / BSc / PhD difficulty tiers, 19 live animated equation labs, 51 glossary items, and 12 timed physics missions. (Not officially affiliated with CERN, NASA, or ITER.)
+> Independent, free, open-source interactive STEM learning platform built on verified deterministic physics & chemistry kernels (`@cern-x/sim-core`, 46 Vitest checks) across 39 interactive simulators, 5-in-1 Chemistry Suite (acid-base titration, catalysis kinetics, 3D VSEPR molecules, real gas pistons, Galvanic cells), planetary suit survival & off-world H2O/O2/H2 ISRU reactors, 6 direct-manipulation playgrounds, 101 ELI5 / BSc / PhD tiers, 19 live equations, 51 glossary items, and 12 missions. (Not officially affiliated with CERN, NASA, or ITER.)
 
 ## Why Learners, Students & Educators Use PARTON
 - Live physics calculation inside every simulation canvas (zero pre-baked animations).
@@ -9,7 +9,8 @@
 
 ## Best Entry Points by Learning Goal
 - Homepage & Guided Proton Journey: `/`
-- All 38 Interactive Physics Hubs: `/simulations`
+- All 39 Interactive Physics & Chemistry Hubs: `/simulations`
+- 5-in-1 Interactive Chemistry Suite (Acids/pH Titration, Arrhenius Catalysts, 3D VSEPR Molecules, Real vs Ideal Gas Piston, Galvanic Nernst Battery): `/simulations?module=chemistry-lab`
 - Planetary Survival Hours (Suit vs No Suit) & Off-World H2O / O2 / H2 / CH4 ISRU Chemical Factory: `/simulations?module=planetary-survival`
 - Direct-Manipulation Physics Playground (Cyclotron, N-Body Golf, 2D Ripple Tank, Coulomb Charge Painter, Cosmic Muon Relativity, Betatron Focusing): `/simulations?module=physics-playground`
 - Plain-English Glossary (51 terms) + 19 Animated Formulas: `/learn`

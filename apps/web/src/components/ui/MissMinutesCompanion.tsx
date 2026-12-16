@@ -51,6 +51,14 @@ function MissMinutesInner() {
           nextLabel: 'Open Relativity Glossary',
         };
       }
+      if (mod === 'chemistry-lab') {
+        return {
+          badge: 'CHEMISTRY & MOLECULES ORCHESTRATOR',
+          text: 'Drop NaOH into acid beakers, lower Ea barriers with catalysts, spin 3D VSEPR orbitals, squeeze Van der Waals pistons, or swap Galvanic battery metals!',
+          nextHref: '/simulations?module=planetary-survival&sub=isru-chemistry',
+          nextLabel: 'Open Off-World ISRU Chemistry',
+        };
+      }
       if (mod === 'planetary-survival') {
         return {
           badge: 'SURVIVAL & ISRU ORCHESTRATOR',

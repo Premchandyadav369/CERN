@@ -39,6 +39,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     'quantum-nuclear',
     'space-missions',
     'planetary-survival',
+    'chemistry-lab',
     'waves-earth',
     'physics-playground',
     'event-player',

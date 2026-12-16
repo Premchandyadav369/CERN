@@ -98,7 +98,7 @@ const ALIGNMENTS: AlignmentCard[] = [
     engineeringProblem:
       'Scientific web platforms often hardcode toy numbers inside UI files, breaking reproducibility and decoupling educational visuals from verifiable code.',
     implementedSolution:
-      'Decoupled 15 pure TypeScript physics modules (@cern-x/sim-core) gated by 45 Vitest unit assertions, Zod manifest provenance validation, strict tsc checks, 104-route probes, and browser TriggerMind ML.',
+      'Decoupled 16 pure TypeScript physics & chemistry modules (@cern-x/sim-core) gated by 46 Vitest unit assertions, Zod manifest provenance validation, strict tsc checks, 110-route probes, and browser TriggerMind ML.',
     simPath: '/ai-lab',
     simLabel: 'Open TriggerMind ML & Copilot',
   },
@@ -380,7 +380,7 @@ export default function PortfolioDossierPage() {
   };
 
   const copyReviewerSummary = () => {
-    const text = `PARTON (CERN-X) — Interactive Particle Physics, Accelerator & Space Digital Twin\nRepo: https://github.com/Premchandyadav369/CERN\nStack: Next.js 14.2, React 18, TypeScript 5.6, Three.js 0.169, D3 7.9, KaTeX, Zustand, Vitest\nKernel: 15 pure @cern-x/sim-core physics modules + C++17 HLS/RK4 + Python RGE/PMNS\nLive Verification: ${benchmarkSuite.passedCount}/${benchmarkSuite.rows.length} browser physics benchmarks PASSED (${clientEvalMs ?? '0.10'} ms) · 45/45 Vitest CI unit assertions · 104 verified routes.`;
+    const text = `PARTON (CERN-X) — Interactive Particle Physics, Accelerator & Space Digital Twin\nRepo: https://github.com/Premchandyadav369/CERN\nStack: Next.js 14.2, React 18, TypeScript 5.6, Three.js 0.169, D3 7.9, KaTeX, Zustand, Vitest\nKernel: 16 pure @cern-x/sim-core physics & chemistry modules + C++17 HLS/RK4 + Python RGE/PMNS\nLive Verification: ${benchmarkSuite.passedCount}/${benchmarkSuite.rows.length} browser physics benchmarks PASSED (${clientEvalMs ?? '0.10'} ms) · 46/46 Vitest CI unit assertions · 110 verified routes.`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(text);
       setCopiedSummary(true);
@@ -434,15 +434,15 @@ export default function PortfolioDossierPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 font-mono text-xs tabular-nums">
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">PHYSICS KERNEL MODULES</span>
-            <span className="text-cern-cyan font-bold text-base">15 Pure TS Modules</span>
+            <span className="text-cern-cyan font-bold text-base">16 Pure TS Modules</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">CI UNIT VERIFICATION</span>
-            <span className="text-emerald-400 font-bold text-base">45 / 45 Vitest PASS</span>
+            <span className="text-emerald-400 font-bold text-base">46 / 46 Vitest PASS</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">UNIFIED SIMULATION HUBS</span>
-            <span className="text-white font-bold text-base">38 Interactive Hubs</span>
+            <span className="text-white font-bold text-base">39 Interactive Hubs</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">POLYGLOT RESEARCH KERNELS</span>

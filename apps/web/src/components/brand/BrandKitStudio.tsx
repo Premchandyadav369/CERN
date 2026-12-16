@@ -99,7 +99,7 @@ export const BrandKitStudio: React.FC = () => {
 
         ctx.fillStyle = '#FFE600';
         ctx.font = 'bold 20px monospace';
-        ctx.fillText('38 QUANTITATIVE LABS · CERN OPEN DATA · C++17 / TS / PY', 394, 294);
+        ctx.fillText('39 QUANTITATIVE LABS · CERN OPEN DATA · C++17 / TS / PY', 394, 294);
       } else {
         ctx.clearRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);

@@ -1,7 +1,7 @@
 {
   "name": "PARTON: Best Interactive Physics, CERN, Quantum & Space Learning Lab",
   "short_name": "PARTON",
-  "description": "Learn particle physics, CERN Large Hadron Collider engineering, 3D ATLAS & CMS detectors, quantum qubits, ITER nuclear fusion, black holes, planetary survival hours, off-world H2O/O2/H2 ISRU reactors, and orbital rockets with 38 interactive live browser simulators.",
+  "description": "Learn particle physics, chemistry (acids, VSEPR, gases, batteries), CERN Large Hadron Collider engineering, 3D ATLAS & CMS detectors, quantum qubits, ITER nuclear fusion, planetary survival, off-world H2O/O2/H2 ISRU reactors, and rockets with 39 live browser simulators.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#05080F",

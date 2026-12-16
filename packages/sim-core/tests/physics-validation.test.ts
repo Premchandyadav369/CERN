@@ -126,6 +126,13 @@ import {
   calculatePlanetaryISRU,
   calculatePlanetarySurvival,
 } from '../src/physics/planetarySurvival.js';
+import {
+  calculateAcidBaseTitration,
+  calculateGalvanicCell,
+  calculateGasLawPiston,
+  calculateMolecularStructure,
+  calculateReactionKinetics,
+} from '../src/physics/chemistry.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
 describe('Physics Validation Suite', () => {
@@ -962,6 +969,89 @@ describe('Physics Validation Suite', () => {
       });
       expect(venusAcid.waterLitersPerDay).toBeGreaterThan(10);
       expect(venusAcid.oxygenKgPerDay).toBeGreaterThan(30);
+    });
+
+    it('solves exact acid-base titration pH, Arrhenius catalysis speedup, 3D VSEPR geometry, Van der Waals gas laws & Nernst battery voltage', () => {
+      const hclEq = calculateAcidBaseTitration({
+        analyte: 'hcl',
+        indicator: 'bromothymol',
+        acidVolumeMl: 25,
+        acidMolarity: 0.15,
+        baseMolarity: 0.15,
+        baseAddedMl: 25,
+      });
+      expect(hclEq.ph).toBeCloseTo(7.0, 2);
+
+      const aceticHalf = calculateAcidBaseTitration({
+        analyte: 'acetic',
+        indicator: 'phenolphthalein',
+        acidVolumeMl: 25,
+        acidMolarity: 0.15,
+        baseMolarity: 0.15,
+        baseAddedMl: 12.5,
+      });
+      expect(aceticHalf.ph).toBeCloseTo(4.76, 1);
+      expect(aceticHalf.regime).toBe('BUFFER_ZONE');
+
+      const slowKin = calculateReactionKinetics({
+        preset: 'peroxide-o2',
+        temperatureK: 300,
+        activationEnergyKjMol: 80,
+        catalystReductionPct: 0,
+        reactantMolarity: 1.0,
+      });
+      const catHotKin = calculateReactionKinetics({
+        preset: 'peroxide-o2',
+        temperatureK: 500,
+        activationEnergyKjMol: 80,
+        catalystReductionPct: 50,
+        reactantMolarity: 1.0,
+      });
+      expect(catHotKin.effectiveEaKjMol).toBeCloseTo(40, 2);
+      expect(catHotKin.reactionRateMolLs).toBeGreaterThan(slowKin.reactionRateMolLs * 100);
+
+      const water = calculateMolecularStructure({
+        preset: 'h2o',
+        bondingDomains: 2,
+        lonePairs: 2,
+        centerElectronegativity: 3.44,
+        outerElectronegativity: 2.2,
+      });
+      expect(water.molecularShape).toBe('Bent');
+      expect(water.idealBondAngleDeg).toBeCloseTo(104.5, 1);
+      expect(water.isPolarMolecule).toBe(true);
+
+      const co2 = calculateMolecularStructure({
+        preset: 'co2',
+        bondingDomains: 2,
+        lonePairs: 0,
+        centerElectronegativity: 2.55,
+        outerElectronegativity: 3.44,
+      });
+      expect(co2.molecularShape).toBe('Linear');
+      expect(co2.isPolarMolecule).toBe(false);
+
+      const realCo2 = calculateGasLawPiston({
+        gas: 'co2',
+        volumeLiters: 0.6,
+        temperatureK: 300,
+        molesN: 1.5,
+      });
+      expect(realCo2.realPressureAtm).toBeLessThan(realCo2.idealPressureAtm);
+      expect(realCo2.compressibilityZ).toBeLessThan(1.0);
+
+      const daniell = calculateGalvanicCell({
+        leftCell: 'zn',
+        rightCell: 'cu',
+        leftIonMolarity: 1.0,
+        rightIonMolarity: 1.0,
+        temperatureK: 298,
+        loadOhms: 10,
+      });
+      expect(daniell.e0CellVolts).toBeCloseTo(1.1, 2);
+      expect(daniell.nernstCellVolts).toBeCloseTo(1.1, 2);
+      expect(daniell.spontaneous).toBe(true);
+      expect(daniell.deltaGKjPerMol).toBeLessThan(-200);
     });
   });
 });

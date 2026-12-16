@@ -86,6 +86,7 @@ const BifrostHeavyIonSimulator = dynamic(() => import('@/components/simulations/
 const DetectorMaterialViewer = dynamic(() => import('@/components/detectors/DetectorMaterialViewer').then((m) => m.DetectorMaterialViewer), { loading: SimLoading });
 const PeriodicTableLab = dynamic(() => import('@/components/simulations/PeriodicTableLab').then((m) => m.PeriodicTableLab), { loading: SimLoading });
 const CreateNewElementLab = dynamic(() => import('@/components/simulations/CreateNewElementLab').then((m) => m.CreateNewElementLab), { loading: SimLoading });
+const ChemistrySuiteLab = dynamic(() => import('@/components/simulations/ChemistrySuiteLab').then((m) => m.ChemistrySuiteLab), { loading: SimLoading });
 const UniverseLawsLab = dynamic(() => import('@/components/simulations/UniverseLawsLab').then((m) => m.UniverseLawsLab), { loading: SimLoading });
 const SolarSystemLab = dynamic(() => import('@/components/simulations/SolarSystemLab').then((m) => m.SolarSystemLab), { loading: SimLoading });
 const RocketAeroLab = dynamic(() => import('@/components/simulations/RocketAeroLab').then((m) => m.RocketAeroLab), { loading: SimLoading });
@@ -102,12 +103,12 @@ const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/Sci
 type SimCategory = 'all' | 'rockets' | 'space' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (38)' },
+  { id: 'all', label: 'All Labs (39)' },
   { id: 'rockets', label: 'Rockets, Propellants & Aero (1)' },
   { id: 'space', label: 'Solar System & Deep Space (4)' },
   { id: 'marvel', label: 'Stark & MCU Hubs (2)' },
   { id: 'colliders', label: 'Colliders & Optics (8)' },
-  { id: 'detectors', label: 'Experiments & Detectors (10)' },
+  { id: 'detectors', label: 'Chemistry, Elements & Detectors (11)' },
   { id: 'quantum', label: 'Quantum & Neutrinos (5)' },
   { id: 'data', label: 'Trigger, Medical & AI (8)' },
 ];
@@ -157,6 +158,7 @@ function SimulationsContent() {
     { id: 'materials', category: 'detectors' as SimCategory, label: '3D Detector Crystals & Nb₃Sn', icon: Box, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'periodic-table', category: 'detectors' as SimCategory, label: 'Periodic Table & Synthesis', icon: Layers, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'create-element', category: 'detectors' as SimCategory, label: 'Create New Element Lab', icon: Atom, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
+    { id: 'chemistry-lab', category: 'detectors' as SimCategory, label: 'Chemistry Suite (Acids, VSEPR, Gases, Redox)', icon: Flame, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'stark-arc-reactor', category: 'marvel' as SimCategory, label: 'Stark Industries Lab', icon: Zap, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'mcu-avengers', category: 'marvel' as SimCategory, label: 'Avengers & MCU Physics Hub', icon: Sparkles, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'neutrinos', category: 'quantum' as SimCategory, label: 'PMNS Neutrinos', icon: Waves, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
@@ -446,6 +448,7 @@ function SimulationsContent() {
           {activeTab === 'materials' && <DetectorMaterialViewer />}
           {activeTab === 'periodic-table' && <PeriodicTableLab />}
           {activeTab === 'create-element' && <CreateNewElementLab />}
+          {activeTab === 'chemistry-lab' && <ChemistrySuiteLab />}
           {activeTab === 'trigger' && <TriggerLab />}
           {activeTab === 'discovery' && <DiscoveryExercise />}
           {activeTab === 'literature' && <ScienceLiteratureBridge />}

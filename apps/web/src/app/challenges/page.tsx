@@ -23,7 +23,7 @@ export default function ChallengesPage() {
             href="/simulations"
             className="px-3 py-1.5 bg-cern-blue hover:bg-cern-accent text-white font-mono font-bold text-xs border-2 border-black shadow-[2px_2px_0px_#000] flex items-center gap-1.5"
           >
-            <span>Open 37 Physics Hubs</span>
+            <span>Open 38 Physics Hubs</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

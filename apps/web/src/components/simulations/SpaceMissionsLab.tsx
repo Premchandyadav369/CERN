@@ -510,9 +510,14 @@ export const SpaceMissionsLab: React.FC = () => {
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black text-[11px] font-mono text-text-muted">
-            <Link href="/simulations?module=solar-system" className="text-cern-cyan hover:underline flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5" /> Jump to Full NASA Solar System Orrery
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href="/simulations?module=solar-system" className="text-cern-cyan hover:underline flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" /> Jump to Full NASA Solar System Orrery
+              </Link>
+              <Link href="/simulations?module=planetary-survival" className="text-[#00FF66] hover:underline flex items-center gap-1">
+                <span>Check Suit Survival Hours &amp; H₂O/O₂/H₂ ISRU →</span>
+              </Link>
+            </div>
             <span>Powered by @cern-x/sim-core/spaceMissionsAndWaves</span>
           </div>
         </div>

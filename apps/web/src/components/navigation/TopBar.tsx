@@ -75,7 +75,8 @@ const NAV_GROUPS: NavGroup[] = [
     href: '/simulations',
     matches: ['/simulations', '/ai-lab', '/computing'],
     subLinks: [
-      { href: '/simulations', label: '37 Interactive Physics Hubs' },
+      { href: '/simulations', label: '38 Interactive Physics Hubs' },
+      { href: '/simulations?module=planetary-survival', label: 'Planet Suit Survival & ISRU (H₂O/O₂/H₂)' },
       { href: '/simulations?module=physics-playground', label: 'Interactive Playground (6 Toys)' },
       { href: '/simulations?module=mission-exam', label: 'Challenges & 150s Exam' },
       { href: '/simulations?module=cern-frontiers', label: 'CERN Frontiers (FASER/SHiP/g-2)' },

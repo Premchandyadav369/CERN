@@ -92,6 +92,7 @@ const RocketAeroLab = dynamic(() => import('@/components/simulations/RocketAeroL
 const CernFrontiersLab = dynamic(() => import('@/components/simulations/CernFrontiersLab').then((m) => m.CernFrontiersLab), { loading: SimLoading });
 const QuantumNuclearLab = dynamic(() => import('@/components/simulations/QuantumNuclearLab').then((m) => m.QuantumNuclearLab), { loading: SimLoading });
 const SpaceMissionsLab = dynamic(() => import('@/components/simulations/SpaceMissionsLab').then((m) => m.SpaceMissionsLab), { loading: SimLoading });
+const PlanetarySurvivalLab = dynamic(() => import('@/components/simulations/PlanetarySurvivalLab').then((m) => m.PlanetarySurvivalLab), { loading: SimLoading });
 const WavesChaosEarthLab = dynamic(() => import('@/components/simulations/WavesChaosEarthLab').then((m) => m.WavesChaosEarthLab), { loading: SimLoading });
 const PlaygroundSandboxLab = dynamic(() => import('@/components/simulations/PlaygroundSandboxLab').then((m) => m.PlaygroundSandboxLab), { loading: SimLoading });
 const CollisionEventPlayer = dynamic(() => import('@/components/simulations/CollisionEventPlayer').then((m) => m.CollisionEventPlayer), { loading: SimLoading });
@@ -101,9 +102,9 @@ const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/Sci
 type SimCategory = 'all' | 'rockets' | 'space' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (37)' },
+  { id: 'all', label: 'All Labs (38)' },
   { id: 'rockets', label: 'Rockets, Propellants & Aero (1)' },
-  { id: 'space', label: 'Solar System & Deep Space (3)' },
+  { id: 'space', label: 'Solar System & Deep Space (4)' },
   { id: 'marvel', label: 'Stark & MCU Hubs (2)' },
   { id: 'colliders', label: 'Colliders & Optics (8)' },
   { id: 'detectors', label: 'Experiments & Detectors (10)' },
@@ -166,6 +167,7 @@ function SimulationsContent() {
     { id: 'solar-system', category: 'space' as SimCategory, label: 'Solar System Orrery (NASA 2026)', icon: Compass, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'universe-laws', category: 'space' as SimCategory, label: 'Universe Laws & Deep Space', icon: Orbit, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'space-missions', category: 'space' as SimCategory, label: 'Space Missions & JWST', icon: Rocket, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
+    { id: 'planetary-survival', category: 'space' as SimCategory, label: 'Planet Survival & ISRU (H₂O/O₂/H₂)', icon: ShieldCheck, color: 'text-[#00FF66]', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'cern-frontiers', category: 'colliders' as SimCategory, label: 'CERN Frontiers (FASER/SHiP/g-2)', icon: Radio, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'quantum-nuclear', category: 'quantum' as SimCategory, label: 'Quantum, ITER Fusion & PET', icon: Atom, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'waves-earth', category: 'data' as SimCategory, label: 'Fourier, Chaos & Earth CFD', icon: Waves, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
@@ -434,6 +436,7 @@ function SimulationsContent() {
           {activeTab === 'cern-frontiers' && <CernFrontiersLab />}
           {activeTab === 'quantum-nuclear' && <QuantumNuclearLab />}
           {activeTab === 'space-missions' && <SpaceMissionsLab />}
+          {activeTab === 'planetary-survival' && <PlanetarySurvivalLab />}
           {activeTab === 'waves-earth' && <WavesChaosEarthLab />}
           {activeTab === 'physics-playground' && <PlaygroundSandboxLab />}
           {activeTab === 'event-player' && <CollisionEventPlayer />}

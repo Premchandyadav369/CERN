@@ -38,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     'cern-frontiers',
     'quantum-nuclear',
     'space-missions',
+    'planetary-survival',
     'waves-earth',
     'physics-playground',
     'event-player',

@@ -122,6 +122,10 @@ import {
   evaluateRippleAmplitude,
   stepNBodyOrbits,
 } from '../src/physics/interactiveToys.js';
+import {
+  calculatePlanetaryISRU,
+  calculatePlanetarySurvival,
+} from '../src/physics/planetarySurvival.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
 describe('Physics Validation Suite', () => {
@@ -836,6 +840,128 @@ describe('Physics Validation Suite', () => {
       expect(focused.stableFocusing).toBe(true);
       expect(focused.transmissionPct).toBeGreaterThan(80);
       expect(blowup.stableFocusing).toBe(false);
+    });
+
+    it('computes planetary & vacuum human survival durations (Earth habitable, Armstrong limit, Venus crush, Titan cryo & Europa rad belt)', () => {
+      const earthOpen = calculatePlanetarySurvival({
+        environment: 'earth-sea',
+        suit: 'none',
+        tempOffsetC: 0,
+        pressureScale: 1,
+        metabolicWatts: 180,
+        o2ReserveHoursNominal: 8.5,
+        solarStormMultiplier: 1,
+      });
+      expect(earthOpen.limitingFactor).toBe('HABITABLE');
+      expect(earthOpen.unprotectedSeconds).toBeGreaterThan(100_000 * 3600);
+
+      const marsRaw = calculatePlanetarySurvival({
+        environment: 'mars',
+        suit: 'none',
+        tempOffsetC: 0,
+        pressureScale: 1,
+        metabolicWatts: 180,
+        o2ReserveHoursNominal: 8.5,
+        solarStormMultiplier: 1,
+      });
+      expect(marsRaw.armstrongExceeded).toBe(true);
+      expect(marsRaw.unprotectedSeconds).toBeCloseTo(90, 1);
+
+      const marsSuit = calculatePlanetarySurvival({
+        environment: 'mars',
+        suit: 'nasa-eva',
+        tempOffsetC: 0,
+        pressureScale: 1,
+        metabolicWatts: 180,
+        o2ReserveHoursNominal: 8.5,
+        solarStormMultiplier: 1,
+      });
+      expect(marsSuit.suitedHours).toBeGreaterThan(7);
+
+      const venusEva = calculatePlanetarySurvival({
+        environment: 'venus-surface',
+        suit: 'nasa-eva',
+        tempOffsetC: 0,
+        pressureScale: 1,
+        metabolicWatts: 180,
+        o2ReserveHoursNominal: 8.5,
+        solarStormMultiplier: 1,
+      });
+      expect(venusEva.limitingFactor).toBe('PRESSURE_CRUSH');
+      expect(venusEva.suitedHours).toBeLessThan(0.01);
+
+      const venusClouds = calculatePlanetarySurvival({
+        environment: 'venus-clouds',
+        suit: 'nasa-eva',
+        tempOffsetC: 0,
+        pressureScale: 1,
+        metabolicWatts: 180,
+        o2ReserveHoursNominal: 8.5,
+        solarStormMultiplier: 1,
+      });
+      expect(venusClouds.suitedHours).toBeGreaterThan(8);
+
+      const europaSuit = calculatePlanetarySurvival({
+        environment: 'europa',
+        suit: 'nasa-eva',
+        tempOffsetC: 0,
+        pressureScale: 1,
+        metabolicWatts: 180,
+        o2ReserveHoursNominal: 12,
+        solarStormMultiplier: 1,
+      });
+      expect(europaSuit.limitingFactor).toBe('RADIATION_DOSE');
+      expect(europaSuit.comparisonAllWorlds.length).toBe(10);
+    });
+
+    it('solves stoichiometric off-world H2O, O2, H2 & CH4 ISRU chemical reactors (Mars Sabatier, MOXIE, Venus acid, Titan)', () => {
+      const earthClean = calculatePlanetaryISRU({
+        site: 'earth-dac',
+        reactorPowerKw: 100,
+        feedstockKgPerHr: 10,
+        efficiencyPct: 75,
+        crewSize: 6,
+        waterReserveFraction: 0,
+      });
+      // Exact H2O mass ratio O2:H2 = 16.0 / 2.016 ≈ 7.937
+      expect(earthClean.oxygenKgPerDay / earthClean.hydrogenKgPerDay).toBeCloseTo(16.0 / 2.016, 2);
+
+      const marsSab = calculatePlanetaryISRU({
+        site: 'mars-sabatier',
+        reactorPowerKw: 80,
+        feedstockKgPerHr: 12,
+        efficiencyPct: 72,
+        crewSize: 6,
+        waterReserveFraction: 0.25,
+      });
+      expect(marsSab.waterLitersPerDay).toBeGreaterThan(20);
+      expect(marsSab.oxygenKgPerDay).toBeGreaterThan(100);
+      expect(marsSab.hydrogenKgPerDay).toBeGreaterThan(2);
+      expect(marsSab.methaneKgPerDay).toBeGreaterThan(15);
+
+      const marsMoxie = calculatePlanetaryISRU({
+        site: 'mars-moxie',
+        reactorPowerKw: 60,
+        feedstockKgPerHr: 10,
+        efficiencyPct: 80,
+        crewSize: 4,
+        waterReserveFraction: 0.25,
+      });
+      expect(marsMoxie.waterLitersPerDay).toBe(0);
+      expect(marsMoxie.hydrogenKgPerDay).toBe(0);
+      // 10 kg/hr * 24 = 240 kg/d CO2 -> * 32 / 88.02 ≈ 87.25 kg O2/d
+      expect(marsMoxie.oxygenKgPerDay).toBeCloseTo(240 * (32.0 / 88.02), 1);
+
+      const venusAcid = calculatePlanetaryISRU({
+        site: 'venus-clouds',
+        reactorPowerKw: 80,
+        feedstockKgPerHr: 10,
+        efficiencyPct: 70,
+        crewSize: 4,
+        waterReserveFraction: 0.5,
+      });
+      expect(venusAcid.waterLitersPerDay).toBeGreaterThan(10);
+      expect(venusAcid.oxygenKgPerDay).toBeGreaterThan(30);
     });
   });
 });

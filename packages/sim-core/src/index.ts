@@ -13,4 +13,5 @@ export * from './physics/cernFrontiers.js';
 export * from './physics/quantumLabs.js';
 export * from './physics/spaceMissionsAndWaves.js';
 export * from './physics/interactiveToys.js';
+export * from './physics/planetarySurvival.js';
 export * from './rng/prng.js';

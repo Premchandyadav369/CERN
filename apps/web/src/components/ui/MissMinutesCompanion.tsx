@@ -51,6 +51,14 @@ function MissMinutesInner() {
           nextLabel: 'Open Relativity Glossary',
         };
       }
+      if (mod === 'planetary-survival') {
+        return {
+          badge: 'SURVIVAL & ISRU ORCHESTRATOR',
+          text: 'Compare bare-skin vs xEMU suit hours across 10 worlds (Armstrong boiling at 6.25 kPa, Venus 92 bar, Titan cryo), then produce H₂O, O₂, H₂ & CH₄ in the ISRU factory!',
+          nextHref: '/simulations?module=planetary-survival&sub=isru-chemistry',
+          nextLabel: 'Open ISRU Chemistry Tab',
+        };
+      }
       if (mod === 'physics-playground') {
         return {
           badge: 'INTERACTIVE PLAYGROUND ORCHESTRATOR',

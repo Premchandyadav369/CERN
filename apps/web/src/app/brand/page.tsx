@@ -3,6 +3,15 @@ import Link from 'next/link';
 import { BrandKitStudio } from '@/components/brand/BrandKitStudio';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { buildRouteMetadata } from '@/lib/seo';
+
+export const metadata = buildRouteMetadata({
+  title: 'Minimal App Icon, SVG Storage Ring Logo & Brand Studio',
+  description:
+    'Preview and download the pixel-aligned Swiss geometric storage-ring P app icon, SVG favicon, monochrome stamps, and PWA assets for PARTON.',
+  path: '/brand',
+  keywords: ['PARTON logo SVG', 'minimal science app icon', 'PWA installable physics lab'],
+});
 
 export default function BrandPage() {
   return (

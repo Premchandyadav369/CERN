@@ -1,7 +1,7 @@
 {
-  "name": "PARTON: Interactive Particle Physics & Accelerator Digital Twin",
+  "name": "PARTON: Best Interactive Physics, CERN, Quantum & Space Learning Lab",
   "short_name": "PARTON",
-  "description": "An interactive, open-source particle physics digital twin and simulation laboratory modeling accelerators, 3D detectors, Parton distributions, Open Data, and ML trigger pipelines.",
+  "description": "Learn particle physics, CERN Large Hadron Collider engineering, 3D ATLAS & CMS detectors, quantum qubits, ITER nuclear fusion, black holes, and orbital rockets with 36 interactive live browser simulators.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#05080F",

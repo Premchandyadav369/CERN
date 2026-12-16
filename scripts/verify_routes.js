@@ -94,6 +94,10 @@ const ROUTES = [
   '/challenges',
   '/brand',
   '/about',
+  '/sitemap.xml',
+  '/robots.txt',
+  '/llms.txt',
+  '/og-parton.png',
   '/api/health',
   '/api/cern-live',
   '/api/groq',
@@ -103,16 +107,27 @@ function checkRoute(path) {
   return new Promise((resolve) => {
     http
       .get(`${BASE_URL}${path}`, (res) => {
-        let body = '';
-        res.on('data', (chunk) => (body += chunk));
+        const chunks = [];
+        res.on('data', (chunk) => chunks.push(chunk));
         res.on('end', () => {
+          const buf = Buffer.concat(chunks);
+          const body = buf.toString('utf8');
           const isApi = path.startsWith('/api/');
-          const ok =
-            res.statusCode === 200 &&
-            (isApi
-              ? body.includes('"status":"ok"') || body.includes('"records"')
-              : body.length > 500 && !body.includes('Application error') && !body.includes('__next_error__'));
-          resolve({ path, status: res.statusCode, bytes: body.length, ok });
+          const isSeo =
+            path === '/sitemap.xml' ||
+            path === '/robots.txt' ||
+            path === '/llms.txt' ||
+            path === '/og-parton.png';
+          let ok = false;
+          if (res.statusCode === 200) {
+            if (isApi) ok = body.includes('"status":"ok"') || body.includes('"records"');
+            else if (path === '/sitemap.xml') ok = body.includes('<urlset') && body.includes('/simulations');
+            else if (path === '/robots.txt') ok = body.includes('Sitemap:');
+            else if (path === '/llms.txt') ok = body.includes('PARTON');
+            else if (isSeo) ok = buf.length > 5000;
+            else ok = buf.length > 500 && !body.includes('Application error') && !body.includes('__next_error__');
+          }
+          resolve({ path, status: res.statusCode, bytes: buf.length, ok });
         });
       })
       .on('error', (err) => {

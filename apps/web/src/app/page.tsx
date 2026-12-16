@@ -1,5 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
+import { buildRouteMetadata, DEFAULT_DESCRIPTION, DEFAULT_TITLE } from '@/lib/seo';
+
+export const metadata = buildRouteMetadata({
+  title: DEFAULT_TITLE,
+  description: DEFAULT_DESCRIPTION,
+  path: '/',
+});
 import { HeroBeamTunnel } from '@/components/home/HeroBeamTunnel';
 import { HomeLivePhysicsBench } from '@/components/home/HomeLivePhysicsBench';
 import { SiteOrchestratorStrip } from '@/components/navigation/SiteOrchestratorStrip';
@@ -668,6 +675,76 @@ export default function HomePage() {
             </div>
           </Link>
         </GsapStaggerSection>
+      </section>
+
+      {/* 5.5 Why PARTON Is Built to Be the Best Place to Learn Physics (SEO + Learner Roadmap + FAQ) */}
+      <section aria-label="Physics learning methodology and FAQ" className="p-6 bg-canvas-sub border-2 border-black shadow-[4px_4px_0px_#000] space-y-5">
+        <div className="space-y-1 border-b-2 border-black pb-3">
+          <span className="text-xs font-mono text-[#FFE600] font-bold uppercase tracking-wider">
+            Built for Curious Beginners, AP/BSc Students &amp; Physics Researchers
+          </span>
+          <h2 className="text-2xl font-display font-semibold text-white">
+            Why Interactive Simulation Beats Passive Physics Lectures
+          </h2>
+          <p className="text-xs sm:text-sm text-text-secondary font-sans max-w-3xl leading-relaxed">
+            Instead of memorizing equations on static slides, PARTON lets you drive real differential and relativistic
+            physics live—seeing intuition first (<strong className="text-amber-300">ELI5</strong>), verifying with exact
+            math (<strong className="text-cern-cyan">101 / BSc / PhD</strong>), and testing mastery inside timed exams.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-sans text-xs">
+          <div className="p-4 bg-canvas-surface border-2 border-black space-y-1.5">
+            <div className="font-mono font-bold text-cern-cyan">01 · LEARN BY DOING</div>
+            <h3 className="font-display font-semibold text-sm text-white">36 Real-Time Labs</h3>
+            <p className="text-text-secondary leading-relaxed">
+              Sweep LHC beam energy, fire CNOT Bell qubits, ignite ITER D–T fusion (Q ≥ 10), and fly Mars porkchop trajectories live.
+            </p>
+          </div>
+          <div className="p-4 bg-canvas-surface border-2 border-black space-y-1.5">
+            <div className="font-mono font-bold text-[#FFE600]">02 · ZERO PREREQUISITES</div>
+            <h3 className="font-display font-semibold text-sm text-white">101 ELI5 → PhD Switcher</h3>
+            <p className="text-text-secondary leading-relaxed">
+              Every simulator, 51 glossary entries, and 19 animated equations switch instantly from plain-English analogies to research derivations.
+            </p>
+          </div>
+          <div className="p-4 bg-canvas-surface border-2 border-black space-y-1.5">
+            <div className="font-mono font-bold text-emerald-400">03 · PROVE YOUR SKILL</div>
+            <h3 className="font-display font-semibold text-sm text-white">12 Missions &amp; 150s Exam</h3>
+            <p className="text-text-secondary leading-relaxed">
+              Pass quantitative physics puzzles—prevent magnet quenches, catch falling rockets, hit 5σ discovery—and earn an Operator Certificate.
+            </p>
+          </div>
+          <div className="p-4 bg-canvas-surface border-2 border-black space-y-1.5">
+            <div className="font-mono font-bold text-cern-magenta">04 · VERIFIED MATH</div>
+            <h3 className="font-display font-semibold text-sm text-white">42 Automated Tests</h3>
+            <p className="text-text-secondary leading-relaxed">
+              Shared <code className="text-white">@cern-x/sim-core</code> TypeScript kernels validated against PDG 2024 constants and CERN Design Reports with open provenance tags.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+          <details className="p-3 bg-canvas-surface border-2 border-black text-xs group">
+            <summary className="font-mono font-bold text-white cursor-pointer">
+              What topics can I learn on PARTON without signing up or paying?
+            </summary>
+            <p className="text-text-secondary mt-2 leading-relaxed font-sans">
+              Everything is 100% free and instant in your browser: CERN accelerators, ATLAS &amp; CMS 3D detectors, FASER/NA62/CLOUD, Feynman diagrams, Higgs symmetry breaking, 2-qubit CNOT Bloch spheres, ITER fusion, NASA Solar System orbits, Starship re-landing, black holes, twin double pendulums, and NACA airfoil stall dynamics.
+            </p>
+          </details>
+          <details className="p-3 bg-canvas-surface border-2 border-black text-xs group">
+            <summary className="font-mono font-bold text-white cursor-pointer">
+              Where should a complete beginner vs. physics major start?
+            </summary>
+            <p className="text-text-secondary mt-2 leading-relaxed font-sans">
+              Beginners should toggle <strong className="text-amber-300">ELI5</strong> in the top bar and open the{' '}
+              <Link href="/learn" className="text-cern-cyan underline">51-term Glossary &amp; 19 Animated Formulas</Link>. Engineering and physics students can dive into{' '}
+              <Link href="/simulations?module=mission-exam" className="text-cern-cyan underline">12 Quantitative Missions</Link> or{' '}
+              <Link href="/portfolio" className="text-cern-cyan underline">Live CERN Benchmarks</Link>.
+            </p>
+          </details>
+        </div>
       </section>
 
       {/* 6. Scientific Provenance & Verification Guarantee */}

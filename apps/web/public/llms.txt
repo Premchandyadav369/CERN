@@ -1,0 +1,23 @@
+# PARTON — Open Interactive Platform to Learn Particle Physics, CERN, Quantum, Fusion & Space
+
+> Independent, free, open-source interactive STEM learning platform built on verified deterministic physics kernels (`@cern-x/sim-core`, 42 Vitest checks) across 36 interactive simulators, 101 ELI5 / BSc / PhD difficulty tiers, 19 live animated equation labs, 51 glossary items, and 12 timed physics missions. (Not officially affiliated with CERN, NASA, or ITER.)
+
+## Why Learners, Students & Educators Use PARTON
+- Live physics calculation inside every simulation canvas (zero pre-baked animations).
+- Built-in **ELI5 Mode** + **101 / BSc / PhD** switcher on every concept so high-schoolers, university physics majors, and researchers learn from the same instrument.
+- Interactive CERN Open Data analysis (13 TeV Higgs diphoton & Z0 dimuon peaks), 3D Three.js ATLAS & CMS detector twins, and verifiable recruiter/portfolio benchmarks.
+
+## Best Entry Points by Learning Goal
+- Homepage & Guided Proton Journey: `/`
+- All 36 Interactive Physics Hubs: `/simulations`
+- Plain-English Glossary (51 terms) + 19 Animated Formulas: `/learn`
+- Quantitative Challenges, 150s Timed Mission Exam & Operator Certificate: `/simulations?module=mission-exam` (or `/challenges`)
+- CERN Accelerator Chain (Linac4 -> PSB -> PS -> SPS -> LHC -> FCC) & Parton PDFs: `/accelerators`
+- 3D ATLAS & CMS Detector Digital Twins: `/detectors`
+- CERN Frontiers (FASER, SND@LHC, SHiP, NA62, CLOUD, Linac4, 362 MJ Dump, Muon g-2, Anti-kT): `/simulations?module=cern-frontiers`
+- Run 3 (13.6 TeV) to HL-LHC (14 TeV) Live Collision Event Player: `/simulations?module=event-player`
+- Quantum Mechanics (Double-Slit Eraser, 2-Qubit CNOT Bell Bloch Sphere, ITER D-T Fusion, BEC, PET): `/simulations?module=quantum-nuclear`
+- Spaceflight & Astrophysics (NASA JPL Solar System, Mars Porkchop C3, Artemis Moon, JWST Sunshield, Starship Catch): `/simulations?module=space-missions` and `/simulations?module=rocket-aero&sub=landing`
+- Chaos & Fluid Dynamics (Twin RK4 Double Pendulum, Lorenz Butterfly, Earth S-Wave Shadow, NACA Airfoil Stall Polar): `/simulations?module=waves-earth`
+- Live CERN Benchmarks & Engineering Dossier: `/portfolio`
+- Scientific Provenance & Verification Policy: `/about` and `/methodology`

@@ -2,6 +2,15 @@ import React from 'react';
 import Link from 'next/link';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ShieldCheck, AlertTriangle, FileText, ExternalLink, GitBranch, Database } from 'lucide-react';
+import { buildRouteMetadata } from '@/lib/seo';
+
+export const metadata = buildRouteMetadata({
+  title: 'Scientific Integrity, Sources & Non-Affiliation Governance',
+  description:
+    'Learn how PARTON enforces its strict No-Fake-Data rule, labels ANALYTIC vs MONTE CARLO simulation fidelity, cites primary CERN/PDG papers, and maintains independent open-science status.',
+  path: '/about',
+  keywords: ['open science physics education', 'CERN educational disclaimer', 'PARTON provenance standards'],
+});
 
 export default function AboutPage() {
   return (

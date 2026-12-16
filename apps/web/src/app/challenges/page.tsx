@@ -23,7 +23,7 @@ export default function ChallengesPage() {
             href="/simulations"
             className="px-3 py-1.5 bg-cern-blue hover:bg-cern-accent text-white font-mono font-bold text-xs border-2 border-black shadow-[2px_2px_0px_#000] flex items-center gap-1.5"
           >
-            <span>Open 28 Physics Hubs</span>
+            <span>Open 35 Physics Hubs</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -49,7 +49,7 @@ export default function ChallengesPage() {
             }`}
           >
             <Trophy className="w-4 h-4" />
-            <span>Physics Challenges (8 Live Missions)</span>
+            <span>Physics Challenges (12 Live Missions)</span>
           </button>
 
           <button
@@ -71,7 +71,7 @@ export default function ChallengesPage() {
         title="Why Science Has Unbreakable Speed Limits, Energy Budgets & Quantum Accounting"
         analogy="Think of Nature's laws like the ultimate rulebook of a cosmic video game: you can build bigger magnets or faster triggers, but you can NEVER cheat electric charge, go faster than light, or capture an isolated bare quark. Try pushing a slider past those edges and watch the exact physical catastrophe unfold!"
         keyPoints={[
-          'Live Physics Challenges: Solve 8 real CERN parameter puzzles right here to earn +40 to +100 Beam Credits.',
+          'Live Physics Challenges: Solve 12 real CERN, Fusion, Muon g-2, Starship & Mars orbital puzzles right here to earn +40 to +110 Beam Credits, or pass the 150s Timed Certification Exam.',
           'Law Violation Guardrails: Every "You Can’t Do That" screen explains both Why (ELI5 story) and How Much (exact KaTeX proof).',
           'Real Kernel Validation: Every check executes deterministically inside @cern-x/sim-core rather than scripted text.',
         ]}

@@ -83,6 +83,35 @@ import {
   calculateReentryPlasmaPhysics,
   calculateDeepSpacePropulsion,
 } from '../src/physics/aerospace.js';
+import {
+  calculateForwardPhysicsNeutrinos,
+  calculateNa62KaonDecay,
+  calculateCloudNucleation,
+  calculateHMinusInjection,
+  calculateCollimatorDumpShock,
+  calculateMuonGMinus2,
+  calculateCalorimeterJets,
+  generateLhcRunCollisionEvent,
+} from '../src/physics/cernFrontiers.js';
+import {
+  calculateDoubleSlitInterference,
+  calculateQubitBlochState,
+  calculateNuclearReactorFusion,
+  calculateLaserCoolingBec,
+  calculateIsotopeDecayPet,
+} from '../src/physics/quantumLabs.js';
+import {
+  calculatePorkchopMission,
+  calculateArtemisLunarMission,
+  calculateOrbitalRendezvous,
+  calculateOneillHabitat,
+  calculateJwstThermalShield,
+  calculateDysonAndClimate,
+  calculateWavePacketUncertainty,
+  calculateChaosStep,
+  calculateSeismicTomography,
+  calculateFluidVortexStreet,
+} from '../src/physics/spaceMissionsAndWaves.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
 describe('Physics Validation Suite', () => {
@@ -640,6 +669,107 @@ describe('Physics Validation Suite', () => {
       const starved = calculatePropulsiveLandingPhysics('starship-sh', 1400, 145, 80, 5, 2.0);
       expect(starved.outcome).toBe('FUEL EXHAUSTED MID-AIR');
       expect(starved.catchSuccess).toBe(false);
+    });
+  });
+
+  describe('CERN Frontiers, Quantum/Nuclear & Space/Chaos Modules (24 Roadmap Labs)', () => {
+    it('computes FASER/NA62/CLOUD/Linac4/Dump/Muon-g2/Anti-kT/Event-Player metrics cleanly', () => {
+      const faser = calculateForwardPhysicsNeutrinos(6.8, 'faser', 120, -4.6);
+      expect(faser.muonSuppressionFactor).toBeGreaterThan(2000);
+      expect(faser.neutrinoInteractionsPerFbInv).toBeGreaterThan(4);
+
+      const na62 = calculateNa62KaonDecay(75, 130, 99.99, 0.012);
+      expect(na62.smBranchingRatioE11).toBeCloseTo(8.4, 1);
+      expect(na62.signalToNoise).toBeGreaterThan(2.0);
+
+      const cloudLow = calculateCloudNucleation(0, 400, 200, 260);
+      const cloudHigh = calculateCloudNucleation(120, 400, 200, 260);
+      expect(cloudHigh.nucleationRateCm3S).toBeGreaterThan(cloudLow.nucleationRateCm3S);
+
+      const hMinus = calculateHMinusInjection(220, 160, 80, true);
+      expect(hMinus.strippingEfficiencyPct).toBeGreaterThan(99);
+      expect(hMinus.foilSafe).toBe(true);
+
+      const dumpShock = calculateCollimatorDumpShock(362, 1.5, 50, 'graphite');
+      expect(dumpShock.structuralIntact).toBe(true);
+
+      const magicMuon = calculateMuonGMinus2(1.45, 29.304, 2.0);
+      expect(magicMuon.magicMatched).toBe(true);
+      expect(magicMuon.electricSystematicShiftPpm).toBeLessThan(0.5);
+
+      const fatJet = calculateCalorimeterJets(320, 0.8, 0.4, 40);
+      expect(fatJet.topologyTag).toBe('BOOSTED W/Z FAT JET');
+
+      const ev = generateLhcRunCollisionEvent('run3-13.6', 'h-zz-4l', 7);
+      expect(ev.sqrtSTev).toBe(13.6);
+      expect(ev.tracks.length).toBeGreaterThanOrEqual(8);
+    });
+
+    it('satisfies complementarity V^2 + D^2 <= 1, qubit unitary purity, Lawson fusion Q, BEC condensation, and PET decay', () => {
+      const coherent = calculateDoubleSlitInterference(550, 120, 20, 0, false);
+      expect(coherent.fringeVisibility).toBeCloseTo(1.0, 2);
+      const whichWay = calculateDoubleSlitInterference(550, 120, 20, 1.0, false);
+      expect(whichWay.fringeVisibility).toBeCloseTo(0.0, 2);
+      expect(whichWay.complementaritySumSq).toBeLessThanOrEqual(1.0001);
+
+      const hadamard = calculateQubitBlochState(['H'], 100, 100, 0);
+      expect(hadamard.probZeroPct).toBeCloseTo(50, 1);
+      expect(hadamard.rx).toBeCloseTo(1.0, 3);
+
+      const iterIgnited = calculateNuclearReactorFusion('fusion', 50, 18, 2.5, 2.8);
+      expect(iterIgnited.ignitionAchieved).toBe(true);
+      expect(iterIgnited.fusionGainQ).toBeGreaterThanOrEqual(10);
+
+      const bec = calculateLaserCoolingBec(400, 180, 90, 0.5);
+      expect(bec.isCondensed).toBe(true);
+      expect(bec.condensateFractionPct).toBeGreaterThan(50);
+
+      const c14 = calculateIsotopeDecayPet('c14', 2, 320);
+      expect(c14.remainingPct).toBeCloseTo(25, 1);
+      expect(c14.radiocarbonAgeYears).toBe(11460);
+    });
+
+    it('models Mars porkchop, Artemis Moon gravity, ISS phasing, O-Neill 1g, JWST 5-layer cooling, Heisenberg & Seismic shadows', () => {
+      const optMars = calculatePorkchopMission('mars', 0, 259);
+      const badMars = calculatePorkchopMission('mars', 120, 150);
+      expect(optMars.departureC3Km2S2).toBeLessThan(badMars.departureC3Km2S2);
+
+      const artemis = calculateArtemisLunarMission(3.12, 65, 8500, 8.0);
+      expect(artemis.freeReturnSafe).toBe(true);
+      expect(artemis.statusLabel).toBe('LUNAR TOUCHDOWN NOMINAL');
+
+      const artemisLate = calculateArtemisLunarMission(3.12, 45, 2200, 8.0);
+      expect(artemisLate.statusLabel).toBe('HARD CRATER IMPACT');
+
+      const issCatchup = calculateOrbitalRendezvous(420, 24, 30);
+      expect(issCatchup.catchupDegPerOrbit).toBeGreaterThan(0);
+
+      const oneill = calculateOneillHabitat(1000, 0.95);
+      expect(oneill.centripetalG).toBeCloseTo(1.01, 1);
+      expect(oneill.comfortVerdict).toBe('1.0g EARTH-LIKE COMFORT');
+
+      const jwst = calculateJwstThermalShield(5, 5, 85);
+      expect(jwst.mirrorTempK).toBeLessThan(48);
+      expect(jwst.miriCryoTempK).toBeLessThan(7.5);
+      expect(jwst.cryoOptimal).toBe(true);
+
+      const dyson = calculateDysonAndClimate(1.0, 'earth', 0.3, 1.0);
+      expect(dyson.kardashevIndex).toBeGreaterThan(1.7);
+      expect(dyson.planetSurfaceK).toBeGreaterThan(280);
+
+      const wp = calculateWavePacketUncertainty(9, 0.35, 'gaussian');
+      expect(wp.uncertaintyProductHbarOver2).toBeGreaterThanOrEqual(0.99);
+
+      const chaos = calculateChaosStep(28, -5, 10);
+      expect(chaos.chaoticOnset).toBe(true);
+      expect(chaos.lorenzTrajectory.length).toBeGreaterThan(200);
+
+      const sShadow = calculateSeismicTomography('S', 125);
+      expect(sShadow.inShadowZone).toBe(true);
+
+      const karman = calculateFluidVortexStreet(4.0, 0.15, 1.0);
+      expect(karman.wakeRegime).toBe('VON KARMAN VORTEX STREET');
+      expect(karman.sheddingFreqHz).toBeGreaterThan(1);
     });
   });
 });

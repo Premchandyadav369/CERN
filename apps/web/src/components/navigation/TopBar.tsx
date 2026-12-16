@@ -75,7 +75,12 @@ const NAV_GROUPS: NavGroup[] = [
     href: '/simulations',
     matches: ['/simulations', '/ai-lab', '/computing'],
     subLinks: [
-      { href: '/simulations', label: '30 Interactive Physics Hubs' },
+      { href: '/simulations', label: '35 Interactive Physics Hubs' },
+      { href: '/simulations?module=cern-frontiers', label: 'CERN Frontiers (FASER/SHiP/g-2)' },
+      { href: '/simulations?module=event-player', label: 'Run 3 / HL-LHC Event Player' },
+      { href: '/simulations?module=quantum-nuclear', label: 'Quantum, ITER Fusion & PET' },
+      { href: '/simulations?module=space-missions', label: 'Mars Porkchop, Moon & JWST' },
+      { href: '/simulations?module=waves-earth', label: 'Fourier, Chaos & Earth CFD' },
       { href: '/simulations?module=solar-system', label: 'Solar System Simulator (NASA)' },
       { href: '/simulations?module=rocket-aero&sub=landing', label: 'Starship Catch & Booster Landing' },
       { href: '/simulations?module=rocket-aero', label: 'Rockets & Propellant Test Stand' },

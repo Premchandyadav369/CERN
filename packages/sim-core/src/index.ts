@@ -9,4 +9,7 @@ export * from './physics/nuclear.js';
 export * from './physics/parton.js';
 export * from './physics/universe.js';
 export * from './physics/aerospace.js';
+export * from './physics/cernFrontiers.js';
+export * from './physics/quantumLabs.js';
+export * from './physics/spaceMissionsAndWaves.js';
 export * from './rng/prng.js';

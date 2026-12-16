@@ -19,6 +19,9 @@ import {
   calculateExoplanetTransitPhysics,
   calculateSpaceWeatherPhysics,
   calculatePropulsiveLandingPhysics,
+  calculateDoubleSlitInterference,
+  calculateNuclearReactorFusion,
+  calculatePorkchopMission,
   asimovSignificance,
 } from '@cern-x/sim-core';
 import {
@@ -52,7 +55,10 @@ type SimKind =
   | 'exoplanet-transit'
   | 'space-weather-cme'
   | 'kepler-vis-viva'
-  | 'propulsive-landing';
+  | 'propulsive-landing'
+  | 'double-slit'
+  | 'iter-fusion'
+  | 'mars-porkchop';
 
 interface SimCanvasProps {
   kind: SimKind;
@@ -513,6 +519,48 @@ const FormulaSimCanvas: React.FC<SimCanvasProps> = ({ kind, paramA, paramB = 0, 
             14,
             22
           );
+        } else if (kind === 'double-slit') {
+          const vis = Math.max(0, Math.min(1, paramB));
+          const pts = Array.from({ length: 64 }, (_, i) => {
+            const x = 18 + (i / 63) * (w - 36);
+            const theta = ((i / 63) - 0.5) * Math.PI * 5;
+            const env = Math.exp(-Math.pow((i / 63 - 0.5) * 2.2, 2));
+            const intensity = env * (0.5 + 0.5 * vis * Math.cos(theta * 2 + Math.sin(t * 2) * 0.2));
+            return { x, y: h - 22 - intensity * (h - 52) };
+          });
+          drawPhosphorCurve(ctx, pts, vis > 0.5 ? '#00FF66' : '#F59E0B', 2.2, 0.95);
+          ctx.fillStyle = vis > 0.5 ? '#00FF66' : '#F59E0B';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`FRINGE VISIBILITY V = ${(vis * 100).toFixed(0)}% (WHICH-WAY ${paramA}%)`, 14, 22);
+        } else if (kind === 'iter-fusion') {
+          const q = paramB;
+          const cy = h * 0.56;
+          drawAdditiveGlowDot(ctx, w * 0.5, cy, 18 + Math.min(26, q * 1.4), q >= 10 ? '0, 255, 102' : '251, 191, 36', 0.85);
+          const pts = Array.from({ length: 36 }, (_, i) => {
+            const u = (i / 35) * Math.PI * 2;
+            const rr = 30 + Math.sin(u * 4 + t * 3) * 4;
+            return { x: w * 0.5 + Math.cos(u) * rr * 2.2, y: cy + Math.sin(u) * rr * 0.7 };
+          });
+          drawPhosphorCurve(ctx, pts, q >= 10 ? '#00FF66' : '#00E5FF', 2.0, 0.9);
+          ctx.fillStyle = q >= 10 ? '#00FF66' : '#FBBF24';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`TOKAMAK T=${paramA} keV · GAIN Q = ${q.toFixed(1)} (${q >= 10 ? 'IGNITED' : 'HEATING'})`, 14, 22);
+        } else if (kind === 'mars-porkchop') {
+          const cx = w * 0.35;
+          const cy = h * 0.55;
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 48, 0, Math.PI * 2);
+          ctx.stroke();
+          const ang = (paramA / 120) * 1.1;
+          drawAdditiveGlowDot(ctx, cx + 24, cy, 7, '0, 229, 255', 0.95);
+          drawAdditiveGlowDot(ctx, cx + Math.cos(ang + 2.2) * 48, cy + Math.sin(ang + 2.2) * 48, 8, '239, 68, 68', 0.95);
+          ctx.fillStyle = paramB <= 12 ? '#00FF66' : '#F87171';
+          ctx.font = '600 9.5px monospace';
+          ctx.fillText(`MARS OFFSET ${paramA}d · DEPARTURE C3 = ${paramB.toFixed(1)} km²/s²`, 14, 22);
         }
       }
       if (!reduceMotion) raf = requestAnimationFrame(render);
@@ -617,7 +665,13 @@ export const InteractiveFormulasLab: React.FC = () => {
 
   // 16. Propulsive Landing & Mechazilla Catch
   const [landAltM, setLandAltM] = useState<number>(1200);
+  const [slitWhichWayPct, setSlitWhichWayPct] = useState<number>(0);
+  const [fusionTempKev, setFusionTempKev] = useState<number>(16);
+  const [porkOffsetD, setPorkOffsetD] = useState<number>(10);
   const landRes = calculatePropulsiveLandingPhysics('starship-sh', landAltM, 145, 78, 8, 28);
+  const slitSim = calculateDoubleSlitInterference(530, 110, 20, slitWhichWayPct / 100, false);
+  const fusionSim = calculateNuclearReactorFusion('fusion', 50, fusionTempKev, 2.5, 2.8);
+  const porkSim = calculatePorkchopMission('mars', porkOffsetD, 259);
 
   const showCard = (cat: Exclude<FormulaCategory, 'All'>, id: string) => {
     if (focusFormula && id === focusFormula) return true;
@@ -639,7 +693,7 @@ export const InteractiveFormulasLab: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-black text-amber-300 font-mono text-[11px] font-semibold">
             <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Interactive Formula Lab — 16 Live Animated Physics Simulations + ELI5</span>
+            <span>Interactive Formula Lab — 19 Live Animated Physics Simulations + ELI5</span>
           </div>
           <FidelityBadge type="ANALYTIC" />
         </div>
@@ -675,7 +729,7 @@ export const InteractiveFormulasLab: React.FC = () => {
             onClick={() => setFocusFormula(null)}
             className="ml-auto px-2.5 py-1 bg-amber-300 text-black font-bold border border-black cursor-pointer"
           >
-            Show All 10 Formulas
+            Show All 19 Formulas
           </button>
         )}
       </div>
@@ -1271,6 +1325,117 @@ export const InteractiveFormulasLab: React.FC = () => {
             </div>
             <Link href="/simulations?module=rocket-aero&sub=landing" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
               <Play className="w-3.5 h-3.5" /> <span>Launch Starship &amp; Booster Landing Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 17. Quantum Double-Slit & Complementarity */}
+        {showCard('Quantum & Neutrinos', 'double-slit') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">17. Double-Slit Complementarity (V² + D²)</h3>
+                <span className="text-[11px] font-mono text-emerald-400">Quantum Optics</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="V^2 + D^2 \le 1, \qquad I(\theta) \propto \cos^2\!\left(\frac{\pi d \sin\theta}{\lambda}\right)" displayMode />
+              </div>
+              <FormulaSimCanvas kind="double-slit" paramA={slitWhichWayPct} paramB={slitSim.fringeVisibility} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Whenever a sensor learns which slit the electron took (D → 1), zebra interference bands disappear smoothly (V → 0)!
+              </div>
+              <ThresholdSlider
+                label="Which-Way Sensor Coupling"
+                value={slitWhichWayPct}
+                min={0}
+                max={100}
+                step={5}
+                unit="%"
+                onChange={setSlitWhichWayPct}
+                thresholdValue={50}
+                thresholdLabel="Duality Crossover"
+                zones={[
+                  { upTo: 50, label: 'Coherent Fringes (Wave)', tone: 'nominal', meaning: `Visibility V = ${(slitSim.fringeVisibility * 100).toFixed(0)}% · crisp wave interference.` },
+                  { upTo: 100, label: 'Particle Collapse', tone: 'caution', meaning: `Path knowledge D = ${(slitSim.whichWayDistinguishability * 100).toFixed(0)}% erases bands.` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=quantum-nuclear&sub=double-slit" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Double-Slit &amp; Quantum Eraser Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 18. ITER D-T Fusion Triple Product */}
+        {showCard('Quantum & Neutrinos', 'iter-fusion') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">18. ITER Lawson Triple Product &amp; Q Gain</h3>
+                <span className="text-[11px] font-mono text-[#00FF66]">Fusion Plasma</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="n\,T_i\,\tau_E \ge 3\times 10^{21}\text{ keV}\cdot\text{s}\cdot\text{m}^{-3}, \quad Q = \frac{P_{\text{fus}}}{P_{\text{aux}}}" displayMode />
+              </div>
+              <FormulaSimCanvas kind="iter-fusion" paramA={fusionTempKev} paramB={fusionSim.fusionGainQ} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Just like rubbing dry sticks hot enough to catch fire, pushing plasma temperature near 15–20 keV ignites Q ≥ 10 self-heating fusion!
+              </div>
+              <ThresholdSlider
+                label="Ion Core Temperature (T_i)"
+                value={fusionTempKev}
+                min={5}
+                max={30}
+                step={1}
+                unit="keV"
+                onChange={setFusionTempKev}
+                thresholdValue={14}
+                thresholdLabel="Q=10 Burning Plasma"
+                zones={[
+                  { upTo: 13, label: 'Sub-Ignition Heating', tone: 'caution', meaning: `Gain Q = ${fusionSim.fusionGainQ.toFixed(1)} · external heaters dominate.` },
+                  { upTo: 30, label: 'Burning Plasma Q ≥ 10', tone: 'nominal', meaning: `Gain Q = ${fusionSim.fusionGainQ.toFixed(1)} · ${fusionSim.ignitionAchieved ? 'IGNITED' : 'near ignition'}.` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=quantum-nuclear&sub=fission-fusion" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Fission &amp; ITER Fusion Lab</span> <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* 19. Mars Synodic Porkchop C3 */}
+        {showCard('Rockets & Space', 'mars-porkchop') && (
+          <div className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-display font-semibold text-white">19. Mars Porkchop Departure C₃ Energy</h3>
+                <span className="text-[11px] font-mono text-[#FFE600]">Astrodynamics</span>
+              </div>
+              <div className="p-2.5 bg-canvas-sub border-2 border-black">
+                <MathFormula tex="C_3 = v_\infty^2, \qquad \Delta v_{\text{inj}} = \sqrt{v_{\text{esc}}^2 + C_3} - v_{\text{LEO}}" displayMode />
+              </div>
+              <FormulaSimCanvas kind="mars-porkchop" paramA={porkOffsetD} paramB={porkSim.departureC3Km2S2} reduceMotion={reduceMotion} />
+              <div className="p-2.5 bg-amber-300/15 border border-amber-300/40 text-xs text-amber-100 font-sans">
+                <strong className="text-amber-300 font-mono">ELI5:</strong> Catching Mars only works cheaply during a brief green alignment valley every 26 months — miss it and C₃ energy rockets upward!
+              </div>
+              <ThresholdSlider
+                label="Launch Offset From Optimal Window"
+                value={porkOffsetD}
+                min={-120}
+                max={120}
+                step={5}
+                unit="days"
+                onChange={setPorkOffsetD}
+                thresholdValue={0}
+                thresholdLabel="Peak Synodic Window"
+                zones={[
+                  { upTo: 25, label: 'Optimal C₃ Valley', tone: 'nominal', meaning: `C₃ = ${porkSim.departureC3Km2S2.toFixed(1)} km²/s² (${porkSim.windowStatus}).` },
+                  { upTo: 120, label: 'High-Energy Off-Phase', tone: 'critical', meaning: `C₃ = ${porkSim.departureC3Km2S2.toFixed(1)} km²/s² penalty.` },
+                ]}
+              />
+            </div>
+            <Link href="/simulations?module=space-missions&sub=porkchop" className="text-xs font-mono text-cern-cyan hover:underline flex items-center gap-1 pt-2 border-t border-black">
+              <Play className="w-3.5 h-3.5" /> <span>Launch Mars Porkchop &amp; JWST Shield Lab</span> <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         )}

@@ -40,6 +40,7 @@ import {
   ShieldCheck,
   ChevronLeft,
   ChevronRight,
+  Play,
 } from 'lucide-react';
 
 const SimLoading = () => (
@@ -88,19 +89,24 @@ const CreateNewElementLab = dynamic(() => import('@/components/simulations/Creat
 const UniverseLawsLab = dynamic(() => import('@/components/simulations/UniverseLawsLab').then((m) => m.UniverseLawsLab), { loading: SimLoading });
 const SolarSystemLab = dynamic(() => import('@/components/simulations/SolarSystemLab').then((m) => m.SolarSystemLab), { loading: SimLoading });
 const RocketAeroLab = dynamic(() => import('@/components/simulations/RocketAeroLab').then((m) => m.RocketAeroLab), { loading: SimLoading });
+const CernFrontiersLab = dynamic(() => import('@/components/simulations/CernFrontiersLab').then((m) => m.CernFrontiersLab), { loading: SimLoading });
+const QuantumNuclearLab = dynamic(() => import('@/components/simulations/QuantumNuclearLab').then((m) => m.QuantumNuclearLab), { loading: SimLoading });
+const SpaceMissionsLab = dynamic(() => import('@/components/simulations/SpaceMissionsLab').then((m) => m.SpaceMissionsLab), { loading: SimLoading });
+const WavesChaosEarthLab = dynamic(() => import('@/components/simulations/WavesChaosEarthLab').then((m) => m.WavesChaosEarthLab), { loading: SimLoading });
+const CollisionEventPlayer = dynamic(() => import('@/components/simulations/CollisionEventPlayer').then((m) => m.CollisionEventPlayer), { loading: SimLoading });
 const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/ScienceLiteratureBridge').then((m) => m.ScienceLiteratureBridge), { loading: SimLoading });
 
 type SimCategory = 'all' | 'rockets' | 'space' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (30)' },
+  { id: 'all', label: 'All Labs (35)' },
   { id: 'rockets', label: 'Rockets, Propellants & Aero (1)' },
-  { id: 'space', label: 'Solar System & Deep Space (2)' },
+  { id: 'space', label: 'Solar System & Deep Space (3)' },
   { id: 'marvel', label: 'Stark & MCU Hubs (2)' },
-  { id: 'colliders', label: 'Colliders & Optics (7)' },
+  { id: 'colliders', label: 'Colliders & Optics (8)' },
   { id: 'detectors', label: 'Experiments & Detectors (10)' },
-  { id: 'quantum', label: 'Quantum & Neutrinos (4)' },
-  { id: 'data', label: 'Trigger, Medical & AI (4)' },
+  { id: 'quantum', label: 'Quantum & Neutrinos (5)' },
+  { id: 'data', label: 'Trigger, Medical & AI (6)' },
 ];
 
 function SimulationsContent() {
@@ -157,6 +163,11 @@ function SimulationsContent() {
     { id: 'rocket-aero', category: 'rockets' as SimCategory, label: 'Rockets, Re-Landing & Aero', icon: Rocket, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FBBF24]' },
     { id: 'solar-system', category: 'space' as SimCategory, label: 'Solar System Orrery (NASA 2026)', icon: Compass, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'universe-laws', category: 'space' as SimCategory, label: 'Universe Laws & Deep Space', icon: Orbit, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
+    { id: 'space-missions', category: 'space' as SimCategory, label: 'Space Missions & JWST', icon: Rocket, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
+    { id: 'cern-frontiers', category: 'colliders' as SimCategory, label: 'CERN Frontiers (FASER/SHiP/g-2)', icon: Radio, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
+    { id: 'quantum-nuclear', category: 'quantum' as SimCategory, label: 'Quantum, ITER Fusion & PET', icon: Atom, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
+    { id: 'waves-earth', category: 'data' as SimCategory, label: 'Fourier, Chaos & Earth CFD', icon: Waves, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
+    { id: 'event-player', category: 'data' as SimCategory, label: 'Run 3 / HL-LHC Event Player', icon: Play, color: 'text-[#00FF66]', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'bragg-peak', category: 'data' as SimCategory, label: 'Hadron Therapy & Bragg Peak', icon: HeartPulse, color: 'text-cern-magenta', shadow: 'shadow-[4px_4px_0px_#FF0055]' },
     { id: 'trigger', category: 'data' as SimCategory, label: 'Trigger & DAQ', icon: Gauge, color: 'text-amber-400', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'discovery', category: 'data' as SimCategory, label: '5-Sigma Discovery', icon: Radio, color: 'text-pink-400', shadow: 'shadow-[4px_4px_0px_#FF0055]' },
@@ -416,6 +427,11 @@ function SimulationsContent() {
           {activeTab === 'solar-system' && <SolarSystemLab />}
           {activeTab === 'universe-laws' && <UniverseLawsLab />}
           {activeTab === 'rocket-aero' && <RocketAeroLab />}
+          {activeTab === 'cern-frontiers' && <CernFrontiersLab />}
+          {activeTab === 'quantum-nuclear' && <QuantumNuclearLab />}
+          {activeTab === 'space-missions' && <SpaceMissionsLab />}
+          {activeTab === 'waves-earth' && <WavesChaosEarthLab />}
+          {activeTab === 'event-player' && <CollisionEventPlayer />}
           {activeTab === 'dark-matter' && <DarkMatterHaloscope />}
           {activeTab === 'bragg-peak' && <BraggPeakSimulator />}
           {activeTab === 'materials' && <DetectorMaterialViewer />}

@@ -42,6 +42,22 @@ const TRACKS: OrchestratorTrack[] = [
     ],
   },
   {
+    id: 'frontiers-quantum-missions',
+    title: '05 · Frontiers, Quantum, Fusion, Space Missions & Exams',
+    subtitle: 'Run 3/HL-LHC Event Player, FASER/SHiP, Double-Slit, ITER Q≥10 Fusion, Mars Porkchop, Chaos & Mission Exams',
+    badge: 'New 24 Labs',
+    accent: 'text-[#00FF66] border-[#00FF66]',
+    icon: Orbit,
+    nodes: [
+      { label: 'Run 3 Event Player', href: '/simulations?module=event-player', matchPath: '/simulations', matchModule: 'event-player' },
+      { label: 'CERN Frontiers', href: '/simulations?module=cern-frontiers', matchPath: '/simulations', matchModule: 'cern-frontiers' },
+      { label: 'Quantum & ITER', href: '/simulations?module=quantum-nuclear', matchPath: '/simulations', matchModule: 'quantum-nuclear' },
+      { label: 'Porkchop & JWST', href: '/simulations?module=space-missions', matchPath: '/simulations', matchModule: 'space-missions' },
+      { label: 'Chaos & Earth CFD', href: '/simulations?module=waves-earth', matchPath: '/simulations', matchModule: 'waves-earth' },
+      { label: '12 Missions & Exam', href: '/challenges', matchPath: '/challenges' },
+    ],
+  },
+  {
     id: 'hllhc-engineering',
     title: '02 · 2026 Run 3 → HL-LHC (2030) Engineering',
     subtitle: 'Superfluid 1.9 K cryogenics, Nb₃Sn magnets, WLCG computing & live PDG verification benchmarks',

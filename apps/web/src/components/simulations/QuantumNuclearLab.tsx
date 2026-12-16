@@ -1,0 +1,533 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import {
+  calculateDoubleSlitInterference,
+  calculateIsotopeDecayPet,
+  calculateLaserCoolingBec,
+  calculateNuclearReactorFusion,
+  calculateQubitBlochState,
+  type IsotopeId,
+  type QuantumGateId,
+} from '@cern-x/sim-core';
+import { Eli5Card } from '@/components/ui/Eli5Card';
+import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
+import { MathFormula } from '@/components/ui/MathFormula';
+import { FidelityBadge } from '@/components/provenance/FidelityBadge';
+import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCanvasTag,
+  drawCernGridBackdrop,
+  drawPhosphorCurve,
+  drawVectorArrow,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
+import {
+  Atom,
+  BookOpen,
+  Cpu,
+  Flame,
+  Pause,
+  Play,
+  Radio,
+  RotateCcw,
+  Snowflake,
+  Sparkles,
+  Waves,
+  type LucideIcon,
+} from 'lucide-react';
+
+export type QuantumNuclearSubTab =
+  | 'double-slit'
+  | 'qubit-bloch'
+  | 'fission-fusion'
+  | 'laser-bec'
+  | 'isotopes-pet';
+
+const Q_TABS: { id: QuantumNuclearSubTab; label: string; icon: LucideIcon }[] = [
+  { id: 'double-slit', label: 'Double-Slit & Quantum Eraser', icon: Waves },
+  { id: 'qubit-bloch', label: 'Qubit Bloch Sphere (QTI)', icon: Cpu },
+  { id: 'fission-fusion', label: 'Fission & ITER Fusion Ignition', icon: Flame },
+  { id: 'laser-bec', label: 'Laser Cooling & BEC Wave', icon: Snowflake },
+  { id: 'isotopes-pet', label: 'C-14 Dating & Medical PET', icon: Radio },
+];
+
+export const QuantumNuclearLab: React.FC = () => {
+  const reduceMotion = useGlobalStore((s) => s.reduceMotion);
+  const [subTab, setSubTabState] = useState<QuantumNuclearSubTab>('double-slit');
+  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sub = new URLSearchParams(window.location.search).get('sub') as QuantumNuclearSubTab | null;
+    if (sub && Q_TABS.some((t) => t.id === sub)) {
+      setSubTabState(sub);
+    }
+  }, []);
+
+  const setSubTab = (id: QuantumNuclearSubTab) => {
+    setSubTabState(id);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('module', 'quantum-nuclear');
+      url.searchParams.set('sub', id);
+      window.history.replaceState(null, '', url.toString());
+    }
+  };
+
+  // States
+  const [wavelengthNm, setWavelengthNm] = useState<number>(530);
+  const [slitSepUm, setSlitSepUm] = useState<number>(110);
+  const [whichWayPct, setWhichWayPct] = useState<number>(0);
+  const [eraserOn, setEraserOn] = useState<boolean>(false);
+
+  const [gates, setGates] = useState<QuantumGateId[]>(['H']);
+  const [t1Us, setT1Us] = useState<number>(90);
+  const [t2Us, setT2Us] = useState<number>(65);
+  const [circuitUs, setCircuitUs] = useState<number>(12);
+
+  const [nucMode, setNucMode] = useState<'fission' | 'fusion'>('fusion');
+  const [rodPct, setRodPct] = useState<number>(16);
+  const [plasmaT, setPlasmaT] = useState<number>(18);
+  const [densityE20, setDensityE20] = useState<number>(2.4);
+  const [tauS, setTauS] = useState<number>(2.6);
+
+  const [atomCountK, setAtomCountK] = useState<number>(400);
+  const [trapHz, setTrapHz] = useState<number>(180);
+  const [evapNk, setEvapNk] = useState<number>(110);
+
+  const [isotopeId, setIsotopeId] = useState<IsotopeId>('c14');
+  const [halfLives, setHalfLives] = useState<number>(1.5);
+  const [petRadiusMm, setPetRadiusMm] = useState<number>(340);
+
+  const slit = useMemo(
+    () => calculateDoubleSlitInterference(wavelengthNm, slitSepUm, 20, whichWayPct / 100, eraserOn),
+    [wavelengthNm, slitSepUm, whichWayPct, eraserOn]
+  );
+  const bloch = useMemo(
+    () => calculateQubitBlochState(gates, t1Us, t2Us, circuitUs),
+    [gates, t1Us, t2Us, circuitUs]
+  );
+  const nuc = useMemo(
+    () => calculateNuclearReactorFusion(nucMode, rodPct, plasmaT, densityE20, tauS),
+    [nucMode, rodPct, plasmaT, densityE20, tauS]
+  );
+  const bec = useMemo(
+    () => calculateLaserCoolingBec(atomCountK, trapHz, evapNk, 0.5),
+    [atomCountK, trapHz, evapNk]
+  );
+  const pet = useMemo(
+    () => calculateIsotopeDecayPet(isotopeId, halfLives, petRadiusMm),
+    [isotopeId, halfLives, petRadiusMm]
+  );
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phaseRef = useRef<number>(0);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let visible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      visible = v;
+    });
+    let raf = 0;
+    let lastTs = performance.now();
+
+    const render = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.008, (now - lastTs) / 1000));
+      lastTs = now;
+      if (isPlaying && !reduceMotion) {
+        raf = requestAnimationFrame(render);
+      }
+      if (!visible) return;
+      if (isPlaying && !reduceMotion) {
+        phaseRef.current += 2.2 * dt;
+      }
+
+      const vp = setupHiDpiCanvas(canvas, 650, 340);
+      if (!vp) return;
+      const { ctx, width: w, height: h } = vp;
+      const t = phaseRef.current;
+
+      drawCernGridBackdrop(ctx, w, h, {
+        accentColor: 'rgba(0, 229, 255, 0.06)',
+        bgInner: '#081529',
+        bgOuter: '#03060D',
+        gridStep: 28,
+        showScanlines: true,
+      });
+
+      const cy = h * 0.47;
+
+      if (subTab === 'double-slit') {
+        const srcX = 48, barrierX = w * 0.34, screenX = w * 0.68;
+        // Coherent wavefront rings emitted from single-photon source
+        drawAdditiveGlowDot(ctx, srcX, cy, 12, '0, 229, 255', 0.9);
+        for (let wave = 0; wave < 4; wave++) {
+          const wr = 18 + ((t * 48 + wave * 34) % (barrierX - srcX - 8));
+          ctx.strokeStyle = `rgba(0, 229, 255, ${Math.max(0.08, 1 - wr / (barrierX - srcX))})`;
+          ctx.beginPath();
+          ctx.arc(srcX, cy, wr, -0.7, 0.7);
+          ctx.stroke();
+        }
+        // Barrier with two slits
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(barrierX - 4, 38, 8, cy - 30 - 38);
+        ctx.fillRect(barrierX - 4, cy - 16, 8, 32);
+        ctx.fillRect(barrierX - 4, cy + 30, 8, h - 62 - (cy + 30));
+
+        // Which-way glowing detector badge beside upper slit
+        if (whichWayPct > 5) {
+          drawAdditiveGlowDot(ctx, barrierX + 12, cy - 23, 11, eraserOn ? '0, 255, 102' : '255, 0, 85', 0.9);
+          drawCanvasTag(ctx, barrierX, 24, eraserOn ? 'ERASER ON' : 'WHICH-WAY ACTIVE', eraserOn ? '#00FF66' : '#FF0055', 'center');
+        }
+
+        // Emerging waves -> Phosphor interference curve on right screen
+        const pts = slit.intensityCurve.map((val, idx) => {
+          const yy = 46 + (idx / 60) * (h - 108);
+          return { x: screenX + val * (w - screenX - 30), y: yy };
+        });
+        drawPhosphorCurve(ctx, pts, slit.fringeVisibility > 0.5 ? '#00E5FF' : '#FFB020', 2.4);
+        ctx.strokeStyle = '#475569';
+        ctx.beginPath();
+        ctx.moveTo(screenX, 42);
+        ctx.lineTo(screenX, h - 62);
+        ctx.stroke();
+
+        // Streaming single-photon probability hits on screen
+        for (let p = 0; p < 18; p++) {
+          const idx = Math.floor(((p * 17 + Math.floor(t * 6)) % 60));
+          const val = slit.intensityCurve[idx];
+          if (val > 0.25) {
+            const yy = 46 + (idx / 60) * (h - 108);
+            drawAdditiveGlowDot(ctx, screenX, yy, 5.5, '0, 229, 255', val);
+          }
+        }
+      } else if (subTab === 'qubit-bloch') {
+        const cx = w * 0.42, radius = 92;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, radius, radius * 0.32, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Bloch Axes |0> (top), |1> (bottom), |+>, |i>
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - radius - 10);
+        ctx.lineTo(cx, cy + radius + 10);
+        ctx.moveTo(cx - radius - 10, cy);
+        ctx.lineTo(cx + radius + 10, cy);
+        ctx.stroke();
+        drawCanvasTag(ctx, cx, cy - radius - 16, '|0⟩', '#00E5FF', 'center');
+        drawCanvasTag(ctx, cx, cy + radius + 16, '|1⟩', '#FF0055', 'center');
+
+        // Isometric 3D projection of Bloch state vector
+        const projX = cx + bloch.ry * radius * 0.85 - bloch.rx * radius * 0.45;
+        const projY = cy - bloch.rz * radius + bloch.rx * radius * 0.28;
+        drawVectorArrow(ctx, cx, cy, projX, projY, '#FFE600', 3.0, 8);
+        drawAdditiveGlowDot(ctx, projX, projY, 13, '255, 230, 0', 0.95);
+
+        // Born probability bars on right
+        const bx = w * 0.72, bw = w - bx - 32;
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(bx, cy - 36, bw, 22);
+        ctx.fillStyle = '#00E5FF';
+        ctx.fillRect(bx, cy - 36, (bloch.probZeroPct / 100) * bw, 22);
+        drawCanvasTag(ctx, bx, cy - 48, `P(|0⟩) = ${bloch.probZeroPct.toFixed(1)}%`, '#00E5FF', 'left');
+
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(bx, cy + 12, bw, 22);
+        ctx.fillStyle = '#FF0055';
+        ctx.fillRect(bx, cy + 12, (bloch.probOnePct / 100) * bw, 22);
+        drawCanvasTag(ctx, bx, cy + 2, `P(|1⟩) = ${bloch.probOnePct.toFixed(1)}%`, '#FF0055', 'left');
+      } else if (subTab === 'fission-fusion') {
+        const cx = w * 0.5;
+        if (nucMode === 'fission') {
+          // Uranium Core Grid + Sliding Boron Control Rods
+          const rodDrop = (rodPct / 100) * 120;
+          for (let col = -2; col <= 2; col++) {
+            const x = cx + col * 48;
+            ctx.fillStyle = '#0284C7';
+            ctx.fillRect(x - 8, cy - 75, 16, 150);
+            if (col !== 0) {
+              ctx.fillStyle = '#0F172A';
+              ctx.strokeStyle = '#94A3B8';
+              ctx.fillRect(x + 14, cy - 95 + rodDrop * 0.7, 10, 120);
+              ctx.strokeRect(x + 14, cy - 95 + rodDrop * 0.7, 10, 120);
+            }
+          }
+          const nCount = Math.min(32, Math.round(6 + (nuc.thermalPowerMw / 4000) * 26));
+          for (let n = 0; n < nCount; n++) {
+            const nx = cx + Math.sin(t * 2.5 + n * 1.9) * 115;
+            const ny = cy + Math.cos(t * 3.1 + n * 2.7) * 62;
+            drawAdditiveGlowDot(ctx, nx, ny, 7, nuc.keff > 1.005 ? '239, 68, 68' : '0, 229, 255', 0.9);
+          }
+          drawCanvasTag(ctx, cx, 26, `PWR CORE k_eff = ${nuc.keff.toFixed(3)} · ${nuc.regime}`, nuc.keff > 1.005 ? '#EF4444' : '#00FF66', 'center');
+        } else {
+          // ITER Tokamak Torus Cross-section + Helical D-T Plasma Burn
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 145, 76, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          drawAdditiveGlowDot(
+            ctx,
+            cx,
+            cy,
+            72,
+            nuc.ignitionAchieved ? '192, 132, 252' : '56, 189, 248',
+            nuc.ignitionAchieved ? 0.55 : 0.25
+          );
+          for (let p = 0; p < 22; p++) {
+            const ang = t * 2.4 + (p * Math.PI * 2) / 22;
+            const px = cx + Math.cos(ang) * 105;
+            const py = cy + Math.sin(ang) * 52;
+            drawAdditiveGlowDot(ctx, px, py, 8, nuc.ignitionAchieved ? '255, 230, 0' : '0, 229, 255', 0.9);
+          }
+          drawCanvasTag(
+            ctx,
+            cx,
+            26,
+            `ITER D-T LAWSON GAIN Q = ${nuc.fusionGainQ.toFixed(1)} · nTτ = ${nuc.tripleProductE20.toFixed(1)}×10²⁰`,
+            nuc.ignitionAchieved ? '#00FF66' : '#FBBF24',
+            'center'
+          );
+        }
+      } else if (subTab === 'laser-bec') {
+        const cx = w * 0.5;
+        // 6-Beam Counter-Propagating Laser Beams converging on MOT Cloud
+        drawPhosphorCurve(ctx, [{ x: 30, y: cy }, { x: w - 30, y: cy }], '#FF0055', 1.8, 0.55);
+        drawPhosphorCurve(ctx, [{ x: cx, y: 24 }, { x: cx, y: h - 54 }], '#FF0055', 1.8, 0.55);
+
+        const spread = bec.isCondensed ? 14 : 68 * Math.min(1.2, evapNk / 250);
+        for (let a = 0; a < 28; a++) {
+          const jitter = bec.isCondensed ? Math.sin(t * 2 + a) * 5 : Math.sin(t * 7 + a * 1.9) * spread;
+          const ax = cx + jitter * 1.4;
+          const ay = cy + Math.cos(t * (bec.isCondensed ? 2 : 6) + a * 1.4) * (spread * 0.72);
+          drawAdditiveGlowDot(ctx, ax, ay, bec.isCondensed ? 14 : 6, bec.isCondensed ? '0, 229, 255' : '251, 146, 60', 0.85);
+        }
+        drawCanvasTag(
+          ctx,
+          cx,
+          26,
+          bec.isCondensed ? `BOSE-EINSTEIN CONDENSATE LOCKED (${bec.condensateFractionPct.toFixed(0)}%)` : `LASER MOLASSES (${evapNk} nK)`,
+          bec.isCondensed ? '#00E5FF' : '#FBBF24',
+          'center'
+        );
+      } else if (subTab === 'isotopes-pet') {
+        // Left: Atomic Grid Decay Fraction | Right: PET 511 keV Coincidence Ring
+        const cols = 8, rows = 5;
+        const startX = 36, startY = 58;
+        const total = cols * rows;
+        const aliveTarget = Math.round((pet.remainingPct / 100) * total);
+        for (let i = 0; i < total; i++) {
+          const gx = startX + (i % cols) * 28;
+          const gy = startY + Math.floor(i / cols) * 32;
+          const alive = ((i * 17) % total) < aliveTarget;
+          ctx.fillStyle = alive ? '#00E5FF' : '#1E293B';
+          ctx.beginPath();
+          ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        drawCanvasTag(ctx, startX, 34, `N(t)/N₀ = ${pet.remainingPct.toFixed(1)}% REMAINING`, '#00E5FF', 'left');
+
+        const petX = w * 0.72;
+        ctx.strokeStyle = '#00FF66';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(petX, cy, 78, 0, Math.PI * 2);
+        ctx.stroke();
+        // Back-to-back 511 keV gamma LOR coincidence lines
+        const lorAng = t * 0.7;
+        const xA = petX + Math.cos(lorAng) * 78, yA = cy + Math.sin(lorAng) * 78;
+        const xB = petX - Math.cos(lorAng) * 78, yB = cy - Math.sin(lorAng) * 78;
+        drawPhosphorCurve(ctx, [{ x: xA, y: yA }, { x: xB, y: yB }], '#FFE600', 1.8);
+        drawAdditiveGlowDot(ctx, petX, cy, 10, '255, 0, 85', 0.9);
+        drawCanvasTag(ctx, petX, 34, 'PET 511 keV LOR COINCIDENCE', '#FFE600', 'center');
+      }
+
+      const stripTop = h - 46;
+      ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
+      ctx.fillRect(14, stripTop, w - 28, 32);
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+      ctx.strokeRect(14, stripTop, w - 28, 32);
+      ctx.fillStyle = '#00FF66';
+      ctx.font = '600 9.5px monospace';
+      ctx.textAlign = 'left';
+      const botTxt =
+        subTab === 'double-slit'
+          ? `VISIBILITY V=${slit.fringeVisibility.toFixed(2)} · WHICH-WAY D=${slit.whichWayDistinguishability.toFixed(2)} · V²+D²=${slit.complementaritySumSq.toFixed(2)} (${slit.regime})`
+          : subTab === 'qubit-bloch'
+          ? `BLOCH (x=${bloch.rx.toFixed(2)}, y=${bloch.ry.toFixed(2)}, z=${bloch.rz.toFixed(2)}) · FIDELITY=${bloch.fidelityPct.toFixed(1)}% · PURITY=${bloch.purity.toFixed(2)}`
+          : subTab === 'fission-fusion'
+          ? `${nucMode.toUpperCase()} POWER = ${Math.round(nuc.thermalPowerMw)} MW · STATUS: ${nuc.regime}`
+          : subTab === 'laser-bec'
+          ? `T_c = ${Math.round(bec.criticalTempNk)} nK · λ_dB = ${bec.deBroglieUm.toFixed(2)} μm · BEC FRACTION = ${bec.condensateFractionPct.toFixed(1)}%`
+          : `${pet.label} · t_1/2 = ${pet.halfLifeDisplay} · AGE = ${pet.radiocarbonAgeYears.toLocaleString()} yr · PET LOR = ${pet.petLorResolutionMm.toFixed(1)} mm`;
+      ctx.fillText(botTxt, 22, stripTop + 20);
+    };
+
+    raf = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(raf);
+      stopVis();
+    };
+  }, [subTab, isPlaying, reduceMotion, slit, whichWayPct, eraserOn, bloch, nucMode, nuc, bec, evapNk, pet]);
+
+  return (
+    <div className="space-y-5">
+      <Eli5Card
+        title="ELI5: Quantum Dualities, Qubits, Fusion Ignition, Nanokelvin Matter Waves & PET Scans"
+        analogy="At CERN and in quantum optics labs, tiny particles behave like musical ripples until we peek at their path! We can lock hydrogen isotopes into a 150-million-kelvin Tokamak fusion plasma, freeze rubidium atoms to nanokelvins into one giant quantum BEC wave, or trace medical PET annihilations."
+        keyPoints={[
+          'Complementarity V² + D² ≤ 1 ensures you can never measure both which-slit path AND 100% interference simultaneously—unless an Eraser erases the tag!',
+          'Lawson Triple Product n·T·τ_E governs whether fusion energy exceeds heating input (Q ≥ 10).',
+        ]}
+        whatToTry="Toggle the 5 Quantum & Nuclear modes below—build a superposition circuit on the Bloch Sphere, ignite ITER fusion, or collapse Rb-87 into a BEC!"
+        citationLabel="Bohr Complementarity, Nielsen-Chuang Qubit Gates, ITER Lawson & PET Nuclear Medicine"
+      />
+
+      <div className="p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+          {Q_TABS.map((t) => {
+            const Icon = t.icon;
+            const active = subTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSubTab(t.id)}
+                className={`px-2.5 py-2 border-2 border-black inline-flex items-center gap-1.5 cursor-pointer ${
+                  active ? 'bg-cern-cyan text-black font-semibold' : 'bg-canvas-sub text-text-secondary hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <FidelityBadge type="ANALYTIC" />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-5 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-4">
+          {subTab === 'double-slit' && (
+            <>
+              <ThresholdSlider label="Photon / Wave Wavelength (λ)" value={wavelengthNm} min={380} max={750} step={10} unit="nm" onChange={setWavelengthNm} zones={[{ upTo: 750, label: 'Optical Color', tone: 'nominal', meaning: `Fringe spacing Δy = ${slit.fringeSpacingMm.toFixed(2)} mm.` }]} />
+              <ThresholdSlider label="Slit Separation (d)" value={slitSepUm} min={40} max={240} step={10} unit="μm" onChange={setSlitSepUm} zones={[{ upTo: 240, label: 'Slit Spacing', tone: 'discovery', meaning: 'Wider separation narrows fringe bands.' }]} />
+              <ThresholdSlider label="Which-Way Slit Peek (%)" value={whichWayPct} min={0} max={100} step={5} unit="%" onChange={setWhichWayPct} zones={[{ upTo: 100, label: slit.regime, tone: whichWayPct > 60 && !eraserOn ? 'critical' : 'nominal', meaning: `Fringe visibility V = ${(slit.fringeVisibility * 100).toFixed(0)}%.` }]} />
+              <button type="button" onClick={() => setEraserOn((e) => !e)} className={`w-full py-2 border-2 border-black font-mono text-xs font-bold cursor-pointer ${eraserOn ? 'bg-emerald-400 text-black' : 'bg-canvas-sub text-white'}`}>
+                {eraserOn ? 'Quantum Eraser: ACTIVE (Fringes Restored)' : 'Toggle Quantum Eraser (Erase Path Info)'}
+              </button>
+            </>
+          )}
+
+          {subTab === 'qubit-bloch' && (
+            <>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-mono text-text-muted">
+                  <span>Circuit: |0⟩ → {gates.length ? gates.join(' → ') : 'Identity'}</span>
+                  <button type="button" onClick={() => setGates([])} className="underline text-amber-300 cursor-pointer inline-flex items-center gap-1"><RotateCcw className="w-3 h-3" /> Reset |0⟩</button>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5 font-mono text-xs">
+                  {(['H', 'X', 'Z', 'S', 'T'] as QuantumGateId[]).map((g) => (
+                    <button key={g} type="button" onClick={() => setGates((prev) => [...prev.slice(-6), g])} className="py-2 bg-canvas-sub hover:bg-cern-cyan hover:text-black text-white font-bold border border-black cursor-pointer">{g}</button>
+                  ))}
+                </div>
+              </div>
+              <ThresholdSlider label="T₁ Energy Relaxation Time" value={t1Us} min={15} max={250} step={5} unit="μs" onChange={setT1Us} zones={[{ upTo: 250, label: 'Cryo T₁', tone: 'nominal', meaning: '15 mK dilution refrigerator lifetime.' }]} />
+              <ThresholdSlider label="T₂ Dephasing Time" value={t2Us} min={10} max={200} step={5} unit="μs" onChange={setT2Us} zones={[{ upTo: 200, label: 'Coherence', tone: 'discovery', meaning: `Fidelity = ${bloch.fidelityPct.toFixed(1)}%.` }]} />
+              <ThresholdSlider label="Circuit Gate Execution Time" value={circuitUs} min={0} max={120} step={2} unit="μs" onChange={setCircuitUs} zones={[{ upTo: 120, label: bloch.coherenceLabel, tone: bloch.fidelityPct > 80 ? 'nominal' : 'critical', meaning: `Purity Tr(ρ²) = ${bloch.purity.toFixed(2)}.` }]} />
+            </>
+          )}
+
+          {subTab === 'fission-fusion' && (
+            <>
+              <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                <button type="button" onClick={() => setNucMode('fusion')} className={`py-2 border border-black cursor-pointer ${nucMode === 'fusion' ? 'bg-cern-cyan text-black font-bold' : 'bg-canvas-sub text-white'}`}>ITER D-T Fusion</button>
+                <button type="button" onClick={() => setNucMode('fission')} className={`py-2 border border-black cursor-pointer ${nucMode === 'fission' ? 'bg-amber-300 text-black font-bold' : 'bg-canvas-sub text-white'}`}>PWR Fission Core</button>
+              </div>
+              {nucMode === 'fission' ? (
+                <ThresholdSlider label="Boron Control Rod Insertion" value={rodPct} min={0} max={100} step={1} unit="%" onChange={setRodPct} thresholdValue={8} thresholdLabel="Criticality" zones={[{ upTo: 7, label: 'Prompt Excursion!', tone: 'critical', meaning: `k_eff = ${nuc.keff.toFixed(3)} runaway!` }, { upTo: 100, label: nuc.regime, tone: 'nominal', meaning: `${Math.round(nuc.thermalPowerMw)} MW thermal.` }]} />
+              ) : (
+                <>
+                  <ThresholdSlider label="Plasma Core Temp (T)" value={plasmaT} min={4} max={40} step={1} unit="keV" onChange={setPlasmaT} zones={[{ upTo: 40, label: 'Thermal Speed', tone: 'discovery', meaning: `Peak D-T reactivity around 15–20 keV (~180M K).` }]} />
+                  <ThresholdSlider label="Electron Density (nₑ)" value={densityE20} min={0.4} max={3.8} step={0.1} unit="×10²⁰/m³" onChange={setDensityE20} zones={[{ upTo: 3.8, label: 'Magnetic Pressure', tone: 'nominal', meaning: `Triple Product = ${nuc.tripleProductE20.toFixed(1)}×10²⁰.` }]} />
+                  <ThresholdSlider label="Energy Confinement τ_E" value={tauS} min={0.4} max={6.0} step={0.1} unit="s" onChange={setTauS} zones={[{ upTo: 6.0, label: `Q = ${nuc.fusionGainQ.toFixed(1)}`, tone: nuc.ignitionAchieved ? 'nominal' : 'caution', meaning: nuc.ignitionAchieved ? 'Lawson Q ≥ 10 ignition!' : 'Needs Q ≥ 10.' }]} />
+                </>
+              )}
+            </>
+          )}
+
+          {subTab === 'laser-bec' && (
+            <>
+              <ThresholdSlider label="Rb-87 Atom Cloud Count" value={atomCountK} min={50} max={1500} step={50} unit="k atoms" onChange={setAtomCountK} zones={[{ upTo: 1500, label: 'Cloud Size', tone: 'nominal', meaning: `Critical T_c = ${Math.round(bec.criticalTempNk)} nK.` }]} />
+              <ThresholdSlider label="Magnetic Trap Frequency" value={trapHz} min={40} max={600} step={10} unit="Hz" onChange={setTrapHz} zones={[{ upTo: 600, label: 'Harmonic Confinement', tone: 'discovery', meaning: 'Tighter trap raises condensation Tc.' }]} />
+              <ThresholdSlider label="Evaporative Cool Temp" value={evapNk} min={20} max={800} step={10} unit="nK" onChange={setEvapNk} thresholdValue={Math.round(bec.criticalTempNk)} thresholdLabel="T_c BEC Threshold" zones={[{ upTo: Math.round(bec.criticalTempNk), label: 'BEC Wave Locked!', tone: 'nominal', meaning: `${bec.condensateFractionPct.toFixed(0)}% condensed in ground state!` }, { upTo: 800, label: 'Thermal Gas', tone: 'caution', meaning: 'Atoms remain classical cloud.' }]} />
+            </>
+          )}
+
+          {subTab === 'isotopes-pet' && (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] font-mono">
+                {(['c14', 'f18', 'tc99m', 'u238'] as IsotopeId[]).map((iso) => (
+                  <button key={iso} type="button" onClick={() => setIsotopeId(iso)} className={`py-2 px-1 border border-black uppercase cursor-pointer ${isotopeId === iso ? 'bg-cern-cyan text-black font-bold' : 'bg-canvas-sub text-white'}`}>{iso.toUpperCase()}</button>
+                ))}
+              </div>
+              <ThresholdSlider label="Elapsed Half-Lives (t / t₁/₂)" value={halfLives} min={0} max={5.5} step={0.1} unit="t₁/₂" onChange={setHalfLives} zones={[{ upTo: 5.5, label: 'Exponential Decay', tone: 'nominal', meaning: `${pet.remainingPct.toFixed(1)}% undecayed nuclei (${pet.radiocarbonAgeYears.toLocaleString()} yr).` }]} />
+              <ThresholdSlider label="PET Detector Ring Radius" value={petRadiusMm} min={200} max={520} step={20} unit="mm" onChange={setPetRadiusMm} zones={[{ upTo: 520, label: '511 keV LOR', tone: 'discovery', meaning: `Spatial resolution ≈ ${pet.petLorResolutionMm.toFixed(1)} mm.` }]} />
+            </>
+          )}
+
+          <div className="p-3 bg-canvas-sub border border-black">
+            <MathFormula
+              tex={
+                subTab === 'double-slit'
+                  ? '\\mathcal{V}^2 + D^2 \\le 1, \\qquad \\Delta y = \\frac{\\lambda L}{d}'
+                  : subTab === 'qubit-bloch'
+                  ? '|\\psi\\rangle = \\cos(\\theta/2)|0\\rangle + e^{i\\phi}\\sin(\\theta/2)|1\\rangle'
+                  : subTab === 'fission-fusion'
+                  ? 'n\\,T\\,\\tau_E \\ge 3\\times 10^{21}\\text{ keV}\\cdot\\text{s}/\\text{m}^3\\quad (Q\\ge 10)'
+                  : subTab === 'laser-bec'
+                  ? '\\frac{N_0}{N} = 1 - \\left(\\frac{T}{T_c}\\right)^3, \\qquad k_B T_c \\approx 0.94\\,\\hbar\\bar{\\omega}N^{1/3}'
+                  : 'N(t) = N_0\\,2^{-t/t_{1/2}}, \\qquad e^+ + e^- \\to 2\\gamma\\ (511\\text{ keV})'
+              }
+              displayMode
+            />
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-4">
+          <div className="flex items-center justify-between border-b border-black pb-2 text-xs font-mono">
+            <span className="text-white font-semibold flex items-center gap-1.5">
+              <Atom className="w-3.5 h-3.5 text-cern-cyan" />
+              <span>{Q_TABS.find((t) => t.id === subTab)?.label} — Interactive Stage</span>
+            </span>
+            <button type="button" onClick={() => setIsPlaying((p) => !p)} className="px-2.5 py-1 bg-canvas-sub hover:bg-canvas-raised text-white border border-black cursor-pointer inline-flex items-center gap-1">
+              {isPlaying ? <Pause className="w-3.5 h-3.5 text-amber-300" /> : <Play className="w-3.5 h-3.5 text-emerald-400" />}
+              <span>{isPlaying ? 'Pause' : 'Play'}</span>
+            </button>
+          </div>
+          <div className="border-2 border-black bg-[#03060D] overflow-hidden">
+            <canvas ref={canvasRef} className="w-full h-[340px] block" />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black text-[11px] font-mono text-text-muted">
+            <Link href="/simulations?module=quantum-zoom" className="text-cern-cyan hover:underline flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5" /> Open Quantum Scale Zoom (10⁻¹⁹ m)
+            </Link>
+            <span>Powered by @cern-x/sim-core/quantumLabs</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -613,6 +613,33 @@ export default function HomePage() {
             </div>
           </Link>
 
+          {/* CERN Frontiers, Quantum & Space Missions Hub Card */}
+          <Link
+            href="/simulations?module=cern-frontiers"
+            className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] hover:border-cern-cyan/70 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-px active:translate-y-px transition-[transform,border-color] duration-150 space-y-3 group flex flex-col justify-between"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-cern-cyan transition-colors duration-150">
+                  <Radio className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <span className="text-xs font-mono text-[#00FF66]">35 Total Hubs</span>
+              </div>
+              <div>
+                <h3 className="text-base font-display font-semibold text-white group-hover:text-cern-cyan transition-colors duration-150">
+                  CERN Frontiers, Quantum &amp; Missions
+                </h3>
+                <p className="text-xs text-text-secondary mt-1.5 leading-relaxed font-sans">
+                  FASER/SHiP neutrinos, NA62 kaons, CLOUD aerosols, Run 3/HL-LHC Event Player, ITER D-T fusion, Mars Porkchop, Artemis Moon &amp; Earth Seismic CFD.
+                </p>
+              </div>
+            </div>
+            <div className="text-xs font-mono text-text-secondary group-hover:text-cern-cyan pt-2 border-t-2 border-black flex items-center justify-between transition-colors duration-150">
+              <span>Explore 5 new scientific hubs</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
+            </div>
+          </Link>
+
           {/* Stark Industries & Avengers MCU Physics Card */}
           <Link
             href="/simulations?module=stark-arc-reactor"

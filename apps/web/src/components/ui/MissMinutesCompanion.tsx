@@ -51,6 +51,30 @@ function MissMinutesInner() {
           nextLabel: 'Open Relativity Glossary',
         };
       }
+      if (mod === 'cern-frontiers' || mod === 'event-player') {
+        return {
+          badge: 'CERN FRONTIERS & RUN 3 ORCHESTRATOR',
+          text: 'Inspect FASER/SHiP neutrinos, NA62 picosecond kaon vetoes, 362 MJ dump spirals, Muon g-2 magic gamma=29.3, or stream Run 3/HL-LHC events live!',
+          nextHref: '/simulations?module=quantum-nuclear&sub=fission-fusion',
+          nextLabel: 'Quantum & ITER Fusion Lab',
+        };
+      }
+      if (mod === 'quantum-nuclear') {
+        return {
+          badge: 'QUANTUM & FUSION ORCHESTRATOR',
+          text: 'Test V^2+D^2 quantum eraser complementarity, click Bloch gates (H/X/Z/T), or push ITER plasma temperature past Q >= 10 ignition!',
+          nextHref: '/simulations?module=space-missions&sub=porkchop',
+          nextLabel: 'Space Missions & JWST',
+        };
+      }
+      if (mod === 'space-missions' || mod === 'waves-earth') {
+        return {
+          badge: 'MISSIONS, CHAOS & CFD ORCHESTRATOR',
+          text: 'Hunt green Mars Porkchop windows, cool JWST mirrors across 5 Kapton layers, flip Lorenz butterflies, or scan Earth seismic S-wave core shadows!',
+          nextHref: '/challenges',
+          nextLabel: '12 Missions & Timed Exam',
+        };
+      }
       if (mod === 'tva-timeline') {
         return {
           badge: 'TEMPORAL LOOM GUIDE',

@@ -395,11 +395,11 @@ export default function PortfolioDossierPage() {
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">CI UNIT VERIFICATION</span>
-            <span className="text-emerald-400 font-bold text-base">38 / 38 Vitest PASS</span>
+            <span className="text-emerald-400 font-bold text-base">41 / 41 Vitest PASS</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">UNIFIED SIMULATION HUBS</span>
-            <span className="text-white font-bold text-base">30 Interactive Hubs</span>
+            <span className="text-white font-bold text-base">35 Interactive Hubs</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">POLYGLOT RESEARCH KERNELS</span>

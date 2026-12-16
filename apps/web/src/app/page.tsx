@@ -623,7 +623,7 @@ export default function HomePage() {
                 <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-cern-cyan transition-colors duration-150">
                   <Radio className="w-4 h-4" strokeWidth={1.5} />
                 </div>
-                <span className="text-xs font-mono text-[#00FF66]">35 Total Hubs</span>
+                <span className="text-xs font-mono text-[#00FF66]">36 Total Hubs</span>
               </div>
               <div>
                 <h3 className="text-base font-display font-semibold text-white group-hover:text-cern-cyan transition-colors duration-150">

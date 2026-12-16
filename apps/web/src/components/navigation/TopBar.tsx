@@ -75,7 +75,8 @@ const NAV_GROUPS: NavGroup[] = [
     href: '/simulations',
     matches: ['/simulations', '/ai-lab', '/computing'],
     subLinks: [
-      { href: '/simulations', label: '35 Interactive Physics Hubs' },
+      { href: '/simulations', label: '36 Interactive Physics Hubs' },
+      { href: '/simulations?module=mission-exam', label: 'Challenges & 150s Exam' },
       { href: '/simulations?module=cern-frontiers', label: 'CERN Frontiers (FASER/SHiP/g-2)' },
       { href: '/simulations?module=event-player', label: 'Run 3 / HL-LHC Event Player' },
       { href: '/simulations?module=quantum-nuclear', label: 'Quantum, ITER Fusion & PET' },

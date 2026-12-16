@@ -61,7 +61,7 @@ export function calculateDoubleSlitInterference(
   };
 }
 
-export type QuantumGateId = 'H' | 'X' | 'Z' | 'S' | 'T';
+export type QuantumGateId = 'H' | 'X' | 'Z' | 'S' | 'T' | 'CNOT';
 
 export interface QubitBlochResult {
   rx: number;
@@ -72,11 +72,18 @@ export interface QubitBlochResult {
   purity: number;
   fidelityPct: number;
   coherenceLabel: string;
+  isEntangled: boolean;
+  concurrence: number;
+  bellStateLabel: string;
+  prob00Pct: number;
+  prob01Pct: number;
+  prob10Pct: number;
+  prob11Pct: number;
 }
 
 /**
- * Propagates a single superconducting qubit |0> through a gate sequence and applies
- * T1 amplitude damping and T2 pure dephasing decoherence on the Bloch sphere.
+ * Propagates a 2-qubit register |00> through single-qubit gates on Qubit A (H, X, Z, S, T)
+ * and 2-qubit CNOT(A->B) entanglement, tracing out Qubit B for the reduced Bloch vector + T1/T2 noise.
  */
 export function calculateQubitBlochState(
   gates: QuantumGateId[],
@@ -84,39 +91,52 @@ export function calculateQubitBlochState(
   t2Us: number,
   circuitTimeUs: number
 ): QubitBlochResult {
-  // Complex state psi = [aRe + i aIm, bRe + i bIm] starting at |0> = [1, 0]
-  let aRe = 1, aIm = 0, bRe = 0, bIm = 0;
+  // Complex state amplitudes for |00>, |01>, |10>, |11>
+  let s00r = 1, s00i = 0;
+  let s01r = 0, s01i = 0;
+  let s10r = 0, s10i = 0;
+  let s11r = 0, s11i = 0;
 
   const invSqrt2 = Math.SQRT1_2;
   for (const g of gates) {
     if (g === 'H') {
-      const naRe = (aRe + bRe) * invSqrt2;
-      const naIm = (aIm + bIm) * invSqrt2;
-      const nbRe = (aRe - bRe) * invSqrt2;
-      const nbIm = (aIm - bIm) * invSqrt2;
-      aRe = naRe; aIm = naIm; bRe = nbRe; bIm = nbIm;
+      const n00r = (s00r + s10r) * invSqrt2, n00i = (s00i + s10i) * invSqrt2;
+      const n10r = (s00r - s10r) * invSqrt2, n10i = (s00i - s10i) * invSqrt2;
+      const n01r = (s01r + s11r) * invSqrt2, n01i = (s01i + s11i) * invSqrt2;
+      const n11r = (s01r - s11r) * invSqrt2, n11i = (s01i - s11i) * invSqrt2;
+      s00r = n00r; s00i = n00i; s10r = n10r; s10i = n10i;
+      s01r = n01r; s01i = n01i; s11r = n11r; s11i = n11i;
     } else if (g === 'X') {
-      const taRe = aRe, taIm = aIm;
-      aRe = bRe; aIm = bIm; bRe = taRe; bIm = taIm;
+      [s00r, s10r] = [s10r, s00r]; [s00i, s10i] = [s10i, s00i];
+      [s01r, s11r] = [s11r, s01r]; [s01i, s11i] = [s11i, s01i];
     } else if (g === 'Z') {
-      bRe = -bRe; bIm = -bIm;
+      s10r = -s10r; s10i = -s10i;
+      s11r = -s11r; s11i = -s11i;
     } else if (g === 'S') {
-      // b -> i * b = (-bIm) + i(bRe)
-      const nbRe = -bIm, nbIm = bRe;
-      bRe = nbRe; bIm = nbIm;
+      const n10r = -s10i, n10i = s10r;
+      const n11r = -s11i, n11i = s11r;
+      s10r = n10r; s10i = n10i; s11r = n11r; s11i = n11i;
     } else if (g === 'T') {
-      // b -> exp(i*pi/4) * b
-      const c = invSqrt2, s = invSqrt2;
-      const nbRe = bRe * c - bIm * s;
-      const nbIm = bRe * s + bIm * c;
-      bRe = nbRe; bIm = nbIm;
+      const n10r = (s10r - s10i) * invSqrt2, n10i = (s10r + s10i) * invSqrt2;
+      const n11r = (s11r - s11i) * invSqrt2, n11i = (s11r + s11i) * invSqrt2;
+      s10r = n10r; s10i = n10i; s11r = n11r; s11i = n11i;
+    } else if (g === 'CNOT') {
+      [s10r, s11r] = [s11r, s10r];
+      [s10i, s11i] = [s11i, s10i];
     }
   }
 
-  // Ideal pure Bloch vector: rx = 2 Re(a* b), ry = 2 Im(a* b), rz = |a|^2 - |b|^2
-  const idealRx = 2 * (aRe * bRe + aIm * bIm);
-  const idealRy = 2 * (aRe * bIm - aIm * bRe);
-  const idealRz = (aRe * aRe + aIm * aIm) - (bRe * bRe + bIm * bIm);
+  // Exact partial trace rho_A = Tr_B(|psi><psi|):
+  // rho00 = |00|^2 + |01|^2, rho11 = |10|^2 + |11|^2
+  // rho01 = c00 * c10* + c01 * c11* -> idealRx = 2 Re(rho01), idealRy = -2 Im(rho01)
+  const rho00 = s00r * s00r + s00i * s00i + s01r * s01r + s01i * s01i;
+  const rho11 = s10r * s10r + s10i * s10i + s11r * s11r + s11i * s11i;
+  const rho01r = s00r * s10r + s00i * s10i + s01r * s11r + s01i * s11i;
+  const rho01i = s00i * s10r - s00r * s10i + s01i * s11r - s01r * s11i;
+
+  const idealRx = 2 * rho01r;
+  const idealRy = -2 * rho01i;
+  const idealRz = rho00 - rho11;
 
   // Decoherence factors over circuitTimeUs
   const safeT1 = Math.max(5, t1Us);
@@ -129,12 +149,34 @@ export function calculateQubitBlochState(
   const ry = idealRy * decayT2;
   const rz = 1 + (idealRz - 1) * decayT1;
 
+  // Wootters pure-state concurrence C = 2 |c00*c11 - c01*c10| damped by T2 dephasing
+  const detRe = (s00r * s11r - s00i * s11i) - (s01r * s10r - s01i * s10i);
+  const detIm = (s00r * s11i + s00i * s11r) - (s01r * s10i + s01i * s10r);
+  const concurrence = Math.min(1, 2 * Math.hypot(detRe, detIm) * decayT2);
+  const isEntangled = concurrence > 0.15;
+
+  // Joint Born probabilities blended toward thermal ground population under T1 damping
+  const p00i = s00r * s00r + s00i * s00i;
+  const p01i = s01r * s01r + s01i * s01i;
+  const p10i = s10r * s10r + s10i * s10i;
+  const p11i = s11r * s11r + s11i * s11i;
+  const prob00Pct = (p00i * decayT1 + (1 - decayT1)) * 100;
+  const prob01Pct = p01i * decayT1 * 100;
+  const prob10Pct = p10i * decayT1 * 100;
+  const prob11Pct = p11i * decayT1 * 100;
+
   const probZeroPct = Math.min(100, Math.max(0, 50 * (1 + rz)));
   const probOnePct = 100 - probZeroPct;
   const rSq = rx * rx + ry * ry + rz * rz;
   const purity = 0.5 * (1 + rSq);
   const overlap = 0.5 * (1 + rx * idealRx + ry * idealRy + rz * idealRz);
   const fidelityPct = Math.min(100, Math.max(0, overlap * 100));
+
+  const bellStateLabel = !isEntangled
+    ? 'SEPARABLE PRODUCT STATE'
+    : p11i > 0.25 && p00i > 0.25
+    ? '|Φ±⟩ BELL MAX-ENTANGLED PAIR'
+    : '|Ψ±⟩ ANTI-CORRELATED BELL PAIR';
 
   return {
     rx,
@@ -145,7 +187,20 @@ export function calculateQubitBlochState(
     purity,
     fidelityPct,
     coherenceLabel:
-      fidelityPct > 92 ? 'HIGH-FIDELITY SUPERPOSITION' : fidelityPct > 72 ? 'DEPHASING NOISE DRIFT' : 'THERMAL DECOHERENCE LIMIT',
+      isEntangled
+        ? `BELL CONCURRENCE C = ${concurrence.toFixed(2)}`
+        : fidelityPct > 92
+        ? 'HIGH-FIDELITY SUPERPOSITION'
+        : fidelityPct > 72
+        ? 'DEPHASING NOISE DRIFT'
+        : 'THERMAL DECOHERENCE LIMIT',
+    isEntangled,
+    concurrence,
+    bellStateLabel,
+    prob00Pct,
+    prob01Pct,
+    prob10Pct,
+    prob11Pct,
   };
 }
 

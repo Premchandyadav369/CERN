@@ -90,6 +90,7 @@ const ROUTES = [
   '/simulations?module=waves-earth&sub=seismic-core',
   '/simulations?module=waves-earth&sub=karman-cfd',
   '/simulations?module=event-player',
+  '/simulations?module=mission-exam',
   '/challenges',
   '/brand',
   '/about',

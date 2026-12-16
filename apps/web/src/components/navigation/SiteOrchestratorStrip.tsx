@@ -54,7 +54,7 @@ const TRACKS: OrchestratorTrack[] = [
       { label: 'Quantum & ITER', href: '/simulations?module=quantum-nuclear', matchPath: '/simulations', matchModule: 'quantum-nuclear' },
       { label: 'Porkchop & JWST', href: '/simulations?module=space-missions', matchPath: '/simulations', matchModule: 'space-missions' },
       { label: 'Chaos & Earth CFD', href: '/simulations?module=waves-earth', matchPath: '/simulations', matchModule: 'waves-earth' },
-      { label: '12 Missions & Exam', href: '/challenges', matchPath: '/challenges' },
+      { label: '12 Missions & Exam', href: '/simulations?module=mission-exam', matchPath: '/simulations', matchModule: 'mission-exam' },
     ],
   },
   {

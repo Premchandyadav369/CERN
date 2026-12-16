@@ -186,7 +186,30 @@ export const QuantumNuclearLab: React.FC = () => {
           drawCanvasTag(ctx, barrierX, 24, eraserOn ? 'ERASER ON' : 'WHICH-WAY ACTIVE', eraserOn ? '#00FF66' : '#FF0055', 'center');
         }
 
-        // Emerging waves -> Phosphor interference curve on right screen
+        // Interfering Huygens wavefronts from upper and lower slits!
+        const slitTopY = cy - 23;
+        const slitBotY = cy + 23;
+        const waveAlpha = whichWayPct > 65 && !eraserOn ? 0.14 : 0.36;
+        for (let wave = 0; wave < 5; wave++) {
+          const wr = 14 + ((t * 44 + wave * 32) % (screenX - barrierX - 10));
+          ctx.strokeStyle = `rgba(0, 229, 255, ${waveAlpha * Math.max(0.15, 1 - wr / (screenX - barrierX))})`;
+          ctx.beginPath();
+          ctx.arc(barrierX + 4, slitTopY, wr, -0.75, 0.75);
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(0, 255, 102, ${waveAlpha * Math.max(0.15, 1 - wr / (screenX - barrierX))})`;
+          ctx.beginPath();
+          ctx.arc(barrierX + 4, slitBotY, wr, -0.75, 0.75);
+          ctx.stroke();
+        }
+
+        // Detector screen density heatmap strip + Phosphor interference curve
+        for (let k = 0; k < 30; k++) {
+          const idx = Math.floor((k / 29) * (slit.intensityCurve.length - 1));
+          const val = slit.intensityCurve[idx];
+          const yy = 46 + (k / 29) * (h - 108);
+          ctx.fillStyle = `rgba(${slit.fringeVisibility > 0.5 ? '0, 229, 255' : '255, 176, 32'}, ${0.1 + val * 0.8})`;
+          ctx.fillRect(screenX - 5, yy - 2, 10, 5);
+        }
         const pts = slit.intensityCurve.map((val, idx) => {
           const yy = 46 + (idx / 60) * (h - 108);
           return { x: screenX + val * (w - screenX - 30), y: yy };
@@ -208,17 +231,29 @@ export const QuantumNuclearLab: React.FC = () => {
           }
         }
       } else if (subTab === 'qubit-bloch') {
-        const cx = w * 0.42, radius = 92;
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        const cx = w * 0.34, radius = 84;
+        // 3D volumetric sphere shading + meridians
+        const sphereGrad = ctx.createRadialGradient(cx - 24, cy - 24, 10, cx, cy, radius);
+        sphereGrad.addColorStop(0, bloch.isEntangled ? 'rgba(192, 132, 252, 0.28)' : 'rgba(0, 229, 255, 0.24)');
+        sphereGrad.addColorStop(1, 'rgba(2, 6, 14, 0.15)');
+        ctx.fillStyle = sphereGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = bloch.isEntangled ? 'rgba(192, 132, 252, 0.55)' : 'rgba(148, 163, 184, 0.4)';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.beginPath();
-        ctx.ellipse(cx, cy, radius, radius * 0.32, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, radius, radius * 0.3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, radius * 0.35, radius, 0, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Bloch Axes |0> (top), |1> (bottom), |+>, |i>
+        // Bloch Axes |0> (top), |1> (bottom), |+>
         ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
         ctx.beginPath();
         ctx.moveTo(cx, cy - radius - 10);
@@ -229,25 +264,64 @@ export const QuantumNuclearLab: React.FC = () => {
         drawCanvasTag(ctx, cx, cy - radius - 16, '|0⟩', '#00E5FF', 'center');
         drawCanvasTag(ctx, cx, cy + radius + 16, '|1⟩', '#FF0055', 'center');
 
-        // Isometric 3D projection of Bloch state vector
+        // Isometric 3D projection of Reduced Bloch vector (collapses toward r=0 when Bell-entangled!)
         const projX = cx + bloch.ry * radius * 0.85 - bloch.rx * radius * 0.45;
         const projY = cy - bloch.rz * radius + bloch.rx * radius * 0.28;
-        drawVectorArrow(ctx, cx, cy, projX, projY, '#FFE600', 3.0, 8);
-        drawAdditiveGlowDot(ctx, projX, projY, 13, '255, 230, 0', 0.95);
+        const vecColor = bloch.isEntangled ? '#C084FC' : '#FFE600';
+        drawVectorArrow(ctx, cx, cy, projX, projY, vecColor, 3.0, 8);
+        drawAdditiveGlowDot(ctx, projX, projY, 13, bloch.isEntangled ? '192, 132, 252' : '255, 230, 0', 0.95);
+        if (bloch.isEntangled) {
+          drawCanvasTag(ctx, cx, 24, bloch.bellStateLabel, '#C084FC', 'center');
+        }
 
-        // Born probability bars on right
-        const bx = w * 0.72, bw = w - bx - 32;
-        ctx.fillStyle = '#0F172A';
-        ctx.fillRect(bx, cy - 36, bw, 22);
-        ctx.fillStyle = '#00E5FF';
-        ctx.fillRect(bx, cy - 36, (bloch.probZeroPct / 100) * bw, 22);
-        drawCanvasTag(ctx, bx, cy - 48, `P(|0⟩) = ${bloch.probZeroPct.toFixed(1)}%`, '#00E5FF', 'left');
+        // Top-Right 2-Qubit Quantum Circuit Diagram (q0 & q1 wires + CNOT symbol)
+        const bx = w * 0.61, bw = w - bx - 22;
+        const q0Y = 44, q1Y = 74;
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(bx, q0Y); ctx.lineTo(bx + bw, q0Y);
+        ctx.moveTo(bx, q1Y); ctx.lineTo(bx + bw, q1Y);
+        ctx.stroke();
+        drawCanvasTag(ctx, bx - 6, q0Y + 3, 'q₀', '#00E5FF', 'right');
+        drawCanvasTag(ctx, bx - 6, q1Y + 3, 'q₁', '#C084FC', 'right');
+        const visGates = gates.slice(-6);
+        visGates.forEach((g, idx) => {
+          const gx = bx + 20 + idx * Math.min(34, (bw - 32) / Math.max(1, visGates.length));
+          if (g === 'CNOT') {
+            ctx.strokeStyle = '#C084FC';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(gx, q0Y); ctx.lineTo(gx, q1Y);
+            ctx.stroke();
+            ctx.fillStyle = '#00E5FF';
+            ctx.beginPath(); ctx.arc(gx, q0Y, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#C084FC';
+            ctx.beginPath(); ctx.arc(gx, q1Y, 7, 0, Math.PI * 2); ctx.stroke();
+          } else {
+            ctx.fillStyle = '#0F172A';
+            ctx.strokeStyle = '#00E5FF';
+            ctx.fillRect(gx - 9, q0Y - 9, 18, 18);
+            ctx.strokeRect(gx - 9, q0Y - 9, 18, 18);
+            drawCanvasTag(ctx, gx, q0Y + 3, g, '#FFE600', 'center');
+          }
+        });
 
-        ctx.fillStyle = '#0F172A';
-        ctx.fillRect(bx, cy + 12, bw, 22);
-        ctx.fillStyle = '#FF0055';
-        ctx.fillRect(bx, cy + 12, (bloch.probOnePct / 100) * bw, 22);
-        drawCanvasTag(ctx, bx, cy + 2, `P(|1⟩) = ${bloch.probOnePct.toFixed(1)}%`, '#FF0055', 'left');
+        // 2-Qubit Joint Measurement Probabilities (|00>, |01>, |10>, |11>)
+        const jointBars = [
+          { lbl: '|00⟩', val: bloch.prob00Pct, col: '#00E5FF' },
+          { lbl: '|01⟩', val: bloch.prob01Pct, col: '#38BDF8' },
+          { lbl: '|10⟩', val: bloch.prob10Pct, col: '#FF0055' },
+          { lbl: '|11⟩', val: bloch.prob11Pct, col: '#C084FC' },
+        ];
+        jointBars.forEach((jb, i) => {
+          const by = 114 + i * 36;
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(bx, by, bw, 16);
+          ctx.fillStyle = jb.col;
+          ctx.fillRect(bx, by, (jb.val / 100) * bw, 16);
+          drawCanvasTag(ctx, bx, by - 4, `${jb.lbl} = ${jb.val.toFixed(1)}%`, jb.col, 'left');
+        });
       } else if (subTab === 'fission-fusion') {
         const cx = w * 0.5;
         if (nucMode === 'fission') {
@@ -272,25 +346,38 @@ export const QuantumNuclearLab: React.FC = () => {
           }
           drawCanvasTag(ctx, cx, 26, `PWR CORE k_eff = ${nuc.keff.toFixed(3)} · ${nuc.regime}`, nuc.keff > 1.005 ? '#EF4444' : '#00FF66', 'center');
         } else {
-          // ITER Tokamak Torus Cross-section + Helical D-T Plasma Burn
-          ctx.strokeStyle = '#38BDF8';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, 145, 76, 0, 0, Math.PI * 2);
-          ctx.stroke();
+          // ITER Tokamak Torus Cross-section + Nb3Sn TF Coils + Nested Flux Surfaces + Helical D-T Burn
+          for (let coil = 0; coil < 6; coil++) {
+            const angC = (coil / 6) * Math.PI * 2;
+            const cRx = cx + Math.cos(angC) * 145;
+            const cRy = cy + Math.sin(angC) * 76;
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cRx, cRy, 10, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          [148, 118, 86].forEach((rxRing, idxRing) => {
+            ctx.strokeStyle = nuc.ignitionAchieved ? `rgba(192, 132, 252, ${0.45 + idxRing * 0.15})` : 'rgba(56, 189, 248, 0.45)';
+            ctx.lineWidth = idxRing === 0 ? 2.4 : 1.3;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rxRing, rxRing * 0.52, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          });
           drawAdditiveGlowDot(
             ctx,
             cx,
             cy,
-            72,
+            82,
             nuc.ignitionAchieved ? '192, 132, 252' : '56, 189, 248',
-            nuc.ignitionAchieved ? 0.55 : 0.25
+            nuc.ignitionAchieved ? 0.62 : 0.28
           );
-          for (let p = 0; p < 22; p++) {
-            const ang = t * 2.4 + (p * Math.PI * 2) / 22;
-            const px = cx + Math.cos(ang) * 105;
-            const py = cy + Math.sin(ang) * 52;
-            drawAdditiveGlowDot(ctx, px, py, 8, nuc.ignitionAchieved ? '255, 230, 0' : '0, 229, 255', 0.9);
+          for (let p = 0; p < 24; p++) {
+            const ang = t * 2.4 + (p * Math.PI * 2) / 24;
+            const orbitScale = 0.68 + (p % 3) * 0.14;
+            const px = cx + Math.cos(ang) * 115 * orbitScale;
+            const py = cy + Math.sin(ang) * 58 * orbitScale;
+            drawAdditiveGlowDot(ctx, px, py, 8, nuc.ignitionAchieved ? '255, 230, 0' : '0, 229, 255', 0.92);
           }
           drawCanvasTag(
             ctx,
@@ -380,7 +467,7 @@ export const QuantumNuclearLab: React.FC = () => {
       cancelAnimationFrame(raf);
       stopVis();
     };
-  }, [subTab, isPlaying, reduceMotion, slit, whichWayPct, eraserOn, bloch, nucMode, nuc, bec, evapNk, pet]);
+  }, [subTab, isPlaying, reduceMotion, slit, whichWayPct, eraserOn, bloch, gates, nucMode, nuc, bec, evapNk, pet]);
 
   return (
     <div className="space-y-5">
@@ -435,12 +522,12 @@ export const QuantumNuclearLab: React.FC = () => {
             <>
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs font-mono text-text-muted">
-                  <span>Circuit: |0⟩ → {gates.length ? gates.join(' → ') : 'Identity'}</span>
-                  <button type="button" onClick={() => setGates([])} className="underline text-amber-300 cursor-pointer inline-flex items-center gap-1"><RotateCcw className="w-3 h-3" /> Reset |0⟩</button>
+                  <span>Circuit: |00⟩ → {gates.length ? gates.join(' → ') : 'Identity'}</span>
+                  <button type="button" onClick={() => setGates([])} className="underline text-amber-300 cursor-pointer inline-flex items-center gap-1"><RotateCcw className="w-3 h-3" /> Reset |00⟩</button>
                 </div>
-                <div className="grid grid-cols-5 gap-1.5 font-mono text-xs">
-                  {(['H', 'X', 'Z', 'S', 'T'] as QuantumGateId[]).map((g) => (
-                    <button key={g} type="button" onClick={() => setGates((prev) => [...prev.slice(-6), g])} className="py-2 bg-canvas-sub hover:bg-cern-cyan hover:text-black text-white font-bold border border-black cursor-pointer">{g}</button>
+                <div className="grid grid-cols-6 gap-1.5 font-mono text-[11px]">
+                  {(['H', 'X', 'Z', 'S', 'T', 'CNOT'] as QuantumGateId[]).map((g) => (
+                    <button key={g} type="button" onClick={() => setGates((prev) => [...prev.slice(-6), g])} className={`py-2 font-bold border border-black cursor-pointer ${g === 'CNOT' ? 'bg-purple-900/60 hover:bg-purple-400 hover:text-black text-purple-200' : 'bg-canvas-sub hover:bg-cern-cyan hover:text-black text-white'}`}>{g}</button>
                   ))}
                 </div>
               </div>

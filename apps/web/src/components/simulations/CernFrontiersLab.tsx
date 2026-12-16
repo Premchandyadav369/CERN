@@ -423,8 +423,17 @@ export const CernFrontiersLab: React.FC = () => {
         drawCanvasTag(ctx, 24, cy + 2, `STRESS: ${Math.round(shock.vonMisesStressMpa)} MPa`, shock.structuralIntact ? '#00FF66' : '#EF4444', 'left');
       } else if (subTab === 'muon-g2') {
         const rx = w * 0.26, ry = cy, ringR = 82;
+        const magGlow = ctx.createRadialGradient(rx, ry, ringR * 0.55, rx, ry, ringR + 22);
+        magGlow.addColorStop(0, 'rgba(0, 229, 255, 0.0)');
+        magGlow.addColorStop(0.65, 'rgba(56, 189, 248, 0.16)');
+        magGlow.addColorStop(1, 'rgba(0, 229, 255, 0.0)');
+        ctx.fillStyle = magGlow;
+        ctx.beginPath();
+        ctx.arc(rx, ry, ringR + 22, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
         ctx.arc(rx, ry, ringR, 0, Math.PI * 2);
         ctx.stroke();
@@ -433,21 +442,27 @@ export const CernFrontiersLab: React.FC = () => {
         const my = ry + Math.sin(orbAng) * ringR;
         drawAdditiveGlowDot(ctx, mx, my, 12, '0, 229, 255', 0.95);
         const spinAng = orbAng * (1 + g2.anomalousFreqMhz * 0.8);
-        drawVectorArrow(ctx, mx, my, mx + Math.cos(spinAng) * 26, my + Math.sin(spinAng) * 26, '#FFE600', 2.2, 6);
+        drawVectorArrow(ctx, mx, my, mx + Math.cos(spinAng) * 28, my + Math.sin(spinAng) * 28, '#FFE600', 2.4, 7);
 
-        // Right Half: Oscillating Positron Wiggle-Plot Curve
+        // Right Half: Oscillating Positron Wiggle-Plot Curve with baseline axis
         const gx0 = w * 0.52, gw = w - gx0 - 24;
-        const wigglePts = Array.from({ length: 42 }, (_, i) => {
-          const u = i / 41;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(gx0, cy - 36);
+        ctx.lineTo(gx0, cy + 48);
+        ctx.lineTo(gx0 + gw, cy + 48);
+        ctx.stroke();
+        const wigglePts = Array.from({ length: 48 }, (_, i) => {
+          const u = i / 47;
           const env = Math.exp(-u * 1.4);
           const osc = Math.cos(u * Math.PI * 8 * (muonFieldT / 1.45) - t * 2);
-          return { x: gx0 + u * gw, y: cy + 32 - env * (54 + 34 * osc) * 0.65 };
+          return { x: gx0 + u * gw, y: cy + 36 - env * (58 + 34 * osc) * 0.65 };
         });
-        drawPhosphorCurve(ctx, wigglePts, '#00FF66', 2.0);
+        drawPhosphorCurve(ctx, wigglePts, '#00FF66', 2.2);
         drawCanvasTag(ctx, gx0, 44, `POSITRON WIGGLE · f_a = ${g2.anomalousFreqMhz.toFixed(3)} MHz`, '#00FF66', 'left');
       } else if (subTab === 'jet-calorimeter') {
         const cx = w * 0.5, rad = 96;
-        // Detector Tower Rings
+        // Detector Tower Rings & Radial Wedges
         ctx.strokeStyle = '#334155';
         ctx.lineWidth = 1.4;
         for (const rFrac of [0.45, 0.72, 1.0]) {
@@ -455,22 +470,37 @@ export const CernFrontiersLab: React.FC = () => {
           ctx.arc(cx, cy, rad * rFrac, 0, Math.PI * 2);
           ctx.stroke();
         }
+        // Calorimeter Energy Deposit Bars along outer HCAL/ECAL ring
+        for (let seg = 0; seg < 16; seg++) {
+          const a = (seg / 16) * Math.PI * 2;
+          const isJetWedge = Math.abs(Math.atan2(Math.sin(a + 0.4), Math.cos(a + 0.4))) < coneR * 0.65;
+          const barLen = isJetWedge ? 16 + Math.min(28, jetPtGev * 0.04) : 4 + (pileupMu > 80 ? 6 : 1);
+          ctx.strokeStyle = isJetWedge ? '#FFE600' : 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+          ctx.lineTo(cx + Math.cos(a) * (rad + barLen), cy + Math.sin(a) * (rad + barLen));
+          ctx.stroke();
+        }
         // Anti-kT Jet Cone Circle centered along parton axis
         const conePixR = coneR * 44;
         const jetX = cx + 38, jetY = cy - 18;
-        ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
+        ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
         ctx.strokeStyle = jet.topologyTag === 'BOOSTED W/Z FAT JET' ? '#00FF66' : '#00E5FF';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(jetX, jetY, conePixR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        // Leading & Subleading tracks inside Anti-kT catchment
+        // Leading & Subleading tracks inside Anti-kT catchment with prong glow tips
         for (let k = -3; k <= 3; k++) {
           const ang = -0.4 + k * (jetPtGev > 260 ? 0.08 : 0.22);
           const endX = cx + Math.cos(ang) * (rad * (0.72 + (Math.abs(k) % 2) * 0.24));
           const endY = cy + Math.sin(ang) * (rad * (0.72 + (Math.abs(k) % 2) * 0.24));
-          drawPhosphorCurve(ctx, [{ x: cx, y: cy }, { x: endX, y: endY }], k === 0 ? '#FFE600' : '#00E5FF', 1.6);
+          drawPhosphorCurve(ctx, [{ x: cx, y: cy }, { x: endX, y: endY }], k === 0 ? '#FFE600' : '#00E5FF', 1.8);
+          if (Math.abs(k) <= 1) {
+            drawAdditiveGlowDot(ctx, endX, endY, 6, k === 0 ? '255, 230, 0' : '0, 255, 102', 0.9);
+          }
         }
         drawCanvasTag(ctx, cx, 26, `${jet.topologyTag} · JET MASS = ${jet.jetMassGev.toFixed(1)} GeV`, '#FFE600', 'center');
       }
@@ -506,7 +536,7 @@ export const CernFrontiersLab: React.FC = () => {
       cancelAnimationFrame(raf);
       stopVis();
     };
-  }, [subTab, isPlaying, reduceMotion, faser, na62, cloud, cloudBeamKhz, laserAssist, hMinus, shock, sweepRadiusMm, g2, muonFieldT, jet, jetPtGev, coneR]);
+  }, [subTab, isPlaying, reduceMotion, faser, na62, cloud, cloudBeamKhz, laserAssist, hMinus, shock, sweepRadiusMm, g2, muonFieldT, jet, jetPtGev, coneR, pileupMu]);
 
   const eli5 = ELI5_MAP[subTab];
 

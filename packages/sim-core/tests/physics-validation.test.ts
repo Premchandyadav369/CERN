@@ -111,6 +111,8 @@ import {
   calculateChaosStep,
   calculateSeismicTomography,
   calculateFluidVortexStreet,
+  calculateDoublePendulumChaos,
+  calculateAirfoilLiftPolar,
 } from '../src/physics/spaceMissionsAndWaves.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
@@ -715,6 +717,14 @@ describe('Physics Validation Suite', () => {
       const hadamard = calculateQubitBlochState(['H'], 100, 100, 0);
       expect(hadamard.probZeroPct).toBeCloseTo(50, 1);
       expect(hadamard.rx).toBeCloseTo(1.0, 3);
+      expect(hadamard.isEntangled).toBe(false);
+
+      const bellPair = calculateQubitBlochState(['H', 'CNOT'], 200, 200, 0);
+      expect(bellPair.isEntangled).toBe(true);
+      expect(bellPair.concurrence).toBeCloseTo(1.0, 2);
+      expect(bellPair.purity).toBeCloseTo(0.5, 2);
+      expect(bellPair.prob00Pct).toBeCloseTo(50, 1);
+      expect(bellPair.prob11Pct).toBeCloseTo(50, 1);
 
       const iterIgnited = calculateNuclearReactorFusion('fusion', 50, 18, 2.5, 2.8);
       expect(iterIgnited.ignitionAchieved).toBe(true);
@@ -770,6 +780,19 @@ describe('Physics Validation Suite', () => {
       const karman = calculateFluidVortexStreet(4.0, 0.15, 1.0);
       expect(karman.wakeRegime).toBe('VON KARMAN VORTEX STREET');
       expect(karman.sheddingFreqHz).toBeGreaterThan(1);
+    });
+
+    it('integrates twin double pendulum chaos divergence and NACA airfoil stall lift polar', () => {
+      const dblPend = calculateDoublePendulumChaos(130, 1.5, -1);
+      expect(dblPend.frames.length).toBe(360);
+      expect(dblPend.chaosActive).toBe(true);
+      expect(dblPend.peakTipSeparationM).toBeGreaterThan(0.15);
+
+      const cruiseWing = calculateAirfoilLiftPolar(6, 4, 45);
+      const stalledWing = calculateAirfoilLiftPolar(24, 4, 45);
+      expect(cruiseWing.liftToDragRatio).toBeGreaterThan(15);
+      expect(stalledWing.flowRegime).toBe('DEEP AERODYNAMIC STALL');
+      expect(stalledWing.dragCoeffCd).toBeGreaterThan(cruiseWing.dragCoeffCd * 2);
     });
   });
 });

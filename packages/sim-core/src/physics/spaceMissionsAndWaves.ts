@@ -470,3 +470,169 @@ export function calculateFluidVortexStreet(
     wakeRegime,
   };
 }
+
+export interface DoublePendulumFrame {
+  t: number;
+  x1A: number;
+  y1A: number;
+  x2A: number;
+  y2A: number;
+  x1B: number;
+  y1B: number;
+  x2B: number;
+  y2B: number;
+  separationM: number;
+}
+
+export interface DoublePendulumResult {
+  frames: DoublePendulumFrame[];
+  peakTipSeparationM: number;
+  meanAngularSpeedRadS: number;
+  chaosActive: boolean;
+}
+
+/**
+ * Integrates coupled Lagrangian Euler equations for twin double pendulums separated
+ * by 10^perturbExp degrees to visualize sensitive dependence on initial conditions.
+ */
+export function calculateDoublePendulumChaos(
+  initialAngleDeg: number,
+  massRatio: number,
+  perturbExp: number
+): DoublePendulumResult {
+  const g = 9.81;
+  const L1 = 1.0;
+  const L2 = 0.9;
+  const m1 = 1.0;
+  const m2 = Math.max(0.2, Math.min(4.0, massRatio));
+  const th0 = (Math.max(15, Math.min(175, initialAngleDeg)) * Math.PI) / 180;
+  const epsRad = (Math.pow(10, Math.max(-6, Math.min(0.5, perturbExp))) * Math.PI) / 180;
+
+  const stepPendulum = (s: [number, number, number, number], h: number): [number, number, number, number] => {
+    const deriv = ([t1, t2, w1, w2]: [number, number, number, number]): [number, number, number, number] => {
+      const del = t1 - t2;
+      const den = 2 * m1 + m2 - m2 * Math.cos(2 * t1 - 2 * t2);
+      const dw1 =
+        (-g * (2 * m1 + m2) * Math.sin(t1) -
+          m2 * g * Math.sin(t1 - 2 * t2) -
+          2 * Math.sin(del) * m2 * (w2 * w2 * L2 + w1 * w1 * L1 * Math.cos(del))) /
+        (L1 * den);
+      const dw2 =
+        (2 *
+          Math.sin(del) *
+          (w1 * w1 * L1 * (m1 + m2) + g * (m1 + m2) * Math.cos(t1) + w2 * w2 * L2 * m2 * Math.cos(del))) /
+        (L2 * den);
+      return [w1, w2, dw1, dw2];
+    };
+    const k1 = deriv(s);
+    const s2: [number, number, number, number] = [s[0] + 0.5 * h * k1[0], s[1] + 0.5 * h * k1[1], s[2] + 0.5 * h * k1[2], s[3] + 0.5 * h * k1[3]];
+    const k2 = deriv(s2);
+    const s3: [number, number, number, number] = [s[0] + 0.5 * h * k2[0], s[1] + 0.5 * h * k2[1], s[2] + 0.5 * h * k2[2], s[3] + 0.5 * h * k2[3]];
+    const k3 = deriv(s3);
+    const s4: [number, number, number, number] = [s[0] + h * k3[0], s[1] + h * k3[1], s[2] + h * k3[2], s[3] + h * k3[3]];
+    const k4 = deriv(s4);
+    return [
+      s[0] + (h / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
+      s[1] + (h / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+      s[2] + (h / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]),
+      s[3] + (h / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]),
+    ];
+  };
+
+  let stA: [number, number, number, number] = [th0, th0 * 0.9, 0, 0];
+  let stB: [number, number, number, number] = [th0 + epsRad, th0 * 0.9, 0, 0];
+  const frames: DoublePendulumFrame[] = [];
+  const dt = 0.032;
+  const steps = 360;
+  let peakSep = 0;
+  let sumOmega = 0;
+
+  for (let i = 0; i < steps; i++) {
+    const x1A = L1 * Math.sin(stA[0]);
+    const y1A = L1 * Math.cos(stA[0]);
+    const x2A = x1A + L2 * Math.sin(stA[1]);
+    const y2A = y1A + L2 * Math.cos(stA[1]);
+
+    const x1B = L1 * Math.sin(stB[0]);
+    const y1B = L1 * Math.cos(stB[0]);
+    const x2B = x1B + L2 * Math.sin(stB[1]);
+    const y2B = y1B + L2 * Math.cos(stB[1]);
+
+    const sep = Math.hypot(x2A - x2B, y2A - y2B);
+    if (sep > peakSep) peakSep = sep;
+    sumOmega += Math.abs(stA[2]) + Math.abs(stA[3]);
+
+    frames.push({ t: i * dt, x1A, y1A, x2A, y2A, x1B, y1B, x2B, y2B, separationM: sep });
+    stA = stepPendulum(stA, dt);
+    stB = stepPendulum(stB, dt);
+  }
+
+  return {
+    frames,
+    peakTipSeparationM: peakSep,
+    meanAngularSpeedRadS: sumOmega / (steps * 2),
+    chaosActive: initialAngleDeg >= 55 || peakSep > 0.25,
+  };
+}
+
+export interface AirfoilLiftResult {
+  aoaDeg: number;
+  camberPct: number;
+  liftCoeffCl: number;
+  dragCoeffCd: number;
+  liftToDragRatio: number;
+  stallMarginDeg: number;
+  flowRegime: 'ATTACHED LAMINAR LIFT' | 'PEAK L/D CRUISE' | 'BOUNDARY SEPARATION' | 'DEEP AERODYNAMIC STALL';
+  polarCurve: { deg: number; cl: number }[];
+}
+
+/**
+ * Computes NACA-cambered airfoil lift polar CL(alpha), induced+parasitic drag CD, and stall transition.
+ */
+export function calculateAirfoilLiftPolar(
+  aoaDeg: number,
+  camberPct: number,
+  airspeedMs: number
+): AirfoilLiftResult {
+  const safeAoa = Math.max(-10, Math.min(28, aoaDeg));
+  const safeCamber = Math.max(0, Math.min(8, camberPct));
+  const safeV = Math.max(5, Math.min(120, airspeedMs));
+  const stallDeg = 14.5 + safeCamber * 0.35;
+
+  const evalCl = (deg: number) => {
+    const aRad = ((deg + safeCamber * 1.1) * Math.PI) / 180;
+    const clLinear = 2 * Math.PI * aRad;
+    if (deg <= stallDeg) return clLinear;
+    const over = deg - stallDeg;
+    const drop = Math.exp(-over * 0.14);
+    return clLinear * drop + 0.85 * Math.sin((2 * deg * Math.PI) / 180) * (1 - drop);
+  };
+
+  const liftCoeffCl = evalCl(safeAoa);
+  const stallDropFactor = safeAoa > stallDeg ? (safeAoa - stallDeg) * 0.045 : 0;
+  const cd0 = 0.012 + (safeV < 15 ? 0.006 : 0);
+  const dragCoeffCd = cd0 + 0.045 * liftCoeffCl * liftCoeffCl + stallDropFactor;
+  const liftToDragRatio = liftCoeffCl / Math.max(0.005, dragCoeffCd);
+  const stallMarginDeg = stallDeg - safeAoa;
+
+  let flowRegime: AirfoilLiftResult['flowRegime'] = 'ATTACHED LAMINAR LIFT';
+  if (safeAoa > stallDeg) flowRegime = 'DEEP AERODYNAMIC STALL';
+  else if (safeAoa > stallDeg - 3.0) flowRegime = 'BOUNDARY SEPARATION';
+  else if (liftToDragRatio > 14 && safeAoa >= 2) flowRegime = 'PEAK L/D CRUISE';
+
+  const polarCurve: { deg: number; cl: number }[] = [];
+  for (let d = -8; d <= 26; d += 2) {
+    polarCurve.push({ deg: d, cl: evalCl(d) });
+  }
+
+  return {
+    aoaDeg: safeAoa,
+    camberPct: safeCamber,
+    liftCoeffCl,
+    dragCoeffCd,
+    liftToDragRatio,
+    stallMarginDeg,
+    flowRegime,
+    polarCurve,
+  };
+}

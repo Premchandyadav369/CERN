@@ -276,20 +276,24 @@ export const SpaceMissionsLab: React.FC = () => {
         drawCanvasTag(ctx, cx, 26, `CENTRIFUGAL GRAVITY = ${oneill.centripetalG.toFixed(2)} g · CORIOLIS DRIFT`, '#00FF66', 'center');
       } else if (subTab === 'jwst-shield') {
         const sunX = 56, mirrorX = w * 0.72;
-        drawAdditiveGlowDot(ctx, sunX, cy, 34, '251, 191, 36', 0.95);
+        drawAdditiveGlowDot(ctx, sunX, cy, 42, '251, 191, 36', 0.95);
         for (let ray = -2; ray <= 2; ray++) {
-          drawVectorArrow(ctx, sunX + 26, cy + ray * 18, w * 0.34, cy + ray * 22, 'rgba(253, 224, 71, 0.55)', 1.5, 5);
+          const pulse = (t * 0.8 + Math.abs(ray) * 0.2) % 1;
+          const xRayEnd = w * 0.34;
+          drawVectorArrow(ctx, sunX + 26, cy + ray * 18, xRayEnd, cy + ray * 22, 'rgba(253, 224, 71, 0.55)', 1.5, 5);
+          drawAdditiveGlowDot(ctx, sunX + 26 + pulse * (xRayEnd - sunX - 26), cy + ray * (18 + 4 * pulse), 4, '253, 224, 71', 0.85);
         }
-        // 5 Stacked Kapton Layers stepping 383 K -> 39 K
+        // 5 Stacked Kapton Layers stepping 383 K -> 39 K with warm-to-cryo radiant glow
         jwst.layerTempsK.forEach((temp, idx) => {
           const lx = w * 0.36 + idx * 24;
           const active = idx < layersActive;
           ctx.strokeStyle = !active ? '#1E293B' : idx === 0 ? '#EF4444' : idx === 1 ? '#F97316' : idx === 2 ? '#FBBF24' : idx === 3 ? '#38BDF8' : '#00E5FF';
-          ctx.lineWidth = active ? 4 : 1.5;
+          ctx.lineWidth = active ? 4.5 : 1.5;
           ctx.beginPath(); ctx.moveTo(lx, cy - 68 + idx * 4); ctx.lineTo(lx, cy + 68 - idx * 4); ctx.stroke();
           drawCanvasTag(ctx, lx, cy + 80 - (idx % 2) * 18, `${Math.round(temp)}K`, '#E2E8F0', 'center');
         });
-        // Gold Hex Primary Mirror behind cold side
+        // Gold Hex Primary Mirror + Cold Shadow behind Shield
+        drawAdditiveGlowDot(ctx, mirrorX, cy, 42, jwst.cryoOptimal ? '0, 229, 255' : '251, 191, 36', 0.35);
         ctx.fillStyle = '#FBBF24';
         ctx.strokeStyle = '#00E5FF';
         ctx.lineWidth = 2;
@@ -303,18 +307,23 @@ export const SpaceMissionsLab: React.FC = () => {
         drawCanvasTag(ctx, mirrorX, cy - 52, `OPTICS ${Math.round(jwst.mirrorTempK)} K · MIRI ${jwst.miriCryoTempK.toFixed(1)} K`, '#00E5FF', 'center');
       } else if (subTab === 'dyson-climate') {
         const sunX = w * 0.28, plX = w * 0.74;
-        drawAdditiveGlowDot(ctx, sunX, cy, 32, '251, 191, 36', 0.95);
-        const collectorCount = Math.min(24, Math.max(2, Math.round(swarmPct * 0.8 + 2)));
+        drawAdditiveGlowDot(ctx, sunX, cy, 36, '251, 191, 36', 0.95);
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
+        ctx.beginPath(); ctx.ellipse(sunX, cy, 62, 46, 0.2, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(sunX, cy, 62, 46, -0.5, 0, Math.PI * 2); ctx.stroke();
+        const collectorCount = Math.min(28, Math.max(3, Math.round(swarmPct * 0.8 + 2)));
         for (let c = 0; c < collectorCount; c++) {
           const ang = t * 0.8 + (c * Math.PI * 2) / collectorCount;
-          const rx = sunX + Math.cos(ang) * 58, ry = cy + Math.sin(ang) * 44;
-          ctx.fillStyle = '#00E5FF';
-          ctx.fillRect(rx - 2, ry - 2, 4, 4);
+          const tilt = c % 2 === 0 ? 0.2 : -0.5;
+          const ux = Math.cos(ang) * 62, uy = Math.sin(ang) * 46;
+          const rx = sunX + ux * Math.cos(tilt) - uy * Math.sin(tilt);
+          const ry = cy + ux * Math.sin(tilt) + uy * Math.cos(tilt);
+          drawAdditiveGlowDot(ctx, rx, ry, 4.5, '0, 229, 255', 0.9);
         }
         drawCanvasTag(ctx, sunX, 28, `KARDASHEV K = ${dyson.kardashevIndex.toFixed(2)}`, '#FFE600', 'center');
 
         const plCol = planetId === 'venus' ? '251, 191, 36' : planetId === 'mars' ? '249, 115, 22' : '56, 189, 248';
-        drawAdditiveGlowDot(ctx, plX, cy, 38 + Math.min(22, greenhouseTau * 3), plCol, 0.72);
+        drawAdditiveGlowDot(ctx, plX, cy, 42 + Math.min(24, greenhouseTau * 3), plCol, 0.78);
         ctx.fillStyle = planetId === 'venus' ? '#F59E0B' : planetId === 'mars' ? '#EA580C' : '#0284C7';
         ctx.beginPath(); ctx.arc(plX, cy, 28, 0, Math.PI * 2); ctx.fill();
         drawCanvasTag(ctx, plX, 28, `${planetId.toUpperCase()} T_surf = ${Math.round(dyson.planetSurfaceK)} K (${Math.round(dyson.planetSurfaceK - 273.15)}°C)`, '#00FF66', 'center');

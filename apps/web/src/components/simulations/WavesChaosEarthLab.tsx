@@ -3,7 +3,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  calculateAirfoilLiftPolar,
   calculateChaosStep,
+  calculateDoublePendulumChaos,
   calculateFluidVortexStreet,
   calculateSeismicTomography,
   calculateWavePacketUncertainty,
@@ -72,6 +74,9 @@ export const WavesChaosEarthLab: React.FC = () => {
   const [rhoLorenz, setRhoLorenz] = useState<number>(28);
   const [perturbExp, setPerturbExp] = useState<number>(-4);
   const [chaosSec, setChaosSec] = useState<number>(12);
+  const [chaosMode, setChaosMode] = useState<'lorenz' | 'pendulum'>('pendulum');
+  const [pendAngleDeg, setPendAngleDeg] = useState<number>(130);
+  const [pendMassRatio, setPendMassRatio] = useState<number>(1.4);
 
   const [seismicWave, setSeismicWave] = useState<'P' | 'S'>('S');
   const [angularDeg, setAngularDeg] = useState<number>(122);
@@ -79,6 +84,9 @@ export const WavesChaosEarthLab: React.FC = () => {
   const [flowSpeedMs, setFlowSpeedMs] = useState<number>(6.0);
   const [obstacleDiaM, setObstacleDiaM] = useState<number>(0.22);
   const [viscosityScale, setViscosityScale] = useState<number>(1.0);
+  const [cfdMode, setCfdMode] = useState<'cylinder' | 'airfoil'>('cylinder');
+  const [aoaDeg, setAoaDeg] = useState<number>(8);
+  const [camberPct, setCamberPct] = useState<number>(4);
 
   const wp = useMemo(
     () => calculateWavePacketUncertainty(harmonicsN, spatialWidth, preset),
@@ -88,6 +96,10 @@ export const WavesChaosEarthLab: React.FC = () => {
     () => calculateChaosStep(rhoLorenz, perturbExp, chaosSec),
     [rhoLorenz, perturbExp, chaosSec]
   );
+  const dblPend = useMemo(
+    () => calculateDoublePendulumChaos(pendAngleDeg, pendMassRatio, Math.max(-4, perturbExp)),
+    [pendAngleDeg, pendMassRatio, perturbExp]
+  );
   const seismic = useMemo(
     () => calculateSeismicTomography(seismicWave, angularDeg),
     [seismicWave, angularDeg]
@@ -95,6 +107,10 @@ export const WavesChaosEarthLab: React.FC = () => {
   const cfd = useMemo(
     () => calculateFluidVortexStreet(flowSpeedMs, obstacleDiaM, viscosityScale),
     [flowSpeedMs, obstacleDiaM, viscosityScale]
+  );
+  const airfoil = useMemo(
+    () => calculateAirfoilLiftPolar(aoaDeg, camberPct, Math.max(8, flowSpeedMs * 3)),
+    [aoaDeg, camberPct, flowSpeedMs]
   );
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -163,57 +179,164 @@ export const WavesChaosEarthLab: React.FC = () => {
         drawCanvasTag(ctx, w * 0.5, 24, 'SPACE ψ(x) vs MOMENTUM ϕ(p)', '#00E5FF', 'center');
         drawCanvasTag(ctx, w * 0.84, cy - 62, `Δp = ${wp.deltaPRatio.toFixed(2)}`, '#FF0055', 'center');
       } else if (subTab === 'chaos-lorenz') {
-        const cx = w * 0.5, scale = 4.6;
-        const traj = chaos.lorenzTrajectory.map((pt) => ({
-          x: cx + pt.x * scale,
-          y: cy + 54 - pt.z * (scale * 0.65),
-        }));
-        drawPhosphorCurve(ctx, traj, chaos.chaoticOnset ? '#00E5FF' : '#00FF66', 1.6, 0.85);
-        const idxA = Math.floor(((t * 32) % (traj.length - 1)));
-        const idxB = Math.min(traj.length - 1, Math.floor((idxA + Math.min(45, Math.round(chaos.divergenceMeters * 4))) % traj.length));
-        drawAdditiveGlowDot(ctx, traj[idxA].x, traj[idxA].y, 11, '255, 230, 0', 0.95);
-        drawAdditiveGlowDot(ctx, traj[idxB].x, traj[idxB].y, 11, '255, 0, 85', 0.95);
-        drawCanvasTag(ctx, cx, 24, `LORENZ ρ = ${rhoLorenz} · DIVERGENCE = ${chaos.divergenceMeters.toFixed(2)} m`, '#FFE600', 'center');
+        if (chaosMode === 'lorenz') {
+          const cx = w * 0.5, scale = 4.6;
+          const traj = chaos.lorenzTrajectory.map((pt) => ({
+            x: cx + pt.x * scale,
+            y: cy + 54 - pt.z * (scale * 0.65),
+          }));
+          drawPhosphorCurve(ctx, traj.slice(0, 160), '#38BDF8', 1.4, 0.55);
+          drawPhosphorCurve(ctx, traj.slice(158), chaos.chaoticOnset ? '#00E5FF' : '#00FF66', 2.0, 0.92);
+          const idxA = Math.floor(((t * 32) % (traj.length - 1)));
+          const idxB = Math.min(traj.length - 1, Math.floor((idxA + Math.min(55, Math.round(chaos.divergenceMeters * 4))) % traj.length));
+          drawAdditiveGlowDot(ctx, traj[idxA].x, traj[idxA].y, 12, '255, 230, 0', 0.95);
+          drawAdditiveGlowDot(ctx, traj[idxB].x, traj[idxB].y, 12, '255, 0, 85', 0.95);
+          drawCanvasTag(ctx, cx, 24, `LORENZ ATTRACTOR ρ = ${rhoLorenz} · DIVERGENCE = ${chaos.divergenceMeters.toFixed(2)} m`, '#FFE600', 'center');
+        } else {
+          // Twin RK4 Double Pendulum Chaos Visualization!
+          const px = w * 0.5, py = cy - 48, armScale = 52;
+          const frames = dblPend.frames;
+          const idx = Math.floor(((t * 14) % frames.length));
+          const fr = frames[idx];
+
+          // Tip history trails
+          const trailStart = Math.max(0, idx - 34);
+          const trA = frames.slice(trailStart, idx + 1).map((f) => ({ x: px + f.x2A * armScale, y: py + f.y2A * armScale }));
+          const trB = frames.slice(trailStart, idx + 1).map((f) => ({ x: px + f.x2B * armScale, y: py + f.y2B * armScale }));
+          if (trA.length > 1) drawPhosphorCurve(ctx, trA, '#00E5FF', 1.8, 0.72);
+          if (trB.length > 1) drawPhosphorCurve(ctx, trB, '#FF0055', 1.8, 0.72);
+
+          // Pendulum B (Perturbed - Magenta)
+          drawPhosphorCurve(ctx, [{ x: px, y: py }, { x: px + fr.x1B * armScale, y: py + fr.y1B * armScale }, { x: px + fr.x2B * armScale, y: py + fr.y2B * armScale }], '#FF0055', 2.4, 0.85);
+          drawAdditiveGlowDot(ctx, px + fr.x1B * armScale, py + fr.y1B * armScale, 7, '255, 0, 85', 0.85);
+          drawAdditiveGlowDot(ctx, px + fr.x2B * armScale, py + fr.y2B * armScale, 9, '255, 0, 85', 0.95);
+
+          // Pendulum A (Nominal - Cyan)
+          drawPhosphorCurve(ctx, [{ x: px, y: py }, { x: px + fr.x1A * armScale, y: py + fr.y1A * armScale }, { x: px + fr.x2A * armScale, y: py + fr.y2A * armScale }], '#00E5FF', 2.6, 0.95);
+          drawAdditiveGlowDot(ctx, px + fr.x1A * armScale, py + fr.y1A * armScale, 7, '0, 229, 255', 0.95);
+          drawAdditiveGlowDot(ctx, px + fr.x2A * armScale, py + fr.y2A * armScale, 9, '255, 230, 0', 0.95);
+          drawCanvasTag(ctx, px, 24, `TWIN DOUBLE PENDULUM · t=${fr.t.toFixed(1)}s · Δr=${fr.separationM.toFixed(2)} m`, '#FFE600', 'center');
+        }
       } else if (subTab === 'seismic-core') {
         const cx = w * 0.5, rEarth = 104, rOuterCore = 56, rInnerCore = 22;
         ctx.fillStyle = '#0F172A'; ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(cx, cy, rEarth, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(249, 115, 22, 0.35)'; ctx.strokeStyle = '#FB923C';
-        ctx.beginPath(); ctx.arc(cx, cy, rOuterCore, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#FEF08A';
-        ctx.beginPath(); ctx.arc(cx, cy, rInnerCore, 0, Math.PI * 2); ctx.fill();
+        // Highlight 104-180 deg S-wave core shadow wedge subtly
+        ctx.fillStyle = seismicWave === 'S' ? 'rgba(239, 68, 68, 0.14)' : 'rgba(56, 189, 248, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, rEarth - 2, 0.25, Math.PI - 0.25);
+        ctx.closePath();
+        ctx.fill();
 
-        // Quake Epicenter at top (0 deg) + Station at angularDeg!
+        const coreGrad = ctx.createRadialGradient(cx, cy, rInnerCore, cx, cy, rOuterCore);
+        coreGrad.addColorStop(0, 'rgba(251, 146, 60, 0.6)');
+        coreGrad.addColorStop(1, 'rgba(239, 68, 68, 0.24)');
+        ctx.fillStyle = coreGrad; ctx.strokeStyle = '#FB923C';
+        ctx.beginPath(); ctx.arc(cx, cy, rOuterCore, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawAdditiveGlowDot(ctx, cx, cy, rInnerCore, '254, 240, 138', 0.8);
+
+        // Multiple mantle/core seismic rays fan + primary station ray
+        for (const degFan of [40, 75, 102, 165]) {
+          const rf = ((degFan - 90) * Math.PI) / 180;
+          const fx = cx + Math.cos(rf) * rEarth, fy = cy + Math.sin(rf) * rEarth;
+          const hitsCore = degFan > 104 && seismicWave === 'S';
+          drawPhosphorCurve(ctx, [{ x: cx, y: cy - rEarth }, hitsCore ? { x: cx, y: cy - rOuterCore } : { x: fx, y: fy }], hitsCore ? 'rgba(239, 68, 68, 0.28)' : 'rgba(56, 189, 248, 0.28)', 1.0);
+        }
+
+        // Quake Epicenter at top (0 deg) + Active Station
         const epX = cx, epY = cy - rEarth;
         const radStat = ((angularDeg - 90) * Math.PI) / 180;
         const stX = cx + Math.cos(radStat) * rEarth, stY = cy + Math.sin(radStat) * rEarth;
         drawAdditiveGlowDot(ctx, epX, epY, 12, '255, 230, 0', 0.95);
         drawAdditiveGlowDot(ctx, stX, stY, 12, seismic.inShadowZone ? '255, 0, 85' : '0, 255, 102', 0.95);
 
-        // Ray path curving or stopping at liquid outer core!
         const rayMidX = seismic.inShadowZone && seismicWave === 'S' ? cx : (epX + stX) * 0.5;
         const rayMidY = seismic.inShadowZone && seismicWave === 'S' ? cy - rOuterCore : (epY + stY) * 0.5;
-        drawPhosphorCurve(ctx, [{ x: epX, y: epY }, { x: rayMidX, y: rayMidY }, ...(seismic.inShadowZone && seismicWave === 'S' ? [] : [{ x: stX, y: stY }])], seismic.inShadowZone ? '#EF4444' : '#00FF66', 2.0);
+        drawPhosphorCurve(ctx, [{ x: epX, y: epY }, { x: rayMidX, y: rayMidY }, ...(seismic.inShadowZone && seismicWave === 'S' ? [] : [{ x: stX, y: stY }])], seismic.inShadowZone ? '#EF4444' : '#00FF66', 2.4);
         drawCanvasTag(ctx, stX, stY + 14, `${angularDeg}° STATION`, seismic.inShadowZone ? '#EF4444' : '#00FF66', 'center');
       } else if (subTab === 'karman-cfd') {
-        const cylX = w * 0.24, cylR = Math.max(12, Math.min(34, obstacleDiaM * 85));
-        ctx.fillStyle = '#E2E8F0';
-        ctx.strokeStyle = '#00E5FF';
-        ctx.beginPath(); ctx.arc(cylX, cy, cylR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (cfdMode === 'cylinder') {
+          const cylX = w * 0.24, cylR = Math.max(12, Math.min(34, obstacleDiaM * 85));
+          ctx.fillStyle = '#E2E8F0';
+          ctx.strokeStyle = '#00E5FF';
+          ctx.beginPath(); ctx.arc(cylX, cy, cylR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-        // Streamlines + Alternating Karman Vortices behind cylinder
-        for (let s = -3; s <= 3; s++) {
-          const baseY = cy + s * 28;
-          const pts = Array.from({ length: 32 }, (_, i) => {
-            const x = 24 + (i / 31) * (w - 48);
-            const past = Math.max(0, x - cylX);
-            const amp = cfd.wakeRegime === 'CREEPING / LAMINAR ATTACHED' ? 0 : Math.min(26, past * 0.14);
-            const yOff = x > cylX ? Math.sin(x * 0.085 - t * (1.2 + cfd.sheddingFreqHz * 0.05) + s * 0.4) * amp : 0;
-            return { x, y: baseY + yOff };
-          });
-          drawPhosphorCurve(ctx, pts, Math.abs(s) <= 1 ? '#00E5FF' : 'rgba(148, 163, 184, 0.5)', Math.abs(s) <= 1 ? 1.8 : 1.0);
+          // Alternating glowing counter-rotating Karman vortex eddies (+ω cyan, -ω magenta)
+          if (cfd.wakeRegime !== 'CREEPING / LAMINAR ATTACHED') {
+            for (let v = 0; v < 7; v++) {
+              const vx = cylX + 38 + ((v * 68 + t * (28 + flowSpeedMs * 3)) % (w - cylX - 60));
+              const sign = v % 2 === 0 ? 1 : -1;
+              const vy = cy + sign * 24;
+              drawAdditiveGlowDot(ctx, vx, vy, 12, sign > 0 ? '0, 229, 255' : '255, 0, 85', 0.55);
+              ctx.strokeStyle = sign > 0 ? '#00E5FF' : '#FF0055';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.arc(vx, vy, 9, t * sign * 3, t * sign * 3 + Math.PI * 1.35);
+              ctx.stroke();
+            }
+          }
+
+          for (let s = -3; s <= 3; s++) {
+            const baseY = cy + s * 28;
+            const pts = Array.from({ length: 32 }, (_, i) => {
+              const x = 24 + (i / 31) * (w - 48);
+              const past = Math.max(0, x - cylX);
+              const amp = cfd.wakeRegime === 'CREEPING / LAMINAR ATTACHED' ? 0 : Math.min(26, past * 0.14);
+              const yOff = x > cylX ? Math.sin(x * 0.085 - t * (1.2 + cfd.sheddingFreqHz * 0.05) + s * 0.4) * amp : 0;
+              return { x, y: baseY + yOff };
+            });
+            drawPhosphorCurve(ctx, pts, Math.abs(s) <= 1 ? '#00E5FF' : 'rgba(148, 163, 184, 0.5)', Math.abs(s) <= 1 ? 1.8 : 1.0);
+          }
+          drawCanvasTag(ctx, cylX, cy - cylR - 14, `Re = ${Math.round(cfd.reynoldsNumber).toLocaleString()}`, '#FFE600', 'center');
+        } else {
+          // Left: Cambered NACA Airfoil Cross-Section + Pitching AoA + Separated Wake
+          const ax = w * 0.3, cord = 120;
+          const aoaRad = (-aoaDeg * Math.PI) / 180;
+          const stalled = airfoil.flowRegime === 'DEEP AERODYNAMIC STALL';
+
+          for (let s = -3; s <= 3; s++) {
+            const baseY = cy + s * 24;
+            const pts = Array.from({ length: 28 }, (_, i) => {
+              const u = i / 27;
+              const x = 18 + u * (w * 0.54);
+              const dist = Math.exp(-Math.pow((x - ax) / 85, 2));
+              const upwash = s < 0 ? -camberPct * 1.4 - Math.max(0, aoaDeg) * 0.5 : Math.max(0, aoaDeg) * 0.35;
+              const turb = stalled && x > ax && s <= 0 ? Math.sin(x * 0.16 - t * 6 + s) * 14 : 0;
+              return { x, y: baseY + dist * upwash + (x > ax ? (aoaDeg * 0.45 * (x - ax)) / 100 : 0) + turb };
+            });
+            drawPhosphorCurve(ctx, pts, stalled && s <= 0 ? '#EF4444' : '#00E5FF', 1.6, 0.82);
+          }
+
+          ctx.save();
+          ctx.translate(ax, cy);
+          ctx.rotate(aoaRad);
+          ctx.fillStyle = '#E2E8F0';
+          ctx.strokeStyle = stalled ? '#EF4444' : '#00FF66';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-cord * 0.45, 0);
+          ctx.quadraticCurveTo(-cord * 0.1, -14 - camberPct * 2, cord * 0.55, 0);
+          ctx.quadraticCurveTo(-cord * 0.1, 8, -cord * 0.45, 0);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+          drawCanvasTag(ctx, ax, 26, `AoA = ${aoaDeg}° · CL = ${airfoil.liftCoeffCl.toFixed(2)} · L/D = ${airfoil.liftToDragRatio.toFixed(1)}`, stalled ? '#EF4444' : '#00FF66', 'center');
+
+          // Right: Live CL(alpha) Polar Curve Inset
+          const px0 = w * 0.62, pw = w - px0 - 20, py0 = 56, ph = h - 122;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.strokeRect(px0, py0, pw, ph);
+          const polarPts = airfoil.polarCurve.map((p) => ({
+            x: px0 + ((p.deg + 8) / 34) * pw,
+            y: py0 + ph - Math.min(1, Math.max(0, (p.cl + 0.3) / 2.3)) * ph,
+          }));
+          drawPhosphorCurve(ctx, polarPts, '#FFE600', 2.0);
+          const curDotX = px0 + ((aoaDeg + 8) / 34) * pw;
+          const curDotY = py0 + ph - Math.min(1, Math.max(0, (airfoil.liftCoeffCl + 0.3) / 2.3)) * ph;
+          drawAdditiveGlowDot(ctx, curDotX, curDotY, 10, stalled ? '239, 68, 68' : '0, 255, 102', 0.95);
+          drawCanvasTag(ctx, px0 + pw * 0.5, 26, 'NACA POLAR CURVE CL(α)', '#FFE600', 'center');
         }
-        drawCanvasTag(ctx, cylX, cy - cylR - 14, `Re = ${Math.round(cfd.reynoldsNumber).toLocaleString()}`, '#FFE600', 'center');
       }
 
       const stripTop = h - 46;
@@ -228,10 +351,14 @@ export const WavesChaosEarthLab: React.FC = () => {
         subTab === 'fourier-heisenberg'
           ? `PRESET: ${preset.toUpperCase()} (${harmonicsN} MODES) · Δx·Δp = ${wp.uncertaintyProductHbarOver2.toFixed(2)} ħ/2`
           : subTab === 'chaos-lorenz'
-          ? `LYAPUNOV λ = ${chaos.lyapunovExponentPerS.toFixed(2)} s⁻¹ · CHAOTIC: ${chaos.chaoticOnset ? 'YES (ATTRACTOR BUTTERFLY)' : 'LAMINAR POINT'}`
+          ? chaosMode === 'lorenz'
+            ? `LYAPUNOV λ = ${chaos.lyapunovExponentPerS.toFixed(2)} s⁻¹ · CHAOTIC: ${chaos.chaoticOnset ? 'YES (ATTRACTOR BUTTERFLY)' : 'LAMINAR POINT'}`
+            : `TWIN DOUBLE PENDULUM · PEAK SEPARATION = ${dblPend.peakTipSeparationM.toFixed(2)} m · AVG |ω| = ${dblPend.meanAngularSpeedRadS.toFixed(1)} rad/s`
           : subTab === 'seismic-core'
           ? `${seismic.coreTransmissionStatus} · TRAVEL ≈ ${seismic.travelTimeMin.toFixed(1)} min`
-          : `${cfd.wakeRegime} · St = ${cfd.strouhalNumber.toFixed(2)} · VORTEX SHED = ${cfd.sheddingFreqHz.toFixed(1)} Hz`;
+          : cfdMode === 'cylinder'
+          ? `${cfd.wakeRegime} · St = ${cfd.strouhalNumber.toFixed(2)} · VORTEX SHED = ${cfd.sheddingFreqHz.toFixed(1)} Hz`
+          : `AIRFOIL ${airfoil.flowRegime} · CL = ${airfoil.liftCoeffCl.toFixed(2)} · CD = ${airfoil.dragCoeffCd.toFixed(3)} · L/D = ${airfoil.liftToDragRatio.toFixed(1)}`;
       ctx.fillText(bot, 22, stripTop + 20);
     };
 
@@ -240,7 +367,7 @@ export const WavesChaosEarthLab: React.FC = () => {
       cancelAnimationFrame(raf);
       stopVis();
     };
-  }, [subTab, isPlaying, reduceMotion, preset, harmonicsN, wp, chaos, rhoLorenz, seismicWave, angularDeg, seismic, cfd, obstacleDiaM]);
+  }, [subTab, isPlaying, reduceMotion, preset, harmonicsN, wp, chaos, chaosMode, dblPend, rhoLorenz, seismicWave, angularDeg, seismic, cfd, cfdMode, airfoil, aoaDeg, camberPct, flowSpeedMs, obstacleDiaM]);
 
   return (
     <div className="space-y-5">
@@ -287,9 +414,23 @@ export const WavesChaosEarthLab: React.FC = () => {
 
           {subTab === 'chaos-lorenz' && (
             <>
-              <ThresholdSlider label="Lorenz Rayleigh Drive (ρ)" value={rhoLorenz} min={12} max={42} step={1} unit="ρ" onChange={setRhoLorenz} thresholdValue={24.74} thresholdLabel="Chaos Threshold" zones={[{ upTo: 24.7, label: 'Steady Fixed Point', tone: 'nominal', meaning: 'Trajectories spiral calmly to rest.' }, { upTo: 42, label: 'Butterfly Chaos!', tone: 'critical', meaning: `Lyapunov λ = ${chaos.lyapunovExponentPerS.toFixed(2)} s⁻¹.` }]} />
-              <ThresholdSlider label="Initial Separation 10^x m" value={perturbExp} min={-7} max={-2} step={0.5} unit="" onChange={setPerturbExp} zones={[{ upTo: -2, label: 'Micro-Perturbation', tone: 'discovery', meaning: `Exponential divergence after ${chaosSec}s = ${chaos.divergenceMeters.toFixed(2)} m.` }]} />
-              <ThresholdSlider label="Integration Time Window" value={chaosSec} min={2} max={22} step={1} unit="s" onChange={setChaosSec} zones={[{ upTo: 22, label: 'Forecast Horizon', tone: 'nominal', meaning: 'Shows butterfly exponential sensitivity.' }]} />
+              <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                <button type="button" onClick={() => setChaosMode('pendulum')} className={`py-2 border border-black cursor-pointer ${chaosMode === 'pendulum' ? 'bg-cern-cyan text-black font-bold' : 'bg-canvas-sub text-white'}`}>Double Pendulum</button>
+                <button type="button" onClick={() => setChaosMode('lorenz')} className={`py-2 border border-black cursor-pointer ${chaosMode === 'lorenz' ? 'bg-amber-300 text-black font-bold' : 'bg-canvas-sub text-white'}`}>Lorenz Butterfly</button>
+              </div>
+              {chaosMode === 'lorenz' ? (
+                <>
+                  <ThresholdSlider label="Lorenz Rayleigh Drive (ρ)" value={rhoLorenz} min={12} max={42} step={1} unit="ρ" onChange={setRhoLorenz} thresholdValue={24.74} thresholdLabel="Chaos Threshold" zones={[{ upTo: 24.7, label: 'Steady Fixed Point', tone: 'nominal', meaning: 'Trajectories spiral calmly to rest.' }, { upTo: 42, label: 'Butterfly Chaos!', tone: 'critical', meaning: `Lyapunov λ = ${chaos.lyapunovExponentPerS.toFixed(2)} s⁻¹.` }]} />
+                  <ThresholdSlider label="Initial Separation 10^x m" value={perturbExp} min={-7} max={-2} step={0.5} unit="" onChange={setPerturbExp} zones={[{ upTo: -2, label: 'Micro-Perturbation', tone: 'discovery', meaning: `Exponential divergence after ${chaosSec}s = ${chaos.divergenceMeters.toFixed(2)} m.` }]} />
+                  <ThresholdSlider label="Integration Time Window" value={chaosSec} min={2} max={22} step={1} unit="s" onChange={setChaosSec} zones={[{ upTo: 22, label: 'Forecast Horizon', tone: 'nominal', meaning: 'Shows butterfly exponential sensitivity.' }]} />
+                </>
+              ) : (
+                <>
+                  <ThresholdSlider label="Initial Drop Angle (θ₀)" value={pendAngleDeg} min={25} max={170} step={5} unit="°" onChange={setPendAngleDeg} thresholdValue={55} thresholdLabel="Chaotic Overturn" zones={[{ upTo: 54, label: 'Quasi-Periodic', tone: 'nominal', meaning: 'Low energy stays bounded and regular.' }, { upTo: 170, label: 'Chaotic Somersaults!', tone: 'critical', meaning: `Peak tip divergence = ${dblPend.peakTipSeparationM.toFixed(2)} m.` }]} />
+                  <ThresholdSlider label="Lower / Upper Bob Mass Ratio" value={pendMassRatio} min={0.4} max={3.0} step={0.2} unit="m₂/m₁" onChange={setPendMassRatio} zones={[{ upTo: 3.0, label: 'Coupled Torque', tone: 'discovery', meaning: `Mean |ω| = ${dblPend.meanAngularSpeedRadS.toFixed(1)} rad/s.` }]} />
+                  <ThresholdSlider label="Perturbation Δθ₀ (10^x deg)" value={perturbExp} min={-4} max={0} step={0.5} unit="" onChange={setPerturbExp} zones={[{ upTo: 0, label: 'Butterfly Split', tone: 'nominal', meaning: `Cyan & Magenta arms diverge via RK4 dynamics.` }]} />
+                </>
+              )}
             </>
           )}
 
@@ -305,9 +446,22 @@ export const WavesChaosEarthLab: React.FC = () => {
 
           {subTab === 'karman-cfd' && (
             <>
-              <ThresholdSlider label="Wind Tunnel Flow Speed (V)" value={flowSpeedMs} min={0.4} max={35} step={0.4} unit="m/s" onChange={setFlowSpeedMs} zones={[{ upTo: 35, label: cfd.wakeRegime, tone: 'nominal', meaning: `Shedding freq f = ${cfd.sheddingFreqHz.toFixed(1)} Hz.` }]} />
-              <ThresholdSlider label="Cylinder Obstacle Diameter (D)" value={obstacleDiaM} min={0.08} max={0.6} step={0.02} unit="m" onChange={setObstacleDiaM} zones={[{ upTo: 0.6, label: 'Bluff Body', tone: 'discovery', meaning: `Re = ${Math.round(cfd.reynoldsNumber).toLocaleString()}.` }]} />
-              <ThresholdSlider label="Fluid Viscosity Multiplier" value={viscosityScale} min={0.5} max={40} step={0.5} unit="×" onChange={setViscosityScale} zones={[{ upTo: 40, label: 'Re Damping', tone: 'caution', meaning: 'High viscosity suppresses Karman shedding!' }]} />
+              <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                <button type="button" onClick={() => setCfdMode('cylinder')} className={`py-2 border border-black cursor-pointer ${cfdMode === 'cylinder' ? 'bg-cern-cyan text-black font-bold' : 'bg-canvas-sub text-white'}`}>Karman Cylinder</button>
+                <button type="button" onClick={() => setCfdMode('airfoil')} className={`py-2 border border-black cursor-pointer ${cfdMode === 'airfoil' ? 'bg-amber-300 text-black font-bold' : 'bg-canvas-sub text-white'}`}>Airfoil Lift Polar</button>
+              </div>
+              {cfdMode === 'cylinder' ? (
+                <>
+                  <ThresholdSlider label="Wind Tunnel Flow Speed (V)" value={flowSpeedMs} min={0.4} max={35} step={0.4} unit="m/s" onChange={setFlowSpeedMs} zones={[{ upTo: 35, label: cfd.wakeRegime, tone: 'nominal', meaning: `Shedding freq f = ${cfd.sheddingFreqHz.toFixed(1)} Hz.` }]} />
+                  <ThresholdSlider label="Cylinder Obstacle Diameter (D)" value={obstacleDiaM} min={0.08} max={0.6} step={0.02} unit="m" onChange={setObstacleDiaM} zones={[{ upTo: 0.6, label: 'Bluff Body', tone: 'discovery', meaning: `Re = ${Math.round(cfd.reynoldsNumber).toLocaleString()}.` }]} />
+                  <ThresholdSlider label="Fluid Viscosity Multiplier" value={viscosityScale} min={0.5} max={40} step={0.5} unit="×" onChange={setViscosityScale} zones={[{ upTo: 40, label: 'Re Damping', tone: 'caution', meaning: 'High viscosity suppresses Karman shedding!' }]} />
+                </>
+              ) : (
+                <>
+                  <ThresholdSlider label="Angle of Attack (α)" value={aoaDeg} min={-8} max={26} step={1} unit="°" onChange={setAoaDeg} thresholdValue={Math.round(14.5 + camberPct * 0.35)} thresholdLabel="Stall AoA" zones={[{ upTo: Math.round(14 + camberPct * 0.35), label: airfoil.flowRegime, tone: 'nominal', meaning: `CL = ${airfoil.liftCoeffCl.toFixed(2)} · L/D = ${airfoil.liftToDragRatio.toFixed(1)}.` }, { upTo: 26, label: 'STALL BOUNDARY SEPARATION!', tone: 'critical', meaning: `CL collapses & drag spikes (${airfoil.dragCoeffCd.toFixed(3)}).` }]} />
+                  <ThresholdSlider label="NACA Wing Camber (%)" value={camberPct} min={0} max={8} step={0.5} unit="%" onChange={setCamberPct} zones={[{ upTo: 8, label: 'Zero-Lift Shift', tone: 'discovery', meaning: 'Higher camber generates lift even at 0° pitch.' }]} />
+                </>
+              )}
             </>
           )}
 
@@ -342,7 +496,7 @@ export const WavesChaosEarthLab: React.FC = () => {
             <canvas ref={canvasRef} className="w-full h-[340px] block" />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black text-[11px] font-mono text-text-muted">
-            <Link href="/learn?tab=formulas" className="text-cern-cyan hover:underline">Open 16 Animated Formula Sims →</Link>
+            <Link href="/learn?tab=formulas" className="text-cern-cyan hover:underline">Open 19 Animated Formula Sims →</Link>
             <span>Powered by @cern-x/sim-core/spaceMissionsAndWaves</span>
           </div>
         </div>

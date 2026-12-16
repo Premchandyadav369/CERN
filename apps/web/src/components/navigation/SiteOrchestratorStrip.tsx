@@ -50,6 +50,7 @@ const TRACKS: OrchestratorTrack[] = [
     icon: Orbit,
     nodes: [
       { label: 'Run 3 Event Player', href: '/simulations?module=event-player', matchPath: '/simulations', matchModule: 'event-player' },
+      { label: 'Physics Playground (6 Toys)', href: '/simulations?module=physics-playground', matchPath: '/simulations', matchModule: 'physics-playground' },
       { label: 'CERN Frontiers', href: '/simulations?module=cern-frontiers', matchPath: '/simulations', matchModule: 'cern-frontiers' },
       { label: 'Quantum & ITER', href: '/simulations?module=quantum-nuclear', matchPath: '/simulations', matchModule: 'quantum-nuclear' },
       { label: 'Porkchop & JWST', href: '/simulations?module=space-missions', matchPath: '/simulations', matchModule: 'space-missions' },

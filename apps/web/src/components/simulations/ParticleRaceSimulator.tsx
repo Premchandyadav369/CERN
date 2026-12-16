@@ -45,7 +45,18 @@ export const ParticleRaceSimulator: React.FC = () => {
 
   const racerData = useMemo(() => {
     const circM = 26658.883;
-    return RACERS.map((r) => {
+    const allSpecs: RacerSpec[] = [
+      ...RACERS,
+      {
+        id: 'custom',
+        name: `Your Tuned Proton (${customEnergyGev >= 1000 ? `${(customEnergyGev / 1000).toFixed(2)} TeV` : `${customEnergyGev} GeV`})`,
+        energyLabel: `${customEnergyGev} GeV`,
+        energyGev: customEnergyGev,
+        color: '#00E5FF',
+        barClass: 'bg-white',
+      },
+    ];
+    return allSpecs.map((r) => {
       if (r.isPhoton) {
         return {
           ...r,
@@ -67,7 +78,7 @@ export const ParticleRaceSimulator: React.FC = () => {
         lapsPerSec,
       };
     });
-  }, []);
+  }, [customEnergyGev]);
 
   return (
     <div className="space-y-5">
@@ -107,6 +118,18 @@ export const ParticleRaceSimulator: React.FC = () => {
               onChange={(e) => setCustomEnergyGev(Number(e.target.value))}
               className="w-full accent-cern-cyan cursor-pointer"
             />
+            <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] font-mono">
+              {[
+                { lbl: '1.1 GeV (Slow)', val: 1.1 },
+                { lbl: '26 GeV (PS)', val: 26 },
+                { lbl: '450 GeV (SPS)', val: 450 },
+                { lbl: '6.8 TeV (LHC)', val: 6800 },
+              ].map((p) => (
+                <button key={p.lbl} type="button" onClick={() => setCustomEnergyGev(p.val)} className="px-2 py-0.5 bg-canvas-surface hover:bg-cern-cyan hover:text-black border border-black text-white cursor-pointer">
+                  {p.lbl}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 text-xs font-mono">
@@ -151,9 +174,23 @@ export const ParticleRaceSimulator: React.FC = () => {
             </button>
           </div>
 
+          <div className="p-3 bg-canvas-sub border-2 border-black space-y-2">
+            <div className="flex justify-between font-mono text-[11px] text-cern-cyan">
+              <span>Live Lorentz Length Contraction (1 / γ):</span>
+              <span>Thickness = {(100 / Math.max(1, customRel.gamma)).toFixed(2)}% of rest sphere</span>
+            </div>
+            <div className="w-full h-7 bg-black border border-zinc-800 flex items-center justify-center">
+              <div
+                className="h-5 rounded-full bg-cern-cyan transition-all duration-75"
+                style={{ width: `${Math.max(3, Math.round(36 / Math.max(1, Math.log10(customRel.gamma) + 1)))}px` }}
+                aria-label="Relativistic Lorentz contracted proton"
+              />
+            </div>
+          </div>
+
           <div className="space-y-3">
             {racerData.map((r) => {
-              const progressPct = reduceMotion ? r.beta * 100 : ((tickSec * 12 * r.beta) % 100);
+              const progressPct = reduceMotion ? r.beta * 100 : ((tickSec * 14 * r.beta) % 100);
               return (
                 <div key={r.id} className="p-3 bg-canvas-sub border-2 border-black space-y-1.5 font-mono text-xs">
                   <div className="flex justify-between items-center">

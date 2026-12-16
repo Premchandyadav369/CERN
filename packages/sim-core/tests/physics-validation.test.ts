@@ -114,6 +114,14 @@ import {
   calculateDoublePendulumChaos,
   calculateAirfoilLiftPolar,
 } from '../src/physics/spaceMissionsAndWaves.js';
+import {
+  calculateBetatronFocusing,
+  calculateCosmicMuonSurvival,
+  calculateCyclotronDynamics,
+  evaluateElectricField,
+  evaluateRippleAmplitude,
+  stepNBodyOrbits,
+} from '../src/physics/interactiveToys.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
 describe('Physics Validation Suite', () => {
@@ -793,6 +801,41 @@ describe('Physics Validation Suite', () => {
       expect(cruiseWing.liftToDragRatio).toBeGreaterThan(15);
       expect(stalledWing.flowRegime).toBe('DEEP AERODYNAMIC STALL');
       expect(stalledWing.dragCoeffCd).toBeGreaterThan(cruiseWing.dragCoeffCd * 2);
+    });
+
+    it('solves cyclotron resonance, N-body orbital step, 2D ripple tank, Coulomb E-field, muon time dilation & betatron focusing', () => {
+      const cycLock = calculateCyclotronDynamics('proton', 1.5, 80, 22.87, 65);
+      expect(cycLock.resonanceLocked).toBe(true);
+      expect(cycLock.extractionEnergyMev).toBeGreaterThan(35);
+
+      const cycDetuned = calculateCyclotronDynamics('proton', 1.5, 80, 40.0, 65);
+      expect(cycDetuned.resonanceLocked).toBe(false);
+      expect(cycDetuned.extractionEnergyMev).toBeLessThan(cycLock.extractionEnergyMev);
+
+      const orb = stepNBodyOrbits(
+        [{ id: 'sun', x: 300, y: 170, mass: 1.0, radius: 18, color: '#FFE600', label: 'Star' }],
+        [{ id: 1, x: 300, y: 70, vx: 120, vy: 0, trail: [], escaped: false, crashed: false }],
+        1.0,
+        0.02
+      );
+      expect(orb[0].y).toBeGreaterThan(70);
+
+      const amp = evaluateRippleAmplitude(150, 120, 0.5, [{ x: 100, y: 120, phaseOffset: 0 }], 3.0, 90, 1.0);
+      expect(Math.abs(amp)).toBeLessThanOrEqual(1.5);
+
+      const eField = evaluateElectricField([{ id: 1, x: 100, y: 100, qSign: 1 }], 150, 100, 1.0);
+      expect(eField.ex).toBeGreaterThan(0);
+
+      const muonSlow = calculateCosmicMuonSurvival(0.25, 15, 2.2);
+      const muonFast = calculateCosmicMuonSurvival(12.0, 15, 2.2);
+      expect(muonFast.relativisticSurvivalPct).toBeGreaterThan(muonSlow.relativisticSurvivalPct * 50);
+      expect(muonFast.relativisticSurvivalPct).toBeGreaterThan(muonFast.classicalSurvivalPct * 1e6);
+
+      const focused = calculateBetatronFocusing(1.2, 0.0, 2.0, 22);
+      const blowup = calculateBetatronFocusing(2.4, 0.0, 2.0, 22);
+      expect(focused.stableFocusing).toBe(true);
+      expect(focused.transmissionPct).toBeGreaterThan(80);
+      expect(blowup.stableFocusing).toBe(false);
     });
   });
 });

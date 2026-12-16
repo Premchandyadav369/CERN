@@ -112,7 +112,7 @@ export const CloudChamberSimulator: React.FC = () => {
 
   // Generate physically realistic trajectory points inside 640x360 canvas
   const spawnParticleTrack = useCallback(
-    (kind: SourceKind, bField: number, pGev: number, customCharge?: number) => {
+    (kind: SourceKind, bField: number, pGev: number, customCharge?: number, originX?: number, originY?: number) => {
       const rng = rngRef.current;
       const w = 640;
       const h = 360;
@@ -157,9 +157,10 @@ export const CloudChamberSimulator: React.FC = () => {
 
       let track: ChamberTrack;
       if (kind === 'alpha') {
-        const startY = 80 + rng.nextFloat() * 200;
+        const startX = originX ?? 40;
+        const startY = originY ?? (80 + rng.nextFloat() * 200);
         const angle = (rng.nextFloat() - 0.5) * 0.7;
-        const pts = buildArc(40, startY, angle, Math.max(pGev, 0.25), 2, 24, 5.5, 0.03, 0.02);
+        const pts = buildArc(startX, startY, angle, Math.max(pGev, 0.25), 2, 24, 5.5, 0.03, 0.02);
         track = {
           id: nextIdRef.current++,
           points: pts,
@@ -172,9 +173,10 @@ export const CloudChamberSimulator: React.FC = () => {
           label: 'α (⁴He²⁺)',
         };
       } else if (kind === 'beta') {
-        const startY = 60 + rng.nextFloat() * 240;
+        const startX = originX ?? 40;
+        const startY = originY ?? (60 + rng.nextFloat() * 240);
         const angle = (rng.nextFloat() - 0.5) * 0.9;
-        const pts = buildArc(40, startY, angle, Math.min(pGev, 0.15), -1, 70, 5.0, 0.14, 0.022);
+        const pts = buildArc(startX, startY, angle, Math.min(pGev, 0.15), -1, 70, 5.0, 0.14, 0.022);
         track = {
           id: nextIdRef.current++,
           points: pts,
@@ -187,10 +189,11 @@ export const CloudChamberSimulator: React.FC = () => {
           label: 'β⁻ (e⁻)',
         };
       } else if (kind === 'muon') {
-        const startX = 60 + rng.nextFloat() * 520;
+        const startX = originX ?? (60 + rng.nextFloat() * 520);
+        const startY = originY ?? 10;
         const angle = Math.PI / 2 + (rng.nextFloat() - 0.5) * 0.5;
         const q = customCharge ?? (rng.nextFloat() > 0.5 ? 1 : -1);
-        const pts = buildArc(startX, 10, angle, Math.max(pGev, 0.8), q, 65, 7.0, 0.012, 0.002);
+        const pts = buildArc(startX, startY, angle, Math.max(pGev, 0.8), q, 65, 7.0, 0.012, 0.002);
         track = {
           id: nextIdRef.current++,
           points: pts,
@@ -204,8 +207,8 @@ export const CloudChamberSimulator: React.FC = () => {
         };
       } else {
         // Pair production from vertex inside chamber
-        const vx = 140 + rng.nextFloat() * 140;
-        const vy = 100 + rng.nextFloat() * 160;
+        const vx = originX ?? (140 + rng.nextFloat() * 140);
+        const vy = originY ?? (100 + rng.nextFloat() * 160);
         const baseAngle = (rng.nextFloat() - 0.5) * 0.35;
         const pPos = buildArc(vx, vy, baseAngle - 0.08, pGev, 1, 55, 5.0, 0.04, 0.018);
         const pEle = buildArc(vx, vy, baseAngle + 0.08, pGev, -1, 55, 5.0, 0.04, 0.018);
@@ -229,13 +232,13 @@ export const CloudChamberSimulator: React.FC = () => {
     [reduceMotion, updateTracks]
   );
 
-  // Periodic cosmic emitter when running
+  // Periodic cosmic emitter + instant response when B-field or Momentum changes
+  useEffect(() => {
+    spawnParticleTrack(source, magneticFieldT, momentumGev);
+  }, [source, magneticFieldT, momentumGev, spawnParticleTrack]);
+
   useEffect(() => {
     if (!running) return;
-    // Spawn one right away if empty
-    if (tracksRef.current.length === 0) {
-      spawnParticleTrack(source, magneticFieldT, momentumGev);
-    }
     const interval = setInterval(() => {
       spawnParticleTrack(source, magneticFieldT, momentumGev);
     }, 1500);
@@ -468,11 +471,17 @@ export const CloudChamberSimulator: React.FC = () => {
               ref={canvasRef}
               width={640}
               height={360}
-              className="w-full h-auto block border-2 border-zinc-800 bg-[#06090F]"
+              onPointerDown={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 640;
+                const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 360;
+                spawnParticleTrack(source, magneticFieldT, momentumGev, undefined, cx, cy);
+              }}
+              className="w-full h-auto block border-2 border-zinc-800 bg-[#06090F] cursor-crosshair"
             />
 
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-text-muted">
-              <span>Active Source: {SOURCE_META[source].desc}</span>
+              <span>Tip: Click anywhere inside the vapor tank to fire a live curved track! · {SOURCE_META[source].desc}</span>
               <button
                 onClick={() => spawnParticleTrack(source, magneticFieldT, momentumGev)}
                 className="px-2.5 py-1 bg-cern-cyan hover:bg-sky-300 text-black font-black border border-black uppercase cursor-pointer"

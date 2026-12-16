@@ -1,6 +1,6 @@
 # PARTON — Open Interactive Platform to Learn Particle Physics, CERN, Quantum, Fusion & Space
 
-> Independent, free, open-source interactive STEM learning platform built on verified deterministic physics kernels (`@cern-x/sim-core`, 42 Vitest checks) across 36 interactive simulators, 101 ELI5 / BSc / PhD difficulty tiers, 19 live animated equation labs, 51 glossary items, and 12 timed physics missions. (Not officially affiliated with CERN, NASA, or ITER.)
+> Independent, free, open-source interactive STEM learning platform built on verified deterministic physics kernels (`@cern-x/sim-core`, 43 Vitest checks) across 37 interactive simulators, 6 direct-manipulation physics playgrounds, 101 ELI5 / BSc / PhD difficulty tiers, 19 live animated equation labs, 51 glossary items, and 12 timed physics missions. (Not officially affiliated with CERN, NASA, or ITER.)
 
 ## Why Learners, Students & Educators Use PARTON
 - Live physics calculation inside every simulation canvas (zero pre-baked animations).
@@ -9,7 +9,8 @@
 
 ## Best Entry Points by Learning Goal
 - Homepage & Guided Proton Journey: `/`
-- All 36 Interactive Physics Hubs: `/simulations`
+- All 37 Interactive Physics Hubs: `/simulations`
+- Direct-Manipulation Physics Playground (Cyclotron, N-Body Golf, 2D Ripple Tank, Coulomb Charge Painter, Cosmic Muon Relativity, Betatron Focusing): `/simulations?module=physics-playground`
 - Plain-English Glossary (51 terms) + 19 Animated Formulas: `/learn`
 - Quantitative Challenges, 150s Timed Mission Exam & Operator Certificate: `/simulations?module=mission-exam` (or `/challenges`)
 - CERN Accelerator Chain (Linac4 -> PSB -> PS -> SPS -> LHC -> FCC) & Parton PDFs: `/accelerators`

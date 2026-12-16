@@ -115,6 +115,25 @@ export const WavesChaosEarthLab: React.FC = () => {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef<number>(0);
+  const probePosRef = useRef<{ x: number; y: number } | null>(null);
+
+  const handleWavesPointer = (e: React.PointerEvent<HTMLCanvasElement>, isClick: boolean) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const lx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 650;
+    const ly = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 340;
+    if (isClick && subTab === 'chaos-lorenz' && chaosMode === 'pendulum') {
+      const px = 650 * 0.5, py = 340 * 0.47 - 48;
+      const deg = Math.round(Math.abs((Math.atan2(lx - px, ly - py) * 180) / Math.PI));
+      setPendAngleDeg(Math.max(25, Math.min(170, deg)));
+      phaseRef.current = 0;
+    } else if (isClick && subTab === 'seismic-core') {
+      const cx = 650 * 0.5, cy = 340 * 0.47;
+      const deg = Math.round(Math.abs((Math.atan2(lx - cx, -(ly - cy)) * 180) / Math.PI));
+      setAngularDeg(Math.max(15, Math.min(180, deg)));
+    } else if (!isClick && subTab === 'karman-cfd') {
+      probePosRef.current = { x: lx, y: ly };
+    }
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -340,6 +359,15 @@ export const WavesChaosEarthLab: React.FC = () => {
       }
 
       const stripTop = h - 46;
+      if (subTab === 'karman-cfd' && probePosRef.current) {
+        const px = (probePosRef.current.x / 650) * w;
+        const py = (probePosRef.current.y / 340) * h;
+        if (py < stripTop) {
+          const localV = Math.max(0.2, flowSpeedMs * (1 + 0.18 * Math.sin(px * 0.04 - t * 2.5)));
+          drawAdditiveGlowDot(ctx, px, py, 8, '255, 230, 0', 0.9);
+          drawCanvasTag(ctx, px, Math.max(22, py - 16), `PROBE v=${localV.toFixed(1)} m/s`, '#FFE600', 'center');
+        }
+      }
       ctx.fillStyle = 'rgba(2, 6, 14, 0.92)';
       ctx.fillRect(14, stripTop, w - 28, 32);
       ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
@@ -493,7 +521,15 @@ export const WavesChaosEarthLab: React.FC = () => {
             </button>
           </div>
           <div className="border-2 border-black bg-[#03060D] overflow-hidden">
-            <canvas ref={canvasRef} className="w-full h-[340px] block" />
+            <canvas
+              ref={canvasRef}
+              onPointerDown={(e) => handleWavesPointer(e, true)}
+              onPointerMove={(e) => handleWavesPointer(e, false)}
+              onPointerLeave={() => {
+                probePosRef.current = null;
+              }}
+              className="w-full h-[340px] block cursor-crosshair touch-none"
+            />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black text-[11px] font-mono text-text-muted">
             <Link href="/learn?tab=formulas" className="text-cern-cyan hover:underline">Open 19 Animated Formula Sims →</Link>

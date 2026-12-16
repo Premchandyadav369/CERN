@@ -19,9 +19,26 @@ export const CosmicHistoryLab: React.FC = () => {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   // Log10(T_GeV) from +2.4 (250 GeV) down to -1.3 (0.05 GeV = 50 MeV)
   const [logTemp, setLogTemp] = useState<number>(0.8); // ~6.3 GeV QGP era
+  const [isCoolingSweep, setIsCoolingSweep] = useState<boolean>(false);
   const tempGev = Math.pow(10, logTemp);
 
+  useEffect(() => {
+    if (!isCoolingSweep || reduceMotion) return;
+    const id = window.setInterval(() => {
+      setLogTemp((prev) => {
+        const next = prev - 0.04;
+        if (next <= -1.25) {
+          setIsCoolingSweep(false);
+          return -1.25;
+        }
+        return next;
+      });
+    }, 60);
+    return () => window.clearInterval(id);
+  }, [isCoolingSweep, reduceMotion]);
+
   const ewsb = useMemo(() => calculateElectroweakPhase(tempGev), [tempGev]);
+  const thermalScale = Math.max(0.25, Math.min(2.6, (logTemp + 1.4) * 0.72));
   const isQgpDeconfined = tempGev >= 0.155; // QCD crossover ~ 155 MeV (0.155 GeV)
   const cosmicTimeLabel =
     tempGev >= 160
@@ -53,7 +70,7 @@ export const CosmicHistoryLab: React.FC = () => {
 
     const render = () => {
       if (isVisible) {
-        if (!reduceMotion) phase += 0.025;
+        if (!reduceMotion) phase += 0.018 * thermalScale;
         const view = setupHiDpiCanvas(canvas, 540, 270);
         if (view) {
           const { ctx, width: w, height: h } = view;
@@ -70,14 +87,14 @@ export const CosmicHistoryLab: React.FC = () => {
           const spreadY = Math.min(h * 0.3, 86) / 88;
 
           if (isQgpDeconfined) {
-            // Luminous Quark-Gluon Plasma fireball backdrop
-            drawAdditiveGlowDot(ctx, cx, cy, Math.min(w, h) * 0.42, '255, 0, 85', 0.22);
+            // Luminous Quark-Gluon Plasma fireball backdrop scales continuously with Temperature!
+            drawAdditiveGlowDot(ctx, cx, cy, Math.min(w, h) * (0.28 + thermalScale * 0.09), ewsb.brokenSymmetry ? '255, 0, 85' : '192, 132, 252', Math.min(0.45, 0.14 + thermalScale * 0.12));
             particles.forEach((p, idx) => {
               const a = p.angle + phase * p.speed;
-              const r = p.radius + Math.sin(phase * 1.7 + idx) * 14;
+              const r = p.radius * (0.85 + thermalScale * 0.16) + Math.sin(phase * 1.7 + idx) * (8 + thermalScale * 6);
               const x = cx + Math.cos(a) * r * spreadX * 1.32;
               const y = cy + Math.sin(a * 1.2) * r * spreadY * 0.85;
-              const dotR = ewsb.brokenSymmetry ? 4.8 : 3.8;
+              const dotR = ewsb.brokenSymmetry ? 4.8 : 3.4;
               drawAdditiveGlowDot(ctx, x, y, dotR * 2.8, p.rgb, 0.72);
               ctx.beginPath();
               ctx.arc(x, y, dotR, 0, Math.PI * 2);
@@ -157,7 +174,7 @@ export const CosmicHistoryLab: React.FC = () => {
       cancelAnimationFrame(animId);
       stopVis();
     };
-  }, [isQgpDeconfined, ewsb, reduceMotion]);
+  }, [isQgpDeconfined, ewsb, thermalScale, reduceMotion]);
 
   return (
     <div className="space-y-5">
@@ -198,10 +215,13 @@ export const CosmicHistoryLab: React.FC = () => {
               onChange={(e) => setLogTemp(Number(e.target.value))}
               className="w-full accent-[#FFE600] cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] font-mono text-text-muted">
-              <button onClick={() => setLogTemp(-1.0)} className="underline hover:text-white">Hadrons (100 MeV)</button>
-              <button onClick={() => setLogTemp(0.2)} className="underline hover:text-cern-cyan">ALICE QGP (1.6 GeV)</button>
-              <button onClick={() => setLogTemp(2.3)} className="underline hover:text-cern-magenta">Pre-Higgs (200 GeV)</button>
+            <div className="flex flex-wrap justify-between gap-2 text-[10px] font-mono text-text-muted pt-1">
+              <button type="button" onClick={() => { setIsCoolingSweep(false); setLogTemp(-1.0); }} className="underline hover:text-white cursor-pointer">Hadrons (100 MeV)</button>
+              <button type="button" onClick={() => { setIsCoolingSweep(false); setLogTemp(0.2); }} className="underline hover:text-cern-cyan cursor-pointer">ALICE QGP (1.6 GeV)</button>
+              <button type="button" onClick={() => { setIsCoolingSweep(false); setLogTemp(2.3); }} className="underline hover:text-cern-magenta cursor-pointer">Pre-Higgs (200 GeV)</button>
+              <button type="button" onClick={() => { setLogTemp(2.4); setIsCoolingSweep(true); }} className="px-2 py-0.5 bg-[#FFE600] text-black font-black border border-black cursor-pointer">
+                {isCoolingSweep ? 'Cooling Big Bang...' : 'Play Cooling Replay'}
+              </button>
             </div>
           </div>
 

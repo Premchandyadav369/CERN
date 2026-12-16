@@ -129,6 +129,26 @@ export const SpaceMissionsLab: React.FC = () => {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef<number>(0);
+  const coriolisTossPhaseRef = useRef<number>(0);
+
+  const handleSpaceCanvasPointer = (e: React.PointerEvent<HTMLCanvasElement>, isMove = false) => {
+    if (isMove && e.buttons !== 1) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 650;
+    const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 340;
+    if (subTab === 'porkchop') {
+      const mapX = 24, mapY = 38, mapW = 650 * 0.44, mapH = 340 - 100;
+      if (x >= mapX && x <= mapX + mapW && y >= mapY && y <= mapY + mapH) {
+        const u = (x - mapX) / mapW;
+        const v = (y - mapY) / mapH;
+        const optF = porkchop.optimalFlightDays;
+        setDepartOffsetD(Math.round(-160 + u * 320));
+        setFlightDays(Math.round(Math.max(2, optF * 0.4 + v * optF * 1.2)));
+      }
+    } else if (subTab === 'oneill-gravity' && !isMove) {
+      coriolisTossPhaseRef.current = 0;
+    }
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -266,14 +286,17 @@ export const SpaceMissionsLab: React.FC = () => {
           drawVectorArrow(ctx, Math.cos(a) * (rad * 0.6), Math.sin(a) * (rad * 0.6), Math.cos(a) * (rad * 0.92), Math.sin(a) * (rad * 0.92), '#00FF66', 1.6, 5);
         }
         ctx.restore();
-        // Coriolis curved ball drop inside rotating frame
+        // Coriolis curved ball drop inside rotating frame (tossed on canvas click!)
+        coriolisTossPhaseRef.current = (coriolisTossPhaseRef.current + 0.02) % 1;
         const dropPts = Array.from({ length: 16 }, (_, i) => {
           const u = i / 15;
           const curve = (oneill.coriolisCurveDeg / 45) * 44 * (u * u);
           return { x: cx + curve, y: cy - rad * 0.6 + u * (rad * 1.4) };
         });
         drawPhosphorCurve(ctx, dropPts, '#FFE600', 2.2);
-        drawCanvasTag(ctx, cx, 26, `CENTRIFUGAL GRAVITY = ${oneill.centripetalG.toFixed(2)} g · CORIOLIS DRIFT`, '#00FF66', 'center');
+        const ballIdx = Math.min(15, Math.floor(coriolisTossPhaseRef.current * 15));
+        drawAdditiveGlowDot(ctx, dropPts[ballIdx].x, dropPts[ballIdx].y, 9, '255, 230, 0', 0.95);
+        drawCanvasTag(ctx, cx, 26, `CENTRIFUGAL GRAVITY = ${oneill.centripetalG.toFixed(2)} g · CLICK DRUM TO TOSS BALL`, '#00FF66', 'center');
       } else if (subTab === 'jwst-shield') {
         const sunX = 56, mirrorX = w * 0.72;
         drawAdditiveGlowDot(ctx, sunX, cy, 42, '251, 191, 36', 0.95);
@@ -479,7 +502,12 @@ export const SpaceMissionsLab: React.FC = () => {
             </button>
           </div>
           <div className="border-2 border-black bg-[#03060D] overflow-hidden">
-            <canvas ref={canvasRef} className="w-full h-[340px] block" />
+            <canvas
+              ref={canvasRef}
+              onPointerDown={(e) => handleSpaceCanvasPointer(e, false)}
+              onPointerMove={(e) => handleSpaceCanvasPointer(e, true)}
+              className="w-full h-[340px] block cursor-crosshair touch-none"
+            />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black text-[11px] font-mono text-text-muted">
             <Link href="/simulations?module=solar-system" className="text-cern-cyan hover:underline flex items-center gap-1">

@@ -275,8 +275,8 @@ export const HeroBeamTunnel: React.FC = () => {
               className="flex items-center gap-1.5 px-3 py-1.5 bg-canvas/90 hover:bg-canvas-raised border-2 border-black shadow-[3px_3px_0px_#000] text-xs font-mono font-medium text-text-secondary hover:text-white tabular-nums transition-colors"
             >
               <ShieldCheck className="w-4 h-4 text-emerald-400" strokeWidth={1.5} />
-              <span className="hidden sm:inline">42/42 physics tests</span>
-              <span className="sm:hidden">42/42</span>
+              <span className="hidden sm:inline">43/43 physics tests</span>
+              <span className="sm:hidden">43/43</span>
             </Link>
             <button
               onClick={() => setShowControls(!showControls)}
@@ -298,7 +298,7 @@ export const HeroBeamTunnel: React.FC = () => {
         <div className="my-auto py-8 max-w-2xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-canvas-surface border-2 border-black shadow-[2px_2px_0px_#000] text-cern-cyan text-xs font-mono font-semibold">
             <Radio className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
-            <span>36 Interactive Physics Hubs · 101 ELI5 → BSc → PhD · Free &amp; Open</span>
+            <span>37 Interactive Physics Hubs · 101 ELI5 → BSc → PhD · Free &amp; Open</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display font-semibold tracking-tight text-white leading-[1.06]">
@@ -321,7 +321,7 @@ export const HeroBeamTunnel: React.FC = () => {
               className="w-full sm:w-auto justify-center px-5 py-3 bg-cern-cyan hover:bg-[#5df0ff] text-black font-mono font-semibold text-xs sm:text-sm flex items-center gap-2 border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-[transform,background-color,box-shadow] duration-150"
             >
               <Zap className="w-4 h-4" strokeWidth={1.5} />
-              <span>Start Learning (36 Live Sims)</span>
+              <span>Start Learning (37 Live Sims)</span>
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </Link>
 

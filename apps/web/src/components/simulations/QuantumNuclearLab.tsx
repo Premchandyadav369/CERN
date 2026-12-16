@@ -126,6 +126,23 @@ export const QuantumNuclearLab: React.FC = () => {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef<number>(0);
+  const [petSpot, setPetSpot] = useState<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+
+  const handleQuantumCanvasClick = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 650;
+    const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 340;
+    if (subTab === 'double-slit') {
+      const distNorm = Math.min(1, Math.abs(y - 160) / 110);
+      setSlitSepUm(Math.round(40 + distNorm * 180));
+    } else if (subTab === 'isotopes-pet') {
+      const petCx = 650 * 0.72, cy = 340 * 0.47;
+      setPetSpot({
+        dx: Math.max(-42, Math.min(42, x - petCx)),
+        dy: Math.max(-42, Math.min(42, y - cy)),
+      });
+    }
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -432,13 +449,16 @@ export const QuantumNuclearLab: React.FC = () => {
         ctx.beginPath();
         ctx.arc(petX, cy, 78, 0, Math.PI * 2);
         ctx.stroke();
-        // Back-to-back 511 keV gamma LOR coincidence lines
+        // Back-to-back 511 keV gamma LOR coincidence lines intersecting clickable F-18 emission spot!
+        const vx = petX + petSpot.dx * (w / 650);
+        const vy = cy + petSpot.dy * (h / 340);
         const lorAng = t * 0.7;
-        const xA = petX + Math.cos(lorAng) * 78, yA = cy + Math.sin(lorAng) * 78;
-        const xB = petX - Math.cos(lorAng) * 78, yB = cy - Math.sin(lorAng) * 78;
+        const ux = Math.cos(lorAng), uy = Math.sin(lorAng);
+        const xA = vx + ux * 68, yA = vy + uy * 68;
+        const xB = vx - ux * 68, yB = vy - uy * 68;
         drawPhosphorCurve(ctx, [{ x: xA, y: yA }, { x: xB, y: yB }], '#FFE600', 1.8);
-        drawAdditiveGlowDot(ctx, petX, cy, 10, '255, 0, 85', 0.9);
-        drawCanvasTag(ctx, petX, 34, 'PET 511 keV LOR COINCIDENCE', '#FFE600', 'center');
+        drawAdditiveGlowDot(ctx, vx, vy, 11, '255, 0, 85', 0.95);
+        drawCanvasTag(ctx, petX, 34, 'PET 511 keV LOR · CLICK RING TO MOVE VERTEX', '#FFE600', 'center');
       }
 
       const stripTop = h - 46;
@@ -467,7 +487,7 @@ export const QuantumNuclearLab: React.FC = () => {
       cancelAnimationFrame(raf);
       stopVis();
     };
-  }, [subTab, isPlaying, reduceMotion, slit, whichWayPct, eraserOn, bloch, gates, nucMode, nuc, bec, evapNk, pet]);
+  }, [subTab, isPlaying, reduceMotion, slit, whichWayPct, eraserOn, bloch, gates, nucMode, nuc, bec, evapNk, pet, petSpot]);
 
   return (
     <div className="space-y-5">
@@ -605,7 +625,11 @@ export const QuantumNuclearLab: React.FC = () => {
             </button>
           </div>
           <div className="border-2 border-black bg-[#03060D] overflow-hidden">
-            <canvas ref={canvasRef} className="w-full h-[340px] block" />
+            <canvas
+              ref={canvasRef}
+              onPointerDown={handleQuantumCanvasClick}
+              className="w-full h-[340px] block cursor-crosshair touch-none"
+            />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black text-[11px] font-mono text-text-muted">
             <Link href="/simulations?module=quantum-zoom" className="text-cern-cyan hover:underline flex items-center gap-1">

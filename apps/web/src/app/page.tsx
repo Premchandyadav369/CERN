@@ -630,7 +630,7 @@ export default function HomePage() {
                 <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-cern-cyan transition-colors duration-150">
                   <Radio className="w-4 h-4" strokeWidth={1.5} />
                 </div>
-                <span className="text-xs font-mono text-[#00FF66]">36 Total Hubs</span>
+                <span className="text-xs font-mono text-[#00FF66]">37 Total Hubs</span>
               </div>
               <div>
                 <h3 className="text-base font-display font-semibold text-white group-hover:text-cern-cyan transition-colors duration-150">
@@ -696,7 +696,7 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-sans text-xs">
           <div className="p-4 bg-canvas-surface border-2 border-black space-y-1.5">
             <div className="font-mono font-bold text-cern-cyan">01 · LEARN BY DOING</div>
-            <h3 className="font-display font-semibold text-sm text-white">36 Real-Time Labs</h3>
+            <h3 className="font-display font-semibold text-sm text-white">37 Real-Time Labs</h3>
             <p className="text-text-secondary leading-relaxed">
               Sweep LHC beam energy, fire CNOT Bell qubits, ignite ITER D–T fusion (Q ≥ 10), and fly Mars porkchop trajectories live.
             </p>
@@ -717,7 +717,7 @@ export default function HomePage() {
           </div>
           <div className="p-4 bg-canvas-surface border-2 border-black space-y-1.5">
             <div className="font-mono font-bold text-cern-magenta">04 · VERIFIED MATH</div>
-            <h3 className="font-display font-semibold text-sm text-white">42 Automated Tests</h3>
+            <h3 className="font-display font-semibold text-sm text-white">43 Automated Tests</h3>
             <p className="text-text-secondary leading-relaxed">
               Shared <code className="text-white">@cern-x/sim-core</code> TypeScript kernels validated against PDG 2024 constants and CERN Design Reports with open provenance tags.
             </p>

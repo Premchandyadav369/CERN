@@ -15,7 +15,7 @@ export const SITE_SHORT_NAME = 'PARTON';
 export const DEFAULT_TITLE =
   'PARTON | Best Interactive Platform to Learn Particle Physics, CERN, Quantum, Fusion & Space';
 export const DEFAULT_DESCRIPTION =
-  'Master particle physics, CERN Large Hadron Collider engineering, 3D ATLAS & CMS detectors, quantum qubits, ITER nuclear fusion, black holes, and orbital rocket science with 36 live browser simulators, 101 ELI5 guides, 19 animated formulas, 51 glossary cards, and timed physics exams.';
+  'Master particle physics, CERN Large Hadron Collider engineering, 3D ATLAS & CMS detectors, quantum qubits, ITER nuclear fusion, black holes, and orbital rocket science with 37 live browser simulators, 6 direct-manipulation physics playgrounds, 101 ELI5 guides, 19 animated formulas, 51 glossary cards, and timed physics exams.';
 
 export const CORE_KEYWORDS = [
   'learn particle physics online',

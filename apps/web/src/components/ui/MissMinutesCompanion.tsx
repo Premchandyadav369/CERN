@@ -51,6 +51,14 @@ function MissMinutesInner() {
           nextLabel: 'Open Relativity Glossary',
         };
       }
+      if (mod === 'physics-playground') {
+        return {
+          badge: 'INTERACTIVE PLAYGROUND ORCHESTRATOR',
+          text: 'Click & drag directly on every canvas: launch N-Body slingshot probes, paint +q/-q electric charges, drop wave ripples, or lock Cyclotron & Betatron resonance!',
+          nextHref: '/simulations?module=mission-exam',
+          nextLabel: 'Take 150s Certification Exam',
+        };
+      }
       if (mod === 'cern-frontiers' || mod === 'event-player') {
         return {
           badge: 'CERN FRONTIERS & RUN 3 ORCHESTRATOR',

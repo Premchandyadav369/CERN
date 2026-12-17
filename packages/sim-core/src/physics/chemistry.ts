@@ -765,3 +765,609 @@ export function calculateGalvanicCell(input: GalvanicCellInput): GalvanicCellRes
     spontaneous: rawNernst > 0.005,
   };
 }
+
+// ============================================================================
+// 6. LE CHATELIER EQUILIBRIUM & THERMODYNAMIC SHIFT SOLVER
+// ============================================================================
+
+export type EquilibriumSystemId = 'haber-nh3' | 'no2-dimer' | 'cobalt-thermo';
+
+export interface LeChatelierInput {
+  system: EquilibriumSystemId;
+  temperatureK: number; // 250 to 900 K
+  pressureAtm: number; // 1 to 250 atm
+  reactantInjectionRatio: number; // 0.3 to 3.0 multiplier on reactant load
+  productInjectionRatio: number; // 0.3 to 3.0 multiplier on product load
+}
+
+export interface LeChatelierResult {
+  systemLabel: string;
+  reactionTex: string;
+  deltaHKjMol: number;
+  deltaNGas: number;
+  keq: number;
+  reactionQuotientQ: number;
+  equilibriumYieldPct: number;
+  shiftDirection: 'FORWARD → PRODUCTS' | 'REVERSE ← REACTANTS' | 'AT EQUILIBRIUM';
+  colorHex: string;
+  explanation: string;
+}
+
+const EQ_SYSTEMS: Record<
+  EquilibriumSystemId,
+  {
+    label: string;
+    tex: string;
+    kRef: number;
+    tRefK: number;
+    deltaHKj: number;
+    deltaNGas: number;
+    baseNote: string;
+  }
+> = {
+  'haber-nh3': {
+    label: 'Haber Ammonia (N₂ + 3H₂ ⇌ 2NH₃)',
+    tex: '\\text{N}_2(g) + 3\\text{H}_2(g) \\rightleftharpoons 2\\text{NH}_3(g)',
+    kRef: 0.055,
+    tRefK: 650,
+    deltaHKj: -92.4,
+    deltaNGas: -2, // 4 mol gas -> 2 mol gas: high pressure pushes forward!
+    baseNote: 'Exothermic & fewer gas moles on right: high P & cool T boost NH₃ yield.',
+  },
+  'no2-dimer': {
+    label: 'NO₂ / N₂O₄ Glass Bulb (Colorless ⇌ Brown)',
+    tex: '\\text{N}_2\\text{O}_4\\text{ (colorless)} \\rightleftharpoons 2\\,\\text{NO}_2\\text{ (brown)}',
+    kRef: 0.14,
+    tRefK: 298,
+    deltaHKj: +57.2,
+    deltaNGas: +1, // 1 mol -> 2 mol gas: compression favors colorless N2O4!
+    baseNote: 'Endothermic & 1→2 gas moles: heating turns bulb deep brown; squeezing turns it pale!',
+  },
+  'cobalt-thermo': {
+    label: 'Cobalt Complex Color Switch (Pink ⇌ Blue)',
+    tex: '[\\text{Co(H}_2\\text{O)}_6]^{2+}\\text{ (pink)} + 4\\text{Cl}^- \\rightleftharpoons [\\text{CoCl}_4]^{2-}\\text{ (blue)} + 6\\text{H}_2\\text{O}',
+    kRef: 1.0,
+    tRefK: 315,
+    deltaHKj: +48.0,
+    deltaNGas: 0,
+    baseNote: 'Endothermic ligand exchange: hot turns bright cobalt blue; ice bath turns rose pink!',
+  },
+};
+
+export function calculateLeChatelierEquilibrium(input: LeChatelierInput): LeChatelierResult {
+  const cfg = EQ_SYSTEMS[input.system] ?? EQ_SYSTEMS['no2-dimer'];
+  const T = Math.max(200, Math.min(1100, input.temperatureK));
+  const P = Math.max(0.5, Math.min(300, input.pressureAtm));
+  const R_KJ = 0.00831446;
+
+  // Van 't Hoff equation: ln(K2 / K1) = -(dH / R) * (1/T2 - 1/T1)
+  const keqThermal = cfg.kRef * Math.exp((-cfg.deltaHKj / R_KJ) * (1 / T - 1 / cfg.tRefK));
+  // Effective partial-pressure quotient shift factor from P^(-deltaN)
+  const keq = Math.max(1e-6, Math.min(1e6, keqThermal));
+
+  const rMult = Math.max(0.2, input.reactantInjectionRatio);
+  const pMult = Math.max(0.2, input.productInjectionRatio);
+
+  // Compute equilibrium yield curve analytically via effective extent modulated by K & pressure factor
+  const pressBoost = cfg.deltaNGas !== 0 ? Math.pow(Math.max(0.2, P / 15), -cfg.deltaNGas * 0.42) : 1;
+  const effDrive = keqThermal * pressBoost * (rMult / pMult);
+  const equilibriumYieldPct = Math.max(2, Math.min(98, (effDrive / (1 + effDrive)) * 100));
+
+  // Instantaneous stress Q immediately after injection or pressure jump before relaxing:
+  const instantaneousQ = keq * (pMult / rMult) * (cfg.deltaNGas !== 0 ? Math.pow(Math.max(0.2, P / 15), cfg.deltaNGas * 0.42) : 1);
+  let shiftDirection: LeChatelierResult['shiftDirection'] = 'AT EQUILIBRIUM';
+  if (instantaneousQ < keq * 0.92) shiftDirection = 'FORWARD → PRODUCTS';
+  else if (instantaneousQ > keq * 1.08) shiftDirection = 'REVERSE ← REACTANTS';
+
+  // Interpolate liquid/gas indicator color smoothly by yield%
+  const yNorm = equilibriumYieldPct / 100;
+  let colorHex = '#00FF66';
+  if (input.system === 'no2-dimer') {
+    const r = Math.round(235 - yNorm * 75);
+    const g = Math.round(215 - yNorm * 145);
+    const b = Math.round(195 - yNorm * 165);
+    colorHex = `rgb(${r}, ${g}, ${b})`;
+  } else if (input.system === 'cobalt-thermo') {
+    const r = Math.round(244 - yNorm * 210);
+    const g = Math.round(114 + yNorm * 40);
+    const b = Math.round(182 + yNorm * 70);
+    colorHex = `rgb(${r}, ${g}, ${b})`;
+  } else {
+    colorHex = yNorm > 0.5 ? '#00FF66' : '#38BDF8';
+  }
+
+  return {
+    systemLabel: cfg.label,
+    reactionTex: cfg.tex,
+    deltaHKjMol: cfg.deltaHKj,
+    deltaNGas: cfg.deltaNGas,
+    keq,
+    reactionQuotientQ: instantaneousQ,
+    equilibriumYieldPct,
+    shiftDirection,
+    colorHex,
+    explanation: cfg.baseNote,
+  };
+}
+
+// ============================================================================
+// 7. PHASE DIAGRAMS, SUPERCRITICAL FLUIDS & COLLIGATIVE PROPERTIES SOLVER
+// ============================================================================
+
+export type PhaseSubstanceId = 'h2o' | 'co2' | 'ch4';
+
+export interface PhaseDiagramInput {
+  substance: PhaseSubstanceId;
+  temperatureK: number; // 120 to 750 K
+  pressureBar: number; // 0.001 to 300 bar
+  soluteMolalityM: number; // 0 to 6 mol/kg (electrolyte i=2 e.g. NaCl)
+  vantHoffI: number; // 1 (sugar) to 3 (CaCl2)
+}
+
+export interface PhaseDiagramResult {
+  substanceName: string;
+  phase: 'SOLID (CRYSTAL)' | 'LIQUID' | 'GAS / VAPOR' | 'SUPERCRITICAL FLUID';
+  tripleTempK: number;
+  triplePressBar: number;
+  critTempK: number;
+  critPressBar: number;
+  freezingPointC: number;
+  boilingPointC: number;
+  deltaTfC: number;
+  deltaTbC: number;
+  vaporPressureAtTempBar: number;
+  fusionNegSlope: boolean;
+  phaseNote: string;
+}
+
+const PHASE_SPECS: Record<
+  PhaseSubstanceId,
+  {
+    name: string;
+    tTriple: number;
+    pTriple: number;
+    tCrit: number;
+    pCrit: number;
+    tBoil1Bar: number;
+    kf: number;
+    kb: number;
+    deltaHVapJ: number;
+    negMeltSlope: boolean;
+  }
+> = {
+  h2o: {
+    name: 'Water (H₂O)',
+    tTriple: 273.16,
+    pTriple: 0.006117,
+    tCrit: 647.1,
+    pCrit: 220.6,
+    tBoil1Bar: 373.15,
+    kf: 1.86,
+    kb: 0.512,
+    deltaHVapJ: 40650,
+    negMeltSlope: true, // Ice expands! High pressure lowers melting point slightly.
+  },
+  co2: {
+    name: 'Carbon Dioxide (CO₂ Dry Ice)',
+    tTriple: 216.58,
+    pTriple: 5.185,
+    tCrit: 304.13,
+    pCrit: 73.77,
+    tBoil1Bar: 194.65, // Sublimation point at 1 bar
+    kf: 3.4,
+    kb: 1.4,
+    deltaHVapJ: 25200,
+    negMeltSlope: false,
+  },
+  ch4: {
+    name: 'Methane (CH₄ Titan Cryo)',
+    tTriple: 90.69,
+    pTriple: 0.117,
+    tCrit: 190.56,
+    pCrit: 45.99,
+    tBoil1Bar: 111.65,
+    kf: 1.1,
+    kb: 0.72,
+    deltaHVapJ: 8190,
+    negMeltSlope: false,
+  },
+};
+
+export function calculatePhaseDiagramAndColligative(input: PhaseDiagramInput): PhaseDiagramResult {
+  const s = PHASE_SPECS[input.substance] ?? PHASE_SPECS.h2o;
+  const T = Math.max(50, Math.min(800, input.temperatureK));
+  const P = Math.max(0.0005, Math.min(400, input.pressureBar));
+  const m = Math.max(0, input.soluteMolalityM);
+  const i = Math.max(1, Math.min(3, input.vantHoffI));
+  const R = 8.31446;
+
+  // Colligative shifts around 1 bar liquid range
+  const deltaTfC = input.substance === 'co2' ? 0 : i * s.kf * m;
+  const deltaTbC = i * s.kb * m;
+  const freezingPointC = s.tTriple - 273.15 - deltaTfC;
+  const boilingPointC = s.tBoil1Bar - 273.15 + deltaTbC;
+
+  // Clausius-Clapeyron vapor/sublimation pressure from Triple Point:
+  const pVapRaw = s.pTriple * Math.exp((-s.deltaHVapJ / R) * (1 / T - 1 / s.tTriple));
+  // Lower vapor pressure slightly via Raoult's Law dilution (water solvent)
+  const raoultFactor = input.substance === 'h2o' ? 55.5 / (55.5 + i * m) : 1;
+  const vaporPressureAtTempBar = pVapRaw * raoultFactor;
+
+  // Fusion melting temperature as a function of pressure (adjusted by colligative ΔTf)
+  const colligativeTK = s.tTriple - (input.substance === 'h2o' ? deltaTfC : 0);
+  const pExcess = Math.max(0, P - s.pTriple);
+  const meltTempAtP = s.negMeltSlope
+    ? colligativeTK - pExcess * 0.0075
+    : colligativeTK + pExcess * 0.022;
+
+  let phase: PhaseDiagramResult['phase'] = 'LIQUID';
+  let phaseNote = 'Fluid liquid phase: molecules slide rapidly with short-range attraction.';
+  if (T >= s.tCrit && P >= s.pCrit) {
+    phase = 'SUPERCRITICAL FLUID';
+    phaseNote =
+      'Above BOTH Critical Temperature & Pressure: zero surface tension meniscus—diffuses like gas while dissolving like liquid!';
+  } else if (P < vaporPressureAtTempBar) {
+    phase = 'GAS / VAPOR';
+    phaseNote =
+      P < s.pTriple
+        ? 'Below Triple Point pressure: heating sublimates solid straight into vapor with no liquid stage!'
+        : 'Vapor pressure exceeds confining pressure: molecules escape freely into gas phase.';
+  } else if (T < meltTempAtP) {
+    phase = 'SOLID (CRYSTAL)';
+    phaseNote =
+      s.negMeltSlope
+        ? 'Hydrogen-bonded open hex crystal (less dense than liquid water—pressure squeezing actually melts ice!).'
+        : 'Tightly locked crystalline lattice vibrating about equilibrium nodes.';
+  }
+
+  return {
+    substanceName: s.name,
+    phase,
+    tripleTempK: s.tTriple,
+    triplePressBar: s.pTriple,
+    critTempK: s.tCrit,
+    critPressBar: s.pCrit,
+    freezingPointC,
+    boilingPointC,
+    deltaTfC,
+    deltaTbC,
+    vaporPressureAtTempBar,
+    fusionNegSlope: s.negMeltSlope,
+    phaseNote,
+  };
+}
+
+// ============================================================================
+// 8. ATOMIC FLAME EMISSION & BEER-LAMBERT UV-VIS SPECTROSCOPY SOLVER
+// ============================================================================
+
+export type FlameMetalId = 'na' | 'li' | 'k' | 'cu' | 'ba' | 'sr' | 'cs';
+
+export interface EmissionLine {
+  wavelengthNm: number;
+  photonEnergyEv: number;
+  colorHex: string;
+  relIntensity: number;
+  orbitalTransition: string;
+}
+
+export interface FlameAndBeerLambertInput {
+  metal: FlameMetalId;
+  concentrationM: number; // 0.01 to 2.0 M
+  pathLengthCm: number; // 0.5 to 5.0 cm
+  molarAbsorptivity: number; // 0.2 to 3.0 L/(mol*cm)
+  probeWavelengthNm: number; // 400 to 700 nm
+}
+
+export interface FlameAndBeerLambertResult {
+  metalLabel: string;
+  flameColorHex: string;
+  dominantWavelengthNm: number;
+  dominantPhotonEv: number;
+  lines: EmissionLine[];
+  absorbance: number;
+  transmittancePct: number;
+  cuvetteOpacity: number;
+  probeColorHex: string;
+  linearRegimeValid: boolean;
+}
+
+const FLAME_METALS: Record<
+  FlameMetalId,
+  { label: string; flameHex: string; lines: { nm: number; hex: string; rel: number; jump: string }[] }
+> = {
+  na: {
+    label: 'Sodium (Na⁺ Streetlamp Yellow)',
+    flameHex: '#FACC15',
+    lines: [
+      { nm: 589.0, hex: '#FDE047', rel: 1.0, jump: '3p₁/₂ → 3s₁/₂ (D2/D1 Doublet)' },
+      { nm: 589.6, hex: '#FACC15', rel: 0.72, jump: '3p₃/₂ → 3s₁/₂' },
+    ],
+  },
+  li: {
+    label: 'Lithium (Li⁺ Crimson Fireworks)',
+    flameHex: '#EF4444',
+    lines: [
+      { nm: 670.8, hex: '#EF4444', rel: 1.0, jump: '2p → 2s (Crimson Resonance)' },
+      { nm: 610.3, hex: '#F97316', rel: 0.35, jump: '3d → 2p' },
+      { nm: 460.3, hex: '#3B82F6', rel: 0.18, jump: '4d → 2p' },
+    ],
+  },
+  k: {
+    label: 'Potassium (K⁺ Lilac Flame)',
+    flameHex: '#C084FC',
+    lines: [
+      { nm: 404.4, hex: '#A855F7', rel: 0.9, jump: '5p → 4s (Violet)' },
+      { nm: 700.0, hex: '#DC2626', rel: 0.45, jump: '4p → 4s Edge' },
+    ],
+  },
+  cu: {
+    label: 'Copper (Cu²⁺ Emerald Green)',
+    flameHex: '#10B981',
+    lines: [
+      { nm: 515.3, hex: '#10B981', rel: 1.0, jump: 'Cu-O / CuCl Band + 4d→4p' },
+      { nm: 521.8, hex: '#34D399', rel: 0.85, jump: '4d → 4p Green' },
+      { nm: 578.2, hex: '#FACC15', rel: 0.32, jump: '4p → 4s²' },
+    ],
+  },
+  ba: {
+    label: 'Barium (Ba²⁺ Apple Green)',
+    flameHex: '#84CC16',
+    lines: [
+      { nm: 553.5, hex: '#A3E635', rel: 1.0, jump: '6p → 6s Green' },
+      { nm: 493.4, hex: '#2DD4BF', rel: 0.55, jump: 'Ba⁺ Cyan Line' },
+    ],
+  },
+  sr: {
+    label: 'Strontium (Sr²⁺ Deep Scarlet)',
+    flameHex: '#F43F5E',
+    lines: [
+      { nm: 650.4, hex: '#F43F5E', rel: 1.0, jump: 'SrOH Molecular Red' },
+      { nm: 460.7, hex: '#3B82F6', rel: 0.65, jump: '5p → 5s Blue' },
+    ],
+  },
+  cs: {
+    label: 'Cesium (Cs⁺ Indigo-Violet)',
+    flameHex: '#6366F1',
+    lines: [
+      { nm: 455.5, hex: '#6366F1', rel: 1.0, jump: '7p → 6s Blue-Violet' },
+      { nm: 459.3, hex: '#818CF8', rel: 0.82, jump: '7p₁/₂ → 6s' },
+    ],
+  },
+};
+
+export function wavelengthNmToHex(nm: number): string {
+  if (nm < 440) return '#8B5CF6';
+  if (nm < 490) return '#3B82F6';
+  if (nm < 520) return '#06B6D4';
+  if (nm < 565) return '#22C55E';
+  if (nm < 590) return '#EAB308';
+  if (nm < 625) return '#F97316';
+  return '#EF4444';
+}
+
+export function calculateFlameAndBeerLambert(input: FlameAndBeerLambertInput): FlameAndBeerLambertResult {
+  const m = FLAME_METALS[input.metal] ?? FLAME_METALS.cu;
+  const hcEvNm = 1239.842;
+  const lines: EmissionLine[] = m.lines.map((l) => ({
+    wavelengthNm: l.nm,
+    photonEnergyEv: hcEvNm / l.nm,
+    colorHex: l.hex,
+    relIntensity: l.rel,
+    orbitalTransition: l.jump,
+  }));
+
+  const dom = lines[0];
+  // Peak absorption near complementary wavelength (~530nm for purple permanganate style benchmark)
+  const spectralShape = Math.exp(-Math.pow((input.probeWavelengthNm - 535) / 85, 2));
+  const rawAbs = input.molarAbsorptivity * spectralShape * input.pathLengthCm * input.concentrationM;
+  const absorbance = Math.max(0.01, rawAbs);
+  const transmittancePct = Math.pow(10, -absorbance) * 100;
+  const cuvetteOpacity = Math.min(0.95, 0.12 + 0.83 * (1 - transmittancePct / 100));
+
+  return {
+    metalLabel: m.label,
+    flameColorHex: m.flameHex,
+    dominantWavelengthNm: dom.wavelengthNm,
+    dominantPhotonEv: dom.photonEnergyEv,
+    lines,
+    absorbance,
+    transmittancePct,
+    cuvetteOpacity,
+    probeColorHex: wavelengthNmToHex(input.probeWavelengthNm),
+    linearRegimeValid: absorbance <= 1.8,
+  };
+}
+
+// ============================================================================
+// 9. ORGANIC FUNCTIONAL GROUPS & HYDROCARBON CHAIN BUILDER
+// ============================================================================
+
+export type OrganicFamilyId = 'alkane' | 'alkene' | 'alcohol' | 'aldehyde' | 'carboxylic-acid' | 'ester' | 'aromatic';
+export type SubstituentGroupId = 'none' | 'oh' | 'cooh' | 'nh2' | 'cl';
+
+export interface OrganicMoleculeInput {
+  family: OrganicFamilyId;
+  chainCarbons: number; // 1 to 8
+  ringSubstituent: SubstituentGroupId; // clickable substitution when in aromatic or general builder!
+}
+
+export interface OrganicMoleculeResult {
+  iupacName: string;
+  formulaString: string;
+  molarMassGmol: number;
+  hBondDonors: number;
+  hBondAcceptors: number;
+  estimatedBoilingC: number;
+  waterSolubility: 'Miscible / Highly Soluble' | 'Moderately Soluble' | 'Hydrophobic / Oily';
+  functionalTag: string;
+  aromaOrRole: string;
+}
+
+const ALK_PREFIXES = ['', 'Meth', 'Eth', 'Prop', 'But', 'Pent', 'Hex', 'Hept', 'Oct'];
+
+export function calculateOrganicMoleculeProperties(input: OrganicMoleculeInput): OrganicMoleculeResult {
+  const nRaw = Math.max(1, Math.min(8, Math.round(input.chainCarbons)));
+  const n = input.family === 'alkene' || input.family === 'ester' ? Math.max(2, nRaw) : nRaw;
+  const sub = input.ringSubstituent;
+
+  let c = n;
+  let h = 2 * n + 2;
+  let o = 0;
+  let nit = 0;
+  let cl = 0;
+  let donors = 0;
+  let acceptors = 0;
+  let bpOffset = 0;
+  let iupacName = '';
+  let functionalTag = 'C–C Single Sigma';
+  let aromaOrRole = 'Clean fuel hydrocarbon (sp³ tetrahedral backbone).';
+
+  const pref = ALK_PREFIXES[n] ?? 'Oct';
+
+  if (input.family === 'aromatic') {
+    c = 6;
+    h = 6;
+    if (sub === 'oh') {
+      h = 6;
+      o = 1;
+      donors = 1;
+      acceptors = 1;
+      bpOffset = 182;
+      iupacName = 'Phenol (Hydroxybenzene)';
+      functionalTag = 'Aromatic 6π + –OH';
+      aromaOrRole = 'Antiseptic precursor & resin monomer with delocalized π electron stabilization.';
+    } else if (sub === 'cooh') {
+      c = 7;
+      h = 6;
+      o = 2;
+      donors = 1;
+      acceptors = 2;
+      bpOffset = 249;
+      iupacName = 'Benzoic Acid';
+      functionalTag = 'Aromatic + –COOH';
+      aromaOrRole = 'Food preservative & carboxylic acid intermediate stabilized by aromatic ring.';
+    } else if (sub === 'nh2') {
+      h = 7;
+      nit = 1;
+      donors = 2;
+      acceptors = 1;
+      bpOffset = 184;
+      iupacName = 'Aniline (Aminobenzene)';
+      functionalTag = 'Aromatic + –NH₂';
+      aromaOrRole = 'Organic dye, pharmaceutical & polyurethane feedstock amine.';
+    } else if (sub === 'cl') {
+      h = 5;
+      cl = 1;
+      bpOffset = 132;
+      iupacName = 'Chlorobenzene';
+      functionalTag = 'Aryl Halide –Cl';
+      aromaOrRole = 'Dense aromatic solvent with polarizable C–Cl bond.';
+    } else {
+      bpOffset = 80.1;
+      iupacName = 'Benzene (Aromatic 6π Ring)';
+      functionalTag = 'Resonance Hybrid C₆H₆';
+      aromaOrRole = 'Prototypical Hückel (4n+2 = 6π) conjugated ring where electrons glide seamlessly.';
+    }
+  } else {
+    if (input.family === 'alkene') {
+      h = 2 * n;
+      bpOffset = -104 + (n - 2) * 32;
+      iupacName = `${pref}ene (C=C Pi Bond)`;
+      functionalTag = 'Unsaturated C=C';
+      aromaOrRole = 'Trigonal planar 120° double bond reactive toward polymerization into plastics.';
+    } else if (input.family === 'alcohol') {
+      o = 1;
+      donors = 1;
+      acceptors = 1;
+      bpOffset = 65 + (n - 1) * 19;
+      iupacName = `${pref}an-1-ol (Alcohol)`;
+      functionalTag = 'Hydroxyl –OH';
+      aromaOrRole = n <= 3 ? 'Hydrogen bonding spikes boiling point; polar fuel & antiseptic solvent.' : 'Long nonpolar tail turns oily while –OH head still forms H-bonds.';
+    } else if (input.family === 'aldehyde') {
+      h = 2 * n;
+      o = 1;
+      acceptors = 1;
+      bpOffset = -19 + (n - 1) * 28;
+      iupacName = `${pref}anal (Aldehyde)`;
+      functionalTag = 'Carbonyl C=O (Terminal)';
+      aromaOrRole = 'Reactive electrophilic carbonyl central to sugars, fragrances, and preservation.';
+    } else if (input.family === 'carboxylic-acid') {
+      h = 2 * n;
+      o = 2;
+      donors = 1;
+      acceptors = 2;
+      bpOffset = 101 + (n - 1) * 22;
+      iupacName = `${pref}anoic Acid`;
+      functionalTag = 'Carboxyl –COOH';
+      aromaOrRole = n === 2 ? 'Vinegar active acid (pKa 4.76) forming strong dimeric hydrogen bonds.' : 'Weak organic acid; fatty-acid chains above C4 drive soap & cell membranes!';
+    } else if (input.family === 'ester') {
+      c = n + 2; // ethyl ester of n-carbon chain or methyl/ethyl build
+      h = 2 * c;
+      o = 2;
+      acceptors = 2;
+      bpOffset = 57 + (c - 3) * 21;
+      iupacName = n <= 2 ? 'Ethyl Acetate (Nail Solvent)' : n <= 4 ? 'Ethyl Butyrate (Pineapple Aroma!)' : 'Octyl Ester (Orange Aroma!)';
+      functionalTag = 'Ester –COO–';
+      aromaOrRole = 'Pleasant fruit & flower aromas created when acid + alcohol condense and lose H₂O!';
+    } else {
+      bpOffset = -161 + (n - 1) * 35;
+      iupacName = `${pref}ane (Alkane)`;
+      functionalTag = 'Saturated sp³ Chain';
+      aromaOrRole = n <= 4 ? 'Flammable gas fuel at room temp; weak London dispersion forces.' : 'Liquid hydrocarbon solvent & gasoline/kerosene range fraction.';
+    }
+
+    // Apply optional substituent on chain if chosen in chain mode!
+    if (sub === 'oh') {
+      o += 1;
+      donors += 1;
+      acceptors += 1;
+      bpOffset += 48;
+      iupacName += ' + –OH';
+    } else if (sub === 'cooh') {
+      c += 1;
+      o += 2;
+      donors += 1;
+      acceptors += 2;
+      bpOffset += 65;
+      iupacName += ' + –COOH';
+    } else if (sub === 'nh2') {
+      h += 1;
+      nit += 1;
+      donors += 2;
+      acceptors += 1;
+      bpOffset += 38;
+      iupacName += ' + –NH₂';
+    } else if (sub === 'cl') {
+      h = Math.max(0, h - 1);
+      cl += 1;
+      bpOffset += 28;
+      iupacName += ' + –Cl';
+    }
+  }
+
+  const molarMassGmol = c * 12.011 + h * 1.008 + o * 15.999 + nit * 14.007 + cl * 35.45;
+  const formulaString =
+    `C${c > 1 ? c : ''}` +
+    `H${h > 1 ? h : ''}` +
+    (o > 0 ? `O${o > 1 ? o : ''}` : '') +
+    (nit > 0 ? `N${nit > 1 ? nit : ''}` : '') +
+    (cl > 0 ? `Cl${cl > 1 ? cl : ''}` : '');
+
+  let waterSolubility: OrganicMoleculeResult['waterSolubility'] = 'Hydrophobic / Oily';
+  if ((donors >= 1 || acceptors >= 2) && c <= 4) waterSolubility = 'Miscible / Highly Soluble';
+  else if (donors >= 1 || acceptors >= 1) waterSolubility = 'Moderately Soluble';
+
+  return {
+    iupacName,
+    formulaString,
+    molarMassGmol,
+    hBondDonors: donors,
+    hBondAcceptors: acceptors,
+    estimatedBoilingC: bpOffset,
+    waterSolubility,
+    functionalTag,
+    aromaOrRole,
+  };
+}
+

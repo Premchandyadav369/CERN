@@ -275,8 +275,8 @@ export const HeroBeamTunnel: React.FC = () => {
               className="flex items-center gap-1.5 px-3 py-1.5 bg-canvas/90 hover:bg-canvas-raised border-2 border-black shadow-[3px_3px_0px_#000] text-xs font-mono font-medium text-text-secondary hover:text-white tabular-nums transition-colors"
             >
               <ShieldCheck className="w-4 h-4 text-emerald-400" strokeWidth={1.5} />
-              <span className="hidden sm:inline">46/46 physics &amp; chem tests</span>
-              <span className="sm:hidden">46/46</span>
+              <span className="hidden sm:inline">47/47 physics &amp; chem tests</span>
+              <span className="sm:hidden">47/47</span>
             </Link>
             <button
               onClick={() => setShowControls(!showControls)}

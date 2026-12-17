@@ -128,9 +128,13 @@ import {
 } from '../src/physics/planetarySurvival.js';
 import {
   calculateAcidBaseTitration,
+  calculateFlameAndBeerLambert,
   calculateGalvanicCell,
   calculateGasLawPiston,
+  calculateLeChatelierEquilibrium,
   calculateMolecularStructure,
+  calculateOrganicMoleculeProperties,
+  calculatePhaseDiagramAndColligative,
   calculateReactionKinetics,
 } from '../src/physics/chemistry.js';
 import { SeededRNG } from '../src/rng/prng.js';
@@ -1052,6 +1056,68 @@ describe('Physics Validation Suite', () => {
       expect(daniell.nernstCellVolts).toBeCloseTo(1.1, 2);
       expect(daniell.spontaneous).toBe(true);
       expect(daniell.deltaGKjPerMol).toBeLessThan(-200);
+    });
+
+    it('solves Le Chatelier equilibrium, Supercritical/Colligative Phase Diagrams, Flame Beer-Lambert Spectroscopy & Organic Functional Groups', () => {
+      const no2Cool = calculateLeChatelierEquilibrium({
+        system: 'no2-dimer',
+        temperatureK: 270,
+        pressureAtm: 50,
+        reactantInjectionRatio: 1,
+        productInjectionRatio: 1,
+      });
+      const no2Hot = calculateLeChatelierEquilibrium({
+        system: 'no2-dimer',
+        temperatureK: 500,
+        pressureAtm: 1,
+        reactantInjectionRatio: 1,
+        productInjectionRatio: 1,
+      });
+      expect(no2Hot.equilibriumYieldPct).toBeGreaterThan(no2Cool.equilibriumYieldPct);
+
+      const supercritH2O = calculatePhaseDiagramAndColligative({
+        substance: 'h2o',
+        temperatureK: 680,
+        pressureBar: 260,
+        soluteMolalityM: 0,
+        vantHoffI: 1,
+      });
+      expect(supercritH2O.phase).toBe('SUPERCRITICAL FLUID');
+
+      const saltWater = calculatePhaseDiagramAndColligative({
+        substance: 'h2o',
+        temperatureK: 300,
+        pressureBar: 1.0,
+        soluteMolalityM: 3.0,
+        vantHoffI: 2,
+      });
+      expect(saltWater.deltaTfC).toBeCloseTo(11.16, 1);
+      expect(saltWater.freezingPointC).toBeLessThan(-10);
+
+      const flameNa = calculateFlameAndBeerLambert({
+        metal: 'na',
+        concentrationM: 1.0,
+        pathLengthCm: 1.0,
+        molarAbsorptivity: 1.0,
+        probeWavelengthNm: 535,
+      });
+      expect(flameNa.dominantWavelengthNm).toBeCloseTo(589, 1);
+      expect(flameNa.transmittancePct).toBeCloseTo(10.0, 0);
+
+      const ethanol = calculateOrganicMoleculeProperties({
+        family: 'alcohol',
+        chainCarbons: 2,
+        ringSubstituent: 'none',
+      });
+      expect(ethanol.molarMassGmol).toBeCloseTo(46.069, 1);
+      expect(ethanol.waterSolubility).toBe('Miscible / Highly Soluble');
+
+      const phenol = calculateOrganicMoleculeProperties({
+        family: 'aromatic',
+        chainCarbons: 6,
+        ringSubstituent: 'oh',
+      });
+      expect(phenol.molarMassGmol).toBeCloseTo(94.11, 1);
     });
   });
 });

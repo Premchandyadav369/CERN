@@ -31,6 +31,10 @@ import {
   setupHiDpiCanvas,
 } from '@/lib/cernVisuals';
 import {
+  ChemistryAdvancedPanels,
+  type AdvancedChemSubTab,
+} from '@/components/simulations/ChemistryAdvancedPanels';
+import {
   Atom,
   BatteryCharging,
   Droplets,
@@ -40,7 +44,10 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Scale,
+  Snowflake,
   Sparkles,
+  Sun,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -49,7 +56,8 @@ export type ChemistrySubTab =
   | 'kinetics-arrhenius'
   | 'vsepr-bonding'
   | 'gas-laws'
-  | 'electrochemistry-redox';
+  | 'electrochemistry-redox'
+  | AdvancedChemSubTab;
 
 const CHEM_TABS: { id: ChemistrySubTab; label: string; icon: LucideIcon }[] = [
   { id: 'acids-bases', label: '1. Acid-Base pH & Titration Beaker', icon: FlaskConical },
@@ -57,7 +65,17 @@ const CHEM_TABS: { id: ChemistrySubTab; label: string; icon: LucideIcon }[] = [
   { id: 'vsepr-bonding', label: '3. 3D VSEPR Shapes & Bond Polarity', icon: Atom },
   { id: 'gas-laws', label: '4. Real vs. Ideal Gas Piston', icon: Gauge },
   { id: 'electrochemistry-redox', label: '5. Galvanic Battery & Nernst Cell', icon: BatteryCharging },
+  { id: 'le-chatelier', label: '6. Le Chatelier Equilibrium', icon: Scale },
+  { id: 'colligative-phase', label: '7. Phase Diagrams & Salt Shift', icon: Snowflake },
+  { id: 'spectroscopy-flame', label: '8. Flame Test & Beer-Lambert', icon: Sun },
+  { id: 'organic-functional', label: '9. Organic Groups & Chains', icon: Sparkles },
 ];
+
+const isAdvancedTab = (tab: ChemistrySubTab): tab is AdvancedChemSubTab =>
+  tab === 'le-chatelier' ||
+  tab === 'colligative-phase' ||
+  tab === 'spectroscopy-flame' ||
+  tab === 'organic-functional';
 
 const ACID_LIST = Object.values(ACID_ANALYTES);
 const INDICATORS: { id: IndicatorId; label: string }[] = [
@@ -292,6 +310,7 @@ export const ChemistrySuiteLab: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (isAdvancedTab(subTab)) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const container = canvas.parentElement;
@@ -806,14 +825,14 @@ export const ChemistrySuiteLab: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <FidelityBadge type="ANALYTIC" />
               <span className="px-2 py-0.5 text-[11px] font-mono font-bold bg-[#00FF66]/15 text-[#00FF66] border border-[#00FF66]">
-                ACID-BASE · ARRHENIUS KINETICS · 3D VSEPR · GAS LAWS · BATTERIES
+                ACIDS · KINETICS · 3D VSEPR · GASES · BATTERIES · EQUILIBRIUM · PHASES · FLAME · ORGANIC
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-display font-bold text-white tracking-tight">
-              Interactive Chemistry &amp; Molecular Dynamics Lab (5-in-1)
+              Interactive Chemistry &amp; Molecular Dynamics Lab (9-in-1)
             </h2>
             <p className="text-xs font-mono text-text-secondary max-w-3xl">
-              Drop acid/base titrants, smash catalyst activation barriers, rotate 3D VSEPR electron orbitals, compress real Van der Waals gas pistons, and build live Galvanic batteries powered by the Nernst equation.
+              Drop acid/base titrants, smash catalyst activation barriers, rotate 3D VSEPR electron orbitals, compress real gas pistons, build Galvanic batteries, shock Le Chatelier flasks, probe Supercritical Phase Diagrams, burn Flame Test metals, and synthesize organic chains.
             </p>
           </div>
           <button
@@ -886,8 +905,11 @@ export const ChemistrySuiteLab: React.FC = () => {
         />
       )}
 
-      {/* Main Split Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Main Split Grid or Advanced 6-9 Modules */}
+      {isAdvancedTab(subTab) ? (
+        <ChemistryAdvancedPanels subTab={subTab} isPlaying={isPlaying} />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Controls */}
         <div className="lg:col-span-5 space-y-4">
           {subTab === 'acids-bases' && (
@@ -1522,7 +1544,8 @@ export const ChemistrySuiteLab: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      )}
     </div>
   );
 };

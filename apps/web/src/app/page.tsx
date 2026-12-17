@@ -717,7 +717,7 @@ export default function HomePage() {
           </div>
           <div className="p-4 bg-canvas-surface border-2 border-black space-y-1.5">
             <div className="font-mono font-bold text-cern-magenta">04 · VERIFIED MATH</div>
-            <h3 className="font-display font-semibold text-sm text-white">46 Automated Tests</h3>
+            <h3 className="font-display font-semibold text-sm text-white">47 Automated Tests</h3>
             <p className="text-text-secondary leading-relaxed">
               Shared <code className="text-white">@cern-x/sim-core</code> TypeScript kernels validated against PDG 2024 constants and CERN Design Reports with open provenance tags.
             </p>

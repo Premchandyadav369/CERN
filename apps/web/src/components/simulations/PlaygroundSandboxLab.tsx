@@ -26,7 +26,9 @@ import {
   drawAdditiveGlowDot,
   drawCanvasTag,
   drawCernGridBackdrop,
+  drawLuminousStarfield,
   drawPhosphorCurve,
+  drawShadedSphere,
   drawVectorArrow,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
@@ -299,19 +301,47 @@ export const PlaygroundSandboxLab: React.FC = () => {
 
       if (subTab === 'cyclotron') {
         const cx = w * 0.5, maxR = Math.min(w, h) * 0.36;
-        // Two semi-circular Copper/Cyan Dees with oscillating gap flash
-        const gapHalf = 6;
+        // Subtle ⊗ uniform axial magnetic field markers across chamber
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.24)';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let gx = -3; gx <= 3; gx++) {
+          for (let gy = -2; gy <= 2; gy++) {
+            const bx = cx + gx * 34;
+            const by = cy + gy * 34;
+            if (Math.hypot(bx - cx, by - cy) < maxR * 0.9) {
+              ctx.fillText('⊗', bx, by);
+            }
+          }
+        }
+        // Two semi-circular metallic Dees with oscillating RF gap plasma arcs
+        const gapHalf = 7;
         const gapPol = Math.sin(t * cycFreq * 0.45);
         for (const side of [-1, 1] as const) {
-          ctx.fillStyle = side * gapPol > 0 ? 'rgba(0, 229, 255, 0.14)' : 'rgba(255, 0, 85, 0.09)';
+          const dGrad = ctx.createRadialGradient(cx + side * maxR * 0.35, cy, 8, cx + side * gapHalf, cy, maxR);
+          if (side * gapPol > 0) {
+            dGrad.addColorStop(0, 'rgba(0, 229, 255, 0.26)');
+            dGrad.addColorStop(1, 'rgba(0, 120, 190, 0.08)');
+          } else {
+            dGrad.addColorStop(0, 'rgba(255, 0, 85, 0.16)');
+            dGrad.addColorStop(1, 'rgba(100, 15, 45, 0.06)');
+          }
+          ctx.fillStyle = dGrad;
           ctx.strokeStyle = side * gapPol > 0 ? '#00E5FF' : '#94A3B8';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
           if (side < 0) ctx.arc(cx - gapHalf, cy, maxR, Math.PI * 0.5, Math.PI * 1.5);
           else ctx.arc(cx + gapHalf, cy, maxR, -Math.PI * 0.5, Math.PI * 0.5);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
+        }
+        // Oscillating RF E-field flash arrows across the dee gap
+        if (gapPol > 0) {
+          drawVectorArrow(ctx, cx - gapHalf * 1.4, cy - 36, cx + gapHalf * 1.4, cy - 36, '#00E5FF', 1.8, 5);
+        } else {
+          drawVectorArrow(ctx, cx + gapHalf * 1.4, cy + 36, cx - gapHalf * 1.4, cy + 36, '#FF0055', 1.8, 5);
         }
         // Spiraling Archimedean/square-root cyclotron trajectory scaling cleanly with turnsRequired!
         const reachFrac = Math.min(1.0, (cycRadiusCm / 120) * (cycRes.resonanceLocked ? 1.0 : Math.max(0.22, 1 - cycRes.freqDetunePct / 45)));
@@ -335,27 +365,56 @@ export const PlaygroundSandboxLab: React.FC = () => {
         drawCanvasTag(ctx, cx, 24, `CYCLOTRON fc = ${cycRes.resonantFreqMhz.toFixed(2)} MHz · ${cycRes.captureStatus}`, cycRes.resonanceLocked ? '#00FF66' : '#EF4444', 'center');
       } else if (subTab === 'orbital-golf') {
         const bodies = BODY_PRESETS[gravityPreset];
+        drawLuminousStarfield(ctx, 0, 0, w, h, t, 56, 42);
         if (isPlaying && !reduceMotion) {
           probesRef.current = stepNBodyOrbits(bodies, probesRef.current, gScale, dt * 1.3);
         }
         bodies.forEach((b) => {
-          drawAdditiveGlowDot(ctx, b.x * sx, b.y * sy, b.radius * 1.9, b.color === '#FFE600' ? '255, 230, 0' : b.color === '#FF0055' ? '255, 0, 85' : b.color === '#C084FC' ? '192, 132, 252' : '56, 189, 248', 0.85);
-          ctx.fillStyle = b.id === 'bh' ? '#000000' : b.color;
-          ctx.strokeStyle = b.color;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(b.x * sx, b.y * sy, b.radius * ((sx + sy) * 0.5), 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+          const rScaled = b.radius * ((sx + sy) * 0.5);
+          if (b.id === 'bh') {
+            drawAdditiveGlowDot(ctx, b.x * sx, b.y * sy, rScaled * 2.8, '192, 132, 252', 0.72);
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(b.x * sx, b.y * sy, rScaled * 2.1, rScaled * 0.55, -0.25, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#020408';
+            ctx.beginPath();
+            ctx.arc(b.x * sx, b.y * sy, rScaled, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#C084FC';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          } else {
+            drawAdditiveGlowDot(ctx, b.x * sx, b.y * sy, rScaled * 2.1, b.color === '#FFE600' ? '255, 230, 0' : b.color === '#FF0055' ? '255, 0, 85' : '56, 189, 248', 0.7);
+            drawShadedSphere(ctx, b.x * sx, b.y * sy, rScaled, b.color, '#FFFFFF', b.color);
+          }
         });
         probesRef.current.forEach((pr, idx) => {
           if (pr.trail.length > 1) {
-            drawPhosphorCurve(ctx, pr.trail.map((pt) => ({ x: pt.x * sx, y: pt.y * sy })), idx % 2 === 0 ? '#00E5FF' : '#00FF66', 1.7, 0.85);
+            drawPhosphorCurve(ctx, pr.trail.map((pt) => ({ x: pt.x * sx, y: pt.y * sy })), idx % 2 === 0 ? '#00E5FF' : '#00FF66', 1.8, 0.88);
           }
-          drawAdditiveGlowDot(ctx, pr.x * sx, pr.y * sy, 7, pr.crashed ? '239, 68, 68' : '255, 230, 0', 0.95);
+          drawAdditiveGlowDot(ctx, pr.x * sx, pr.y * sy, 8, pr.crashed ? '239, 68, 68' : '255, 230, 0', 0.95);
+          drawShadedSphere(ctx, pr.x * sx, pr.y * sy, 3.6, pr.crashed ? '#EF4444' : '#FFE600');
         });
         if (dragAimRef.current.active) {
           const { x0, y0, x1, y1 } = dragAimRef.current;
+          // Preview short ballistic trajectory arc while dragging
+          const pv = stepNBodyOrbits(bodies, [{ id: -1, x: x0, y: y0, vx: (x1 - x0) * 1.45 * launchSpeedScale, vy: (y1 - y0) * 1.45 * launchSpeedScale, trail: [], escaped: false, crashed: false }], gScale, 0.03);
+          const ghostPts: { x: number; y: number }[] = [{ x: x0 * sx, y: y0 * sy }];
+          let cur = pv;
+          for (let step = 0; step < 26; step++) {
+            cur = stepNBodyOrbits(bodies, cur, gScale, 0.04);
+            ghostPts.push({ x: cur[0].x * sx, y: cur[0].y * sy });
+            if (cur[0].crashed || cur[0].escaped) break;
+          }
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(255, 230, 0, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ghostPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.stroke();
+          ctx.setLineDash([]);
           drawVectorArrow(ctx, x0 * sx, y0 * sy, x1 * sx, y1 * sy, '#FFE600', 2.6, 8);
           drawAdditiveGlowDot(ctx, x0 * sx, y0 * sy, 10, '0, 229, 255', 0.9);
         }
@@ -406,12 +465,27 @@ export const PlaygroundSandboxLab: React.FC = () => {
           drawAdditiveGlowDot(ctx, ion.x * sx, ion.y * sy, 7, '255, 230, 0', 0.95);
         });
         charges.forEach((c) => {
-          drawAdditiveGlowDot(ctx, c.x * sx, c.y * sy, 15, c.qSign > 0 ? '0, 229, 255' : '255, 0, 85', 0.95);
-          drawCanvasTag(ctx, c.x * sx, c.y * sy + 4, c.qSign > 0 ? '+q' : '−q', c.qSign > 0 ? '#00E5FF' : '#FF0055', 'center');
+          const cCol = c.qSign > 0 ? '#00E5FF' : '#FF0055';
+          drawAdditiveGlowDot(ctx, c.x * sx, c.y * sy, 20, c.qSign > 0 ? '0, 229, 255' : '255, 0, 85', 0.55);
+          drawShadedSphere(ctx, c.x * sx, c.y * sy, 11.5, cCol, '#FFFFFF', cCol);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 10px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(c.qSign > 0 ? '+q' : '−q', c.x * sx, c.y * sy + 0.5);
         });
         drawCanvasTag(ctx, 16, 22, `PROTON CANNON · CLICK TO PLACE ${brushSign > 0 ? '+q REPELLER' : '−q ATTRACTOR'} (${charges.length} CHARGES)`, '#00E5FF', 'left');
       } else if (subTab === 'cosmic-muons') {
         const topY = 44, groundY = h - 70;
+        // Layered atmospheric altitude gradient (Space -> Stratosphere -> Sea Level)
+        const atmoG = ctx.createLinearGradient(0, 0, 0, groundY);
+        atmoG.addColorStop(0, 'rgba(2, 6, 23, 0.95)');
+        atmoG.addColorStop(0.55, 'rgba(15, 23, 42, 0.55)');
+        atmoG.addColorStop(1, 'rgba(14, 165, 233, 0.16)');
+        ctx.fillStyle = atmoG;
+        ctx.fillRect(16, 16, w - 32, groundY - 16);
+        drawLuminousStarfield(ctx, 16, 16, w - 32, 72, t, 30, 88);
+
         ctx.fillStyle = '#0F172A';
         ctx.fillRect(20, groundY, w - 40, 14);
         ctx.strokeStyle = '#00FF66';
@@ -426,11 +500,17 @@ export const PlaygroundSandboxLab: React.FC = () => {
           const survivesAllWay = m < survThreshold;
           const decayAt = survivesAllWay ? 1.0 : 0.25 + ((m * 0.37) % 0.6);
           const y = topY + Math.min(frac, decayAt) * (groundY - topY);
+          // Cosmic streak trail above muon
+          ctx.strokeStyle = survivesAllWay ? 'rgba(0, 255, 102, 0.32)' : 'rgba(0, 229, 255, 0.28)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x, Math.max(topY, y - 34));
+          ctx.lineTo(x, y);
+          ctx.stroke();
           if (frac <= decayAt) {
             drawAdditiveGlowDot(ctx, x, y, 8, survivesAllWay ? '0, 255, 102' : '0, 229, 255', 0.95);
           } else {
-            // Decayed mid-air flare!
-            drawAdditiveGlowDot(ctx, x, topY + decayAt * (groundY - topY), 6, '255, 0, 85', 0.45);
+            drawAdditiveGlowDot(ctx, x, topY + decayAt * (groundY - topY), 9, '255, 0, 85', 0.55);
           }
         }
         drawCanvasTag(ctx, w * 0.5, 22, `${muonRelOn ? 'WITH RELATIVITY (γ=' + muonRes.lorentzGamma.toFixed(1) + ')' : 'NO RELATIVITY (CLASSIC)'} · SURVIVAL = ${activeSurvPct.toFixed(1)}%`, muonRelOn ? '#00FF66' : '#EF4444', 'center');

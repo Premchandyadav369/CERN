@@ -18,8 +18,12 @@ import { MathFormula } from '@/components/ui/MathFormula';
 import { useGlobalStore } from '@/lib/store';
 import {
   drawAdditiveGlowDot,
+  drawAxisChartFrame,
   drawCanvasTag,
   drawCernGridBackdrop,
+  drawGlassVessel,
+  drawShadedSphere,
+  drawVisibleSpectrumBar,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
 } from '@/lib/cernVisuals';
@@ -132,6 +136,8 @@ export const ChemistryAdvancedPanels: React.FC<{
   phaseInputsRef.current = { phaseTempK, phasePressBar, phaseSub };
   const specRef = useRef(specRes);
   specRef.current = specRes;
+  const cuvConcRef = useRef(cuvConc);
+  cuvConcRef.current = cuvConc;
   const orgRef = useRef({ orgRes, orgFamily, chainC, subGroup });
   orgRef.current = { orgRes, orgFamily, chainC, subGroup };
 
@@ -231,46 +237,68 @@ export const ChemistryAdvancedPanels: React.FC<{
         const vy = 48;
         const vh = height - 86;
 
-        // Tinted Equilibrium Reaction Bulb
+        // Tinted Equilibrium Reaction Bulb with Specular Glass Frame
         ctx.fillStyle = eq.colorHex;
-        ctx.globalAlpha = 0.24;
+        ctx.globalAlpha = 0.28;
         ctx.beginPath();
-        ctx.roundRect(vx, vy, vesselW, vh, 14);
+        ctx.roundRect(vx, vy, vesselW, vh, 12);
         ctx.fill();
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = '#00E5FF';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        drawGlassVessel(ctx, vx, vy, vesselW, vh, { ticks: 5, borderColor: '#00E5FF', radius: 12 });
 
-        // Colliding Reactants vs Products particles matching yield%
-        const totalDots = 34;
+        // Colliding Reactants (blue shaded) vs Products (emerald shaded) matching yield%
+        const totalDots = 36;
         const prodCount = Math.round((eq.equilibriumYieldPct / 100) * totalDots);
         for (let i = 0; i < totalDots; i++) {
           const px = vx + 16 + Math.abs(Math.sin(t * 1.4 * (0.7 + (i % 5) * 0.1) + i * 2.1)) * (vesselW - 32);
           const py = vy + 16 + Math.abs(Math.cos(t * 1.3 * (0.7 + (i % 4) * 0.12) + i * 1.7)) * (vh - 32);
           const isProd = i < prodCount;
-          drawAdditiveGlowDot(ctx, px, py, isProd ? 6.5 : 4.8, isProd ? '0, 255, 102' : '56, 189, 248', 0.9);
+          drawAdditiveGlowDot(ctx, px, py, isProd ? 8 : 6, isProd ? '0, 255, 102' : '56, 189, 248', 0.45);
+          drawShadedSphere(ctx, px, py, isProd ? 5.2 : 4.2, isProd ? '#00FF66' : '#38BDF8');
         }
 
-        // Right pane: Q vs K Equilibrium Balance Bar & Forward/Reverse Bars
+        // Right pane: Q vs K Equilibrium Balance Needle + Yield Bars
         const rx = vesselW + 38;
         const rw = width - rx - 20;
         ctx.fillStyle = '#080E1A';
         ctx.fillRect(rx, vy, rw, vh);
-        ctx.strokeStyle = 'rgba(0,229,255,0.35)';
+        ctx.strokeStyle = 'rgba(0,229,255,0.4)';
         ctx.strokeRect(rx, vy, rw, vh);
+
+        // Horizontal Q/K scale gauge at top
+        const gx = rx + 20;
+        const gw = rw - 40;
+        const gy = vy + 28;
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(gx, gy, gw, 10);
+        const qNorm = Math.max(0.04, Math.min(0.96, 0.5 + Math.log10(Math.max(0.01, eq.reactionQuotientQ / Math.max(1e-6, eq.keq))) * 0.25));
+        ctx.fillStyle = '#00FF66';
+        ctx.fillRect(gx + gw * 0.48, gy - 3, gw * 0.04, 16);
+        ctx.fillStyle = '#FFE600';
+        ctx.fillRect(gx + gw * qNorm - 3, gy - 5, 6, 20);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('← SHIFT LEFT      K_eq      SHIFT RIGHT →', gx + gw * 0.5, gy - 10);
 
         const rFrac = 1 - eq.equilibriumYieldPct / 100;
         const pFrac = eq.equilibriumYieldPct / 100;
         const barW = rw * 0.34;
-        const maxBarH = vh - 86;
+        const maxBarH = vh - 118;
 
-        // Reactants bar
-        ctx.fillStyle = '#38BDF8';
-        ctx.fillRect(rx + 26, vy + vh - 40 - rFrac * maxBarH, barW, rFrac * maxBarH);
-        // Products bar
-        ctx.fillStyle = '#00FF66';
-        ctx.fillRect(rx + rw - 26 - barW, vy + vh - 40 - pFrac * maxBarH, barW, pFrac * maxBarH);
+        // Reactants bar with subtle gradient
+        const rg = ctx.createLinearGradient(0, vy + vh - 38 - rFrac * maxBarH, 0, vy + vh - 38);
+        rg.addColorStop(0, '#38BDF8');
+        rg.addColorStop(1, '#0369A1');
+        ctx.fillStyle = rg;
+        ctx.fillRect(rx + 26, vy + vh - 38 - rFrac * maxBarH, barW, rFrac * maxBarH);
+
+        // Products bar with subtle gradient
+        const pg = ctx.createLinearGradient(0, vy + vh - 38 - pFrac * maxBarH, 0, vy + vh - 38);
+        pg.addColorStop(0, '#00FF66');
+        pg.addColorStop(1, '#047857');
+        ctx.fillStyle = pg;
+        ctx.fillRect(rx + rw - 26 - barW, vy + vh - 38 - pFrac * maxBarH, barW, pFrac * maxBarH);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 11px monospace';
@@ -283,15 +311,32 @@ export const ChemistryAdvancedPanels: React.FC<{
       } else if (subTab === 'colligative-phase') {
         const ph = phaseRef.current;
         const { phaseTempK: curT, phasePressBar: curP } = phaseInputsRef.current;
-        const plotX = 20;
-        const plotW = Math.floor(width * 0.58);
+        const plotX = 46;
+        const plotW = Math.floor(width * 0.54);
         const plotY = 44;
-        const plotH = height - 90;
+        const plotH = height - 102;
 
-        ctx.fillStyle = '#070B14';
-        ctx.fillRect(plotX, plotY, plotW, plotH);
-        ctx.strokeStyle = 'rgba(0,229,255,0.4)';
-        ctx.strokeRect(plotX, plotY, plotW, plotH);
+        drawAxisChartFrame(
+          ctx,
+          plotX,
+          plotY,
+          plotW,
+          plotH,
+          [
+            { frac: 0, label: '120' },
+            { frac: 0.25, label: '270' },
+            { frac: 0.5, label: '420' },
+            { frac: 0.75, label: '570' },
+            { frac: 1, label: '720' },
+          ],
+          [
+            { frac: 0, label: '10⁻³' },
+            { frac: 0.545, label: '1b' },
+            { frac: 1, label: '300' },
+          ],
+          'Temperature T (K)',
+          'log P (bar)'
+        );
 
         const toPx = (tVal: number) => plotX + Math.max(0, Math.min(1, (tVal - 120) / 600)) * plotW;
         const toPy = (pVal: number) => {
@@ -299,18 +344,32 @@ export const ChemistryAdvancedPanels: React.FC<{
           return plotY + Math.max(0, Math.min(1, (2.5 - lp) / 5.5)) * plotH;
         };
 
+        // Earth 1 bar horizontal dashed reference line
+        const y1Bar = toPy(1.0);
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(plotX, y1Bar);
+        ctx.lineTo(plotX + plotW, y1Bar);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawCanvasTag(ctx, plotX + plotW - 6, y1Bar - 10, '1 bar (Earth)', '#CBD5E1', 'right');
+
         const tx = toPx(ph.tripleTempK);
         const ty = toPy(ph.triplePressBar);
         const cxPt = toPx(ph.critTempK);
         const cyPt = toPy(ph.critPressBar);
 
-        // Supercritical shaded box
-        ctx.fillStyle = 'rgba(192, 132, 252, 0.18)';
+        // Supercritical fluid region
+        const scGrad = ctx.createLinearGradient(cxPt, plotY, plotX + plotW, cyPt);
+        scGrad.addColorStop(0, 'rgba(192, 132, 252, 0.28)');
+        scGrad.addColorStop(1, 'rgba(192, 132, 252, 0.12)');
+        ctx.fillStyle = scGrad;
         ctx.fillRect(cxPt, plotY, plotX + plotW - cxPt, cyPt - plotY);
 
         // Fusion line (Solid <-> Liquid)
         ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(tx, ty);
         ctx.lineTo(ph.fusionNegSlope ? tx - 16 : tx + 22, plotY);
@@ -318,39 +377,49 @@ export const ChemistryAdvancedPanels: React.FC<{
 
         // Vaporization curve (Triple -> Critical)
         ctx.strokeStyle = '#00FF66';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(tx, ty);
         ctx.quadraticCurveTo((tx + cxPt) * 0.5, ty * 0.45 + cyPt * 0.55, cxPt, cyPt);
         ctx.stroke();
 
-        // Sublimation curve (bottom-left -> Triple)
+        // Sublimation curve
         ctx.strokeStyle = '#F59E0B';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(plotX + 8, plotY + plotH - 8);
+        ctx.moveTo(plotX + 6, plotY + plotH - 6);
         ctx.lineTo(tx, ty);
         ctx.stroke();
 
-        // Draw Triple Point, Critical Point, and Active Crosshair
-        drawAdditiveGlowDot(ctx, tx, ty, 7, '255, 230, 0', 0.9);
-        drawAdditiveGlowDot(ctx, cxPt, cyPt, 8, '192, 132, 252', 0.95);
+        // Triple Point, Critical Point, and Active Crosshair
+        drawAdditiveGlowDot(ctx, tx, ty, 7.5, '255, 230, 0', 0.92);
+        drawCanvasTag(ctx, tx, ty + 14, 'TP', '#FFE600', 'center');
+        drawAdditiveGlowDot(ctx, cxPt, cyPt, 8.5, '192, 132, 252', 0.95);
+        drawCanvasTag(ctx, cxPt, cyPt + 14, 'CP', '#E9D5FF', 'center');
+
         const curX = toPx(curT);
         const curY = toPy(curP);
-        drawAdditiveGlowDot(ctx, curX, curY, 10, '255, 0, 85', 1.0);
+        ctx.strokeStyle = 'rgba(255,0,85,0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(curX, plotY);
+        ctx.lineTo(curX, plotY + plotH);
+        ctx.moveTo(plotX, curY);
+        ctx.lineTo(plotX + plotW, curY);
+        ctx.stroke();
+        drawAdditiveGlowDot(ctx, curX, curY, 11, '255, 0, 85', 1.0);
 
-        drawCanvasTag(ctx, plotX + 46, plotY + 26, 'SOLID', '#38BDF8', 'center');
-        drawCanvasTag(ctx, (tx + cxPt) * 0.48, plotY + 46, 'LIQUID', '#00FF66', 'center');
-        drawCanvasTag(ctx, (tx + cxPt) * 0.65, plotY + plotH - 28, 'GAS / VAPOR', '#F59E0B', 'center');
-        drawCanvasTag(ctx, Math.min(plotX + plotW - 44, cxPt + 42), plotY + 18, 'SUPERCRIT', '#E9D5FF', 'center');
+        drawCanvasTag(ctx, plotX + 44, plotY + 26, 'SOLID', '#38BDF8', 'center');
+        drawCanvasTag(ctx, Math.max(plotX + 86, (tx + cxPt) * 0.45), plotY + 46, 'LIQUID', '#00FF66', 'center');
+        drawCanvasTag(ctx, (tx + cxPt) * 0.65, plotY + plotH - 22, 'GAS / VAPOR', '#F59E0B', 'center');
+        drawCanvasTag(ctx, Math.min(plotX + plotW - 38, cxPt + 32), plotY + 18, 'SUPERCRIT', '#E9D5FF', 'center');
 
-        // Right Pane: Animated Matter State Molecular Chamber
+        // Right Pane: Animated Matter State Molecular Glass Chamber
         const boxX = plotX + plotW + 18;
         const boxW = width - boxX - 18;
         ctx.fillStyle = '#070B14';
         ctx.fillRect(boxX, plotY, boxW, plotH);
-        ctx.strokeStyle = '#00E5FF';
-        ctx.strokeRect(boxX, plotY, boxW, plotH);
+        drawGlassVessel(ctx, boxX, plotY, boxW, plotH, { ticks: 4, borderColor: '#00E5FF', radius: 6 });
 
         for (let r = 0; r < 5; r++) {
           for (let c = 0; c < 4; c++) {
@@ -358,8 +427,16 @@ export const ChemistryAdvancedPanels: React.FC<{
             let mx = boxX + 28 + c * ((boxW - 56) / 3);
             let my = plotY + 45 + r * ((plotH - 90) / 4);
             if (ph.phase === 'SOLID (CRYSTAL)') {
-              mx += Math.sin(t * 9 + idx) * 2.5;
-              my += Math.cos(t * 8 + idx) * 2.5;
+              mx += Math.sin(t * 9 + idx) * 2.2;
+              my += Math.cos(t * 8 + idx) * 2.2;
+              // Crystal bond lattice lines
+              if (c < 3) {
+                ctx.strokeStyle = 'rgba(56,189,248,0.28)';
+                ctx.beginPath();
+                ctx.moveTo(mx, my);
+                ctx.lineTo(boxX + 28 + (c + 1) * ((boxW - 56) / 3), my);
+                ctx.stroke();
+              }
             } else if (ph.phase === 'LIQUID') {
               mx = boxX + 20 + Math.abs(Math.sin(t * 1.1 + idx * 1.3)) * (boxW - 40);
               my = plotY + plotH * 0.4 + Math.abs(Math.cos(t * 1.2 + idx * 1.7)) * (plotH * 0.52);
@@ -367,114 +444,201 @@ export const ChemistryAdvancedPanels: React.FC<{
               mx = boxX + 16 + Math.abs(Math.sin(t * 2.6 + idx * 1.9)) * (boxW - 32);
               my = plotY + 16 + Math.abs(Math.cos(t * 2.4 + idx * 2.1)) * (plotH - 32);
             }
-            const mRgb =
+            const mHex =
               ph.phase === 'SUPERCRITICAL FLUID'
-                ? '192, 132, 252'
+                ? '#C084FC'
                 : ph.phase === 'SOLID (CRYSTAL)'
-                  ? '56, 189, 248'
+                  ? '#38BDF8'
                   : ph.phase === 'LIQUID'
-                    ? '0, 255, 102'
-                    : '255, 190, 0';
-            drawAdditiveGlowDot(ctx, mx, my, 6, mRgb, 0.9);
+                    ? '#00FF66'
+                    : '#F59E0B';
+            drawShadedSphere(ctx, mx, my, ph.phase === 'SUPERCRITICAL FLUID' ? 6.5 : 5.5, mHex);
           }
         }
 
-        drawCanvasTag(ctx, plotX, 22, 'CLICK / DRAG PHASE MAP TO PROBE SOLID / LIQUID / SUPERCRITICAL', '#00E5FF', 'left');
+        drawCanvasTag(ctx, plotX, 22, 'CLICK / DRAG PHASE MAP TO PROBE STATES', '#00E5FF', 'left');
         drawCanvasTag(ctx, boxX + boxW / 2, height - 18, ph.phase, '#FFE600', 'center');
       } else if (subTab === 'spectroscopy-flame') {
         const sp = specRef.current;
-        const leftW = Math.floor(width * 0.46);
+        const leftW = Math.floor(width * 0.47);
 
-        // Left: Bunsen Burner Colored Flame + Atomic Emission Strip
+        // Left: Realistic Multi-Zone Bunsen Burner + True Visible Spectrum Bar
         const bx = leftW * 0.5;
         const baseY = 230;
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(bx - 12, baseY, 24, 54);
+        const metalGrad = ctx.createLinearGradient(bx - 12, 0, bx + 12, 0);
+        metalGrad.addColorStop(0, '#334155');
+        metalGrad.addColorStop(0.5, '#CBD5E1');
+        metalGrad.addColorStop(1, '#1E293B');
+        ctx.fillStyle = metalGrad;
+        ctx.fillRect(bx - 12, baseY, 24, 52);
         ctx.fillStyle = '#1E293B';
-        ctx.fillRect(bx - 28, baseY + 54, 56, 12);
-
-        // Multi-layered pulsing atomic flame cone
-        const sway = Math.sin(t * 6) * 5;
-        ctx.fillStyle = sp.flameColorHex;
-        ctx.globalAlpha = 0.78;
         ctx.beginPath();
-        ctx.moveTo(bx - 16, baseY);
-        ctx.quadraticCurveTo(bx - 24 + sway, baseY - 75, bx + sway * 1.4, baseY - 148);
-        ctx.quadraticCurveTo(bx + 24 + sway, baseY - 75, bx + 16, baseY);
+        ctx.roundRect(bx - 32, baseY + 52, 64, 14, 3);
+        ctx.fill();
+
+        // Outer glowing element-colored flame plume
+        const sway = Math.sin(t * 6.5) * 5.5;
+        const sway2 = Math.cos(t * 4.8) * 3.5;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = sp.flameColorHex;
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(bx - 18, baseY);
+        ctx.quadraticCurveTo(bx - 28 + sway, baseY - 76, bx + sway * 1.4, baseY - 152);
+        ctx.quadraticCurveTo(bx + 28 + sway, baseY - 76, bx + 18, baseY);
         ctx.closePath();
         ctx.fill();
-        ctx.globalAlpha = 1;
-        drawAdditiveGlowDot(ctx, bx + sway * 0.5, baseY - 58, 42, '255, 255, 255', 0.42);
 
-        // Discrete Atomic Line Spectrum Bar below burner
+        // Inner incandescent hot blue core
+        ctx.fillStyle = '#38BDF8';
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(bx - 9, baseY);
+        ctx.quadraticCurveTo(bx - 10 + sway2, baseY - 36, bx + sway2, baseY - 62);
+        ctx.quadraticCurveTo(bx + 10 + sway2, baseY - 36, bx + 9, baseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        // Rising glowing atomic ember sparks
+        for (let e = 0; e < 6; e++) {
+          const frac = (t * 0.9 + e * 0.17) % 1;
+          const ex = bx + Math.sin(t * 4 + e * 2.1) * (10 + frac * 18);
+          const ey = baseY - 40 - frac * 140;
+          drawAdditiveGlowDot(ctx, ex, ey, 3.2 * (1 - frac * 0.5), '255, 255, 255', (1 - frac) * 0.7);
+        }
+
+        // True Continuous Rainbow Spectrum Backdrop + Sharp Emission Lines
         const specX = 20;
         const specW = leftW - 36;
         const specY = 308;
         ctx.fillStyle = '#030508';
         ctx.fillRect(specX, specY, specW, 38);
-        ctx.strokeStyle = '#475569';
+        drawVisibleSpectrumBar(ctx, specX, specY, specW, 38, 0.24);
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.2;
         ctx.strokeRect(specX, specY, specW, 38);
         sp.lines.forEach((line) => {
           const lx = specX + Math.max(0, Math.min(1, (line.wavelengthNm - 390) / 330)) * specW;
+          ctx.save();
+          ctx.shadowColor = line.colorHex;
+          ctx.shadowBlur = 10;
           ctx.strokeStyle = line.colorHex;
-          ctx.lineWidth = 3 * line.relIntensity + 1;
+          ctx.lineWidth = 2.6 * line.relIntensity + 1.2;
           ctx.beginPath();
           ctx.moveTo(lx, specY + 2);
           ctx.lineTo(lx, specY + 36);
           ctx.stroke();
+          ctx.restore();
         });
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('390 nm', specX, specY + 50);
+        ctx.textAlign = 'center';
+        ctx.fillText('550 nm', specX + specW * 0.5, specY + 50);
+        ctx.textAlign = 'right';
+        ctx.fillText('720 nm', specX + specW, specY + 50);
 
-        // Right: Beer-Lambert UV-Vis Laser & Cuvette
+        // Right: Optical Bench Laser + Specular Glass Cuvette + Photodiode + Calibration Curve Thumbnail
         const rx = leftW + 18;
         const rw = width - rx - 18;
-        const cuvx = rx + rw * 0.45;
-        const cuvy = 132;
-        const beamY = 188;
+        const cuvx = rx + rw * 0.44 - 30;
+        const cuvy = 102;
+        const beamY = 152;
 
+        // Emitter housing
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(rx + 4, beamY - 12, 24, 24);
         // Incident laser beam (100% intensity)
+        ctx.save();
         ctx.strokeStyle = sp.probeColorHex;
+        ctx.shadowColor = sp.probeColorHex;
+        ctx.shadowBlur = 12;
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.moveTo(rx + 18, beamY);
+        ctx.moveTo(rx + 28, beamY);
         ctx.lineTo(cuvx, beamY);
         ctx.stroke();
+        ctx.restore();
 
-        // Solution Cuvette
+        // Solution Cuvette with Specular Glass
         ctx.fillStyle = `rgba(192, 132, 252, ${sp.cuvetteOpacity})`;
-        ctx.fillRect(cuvx, cuvy, 64, 114);
-        ctx.strokeStyle = '#E2E8F0';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(cuvx, cuvy, 64, 114);
+        ctx.fillRect(cuvx, cuvy, 62, 102);
+        drawGlassVessel(ctx, cuvx, cuvy, 62, 102, { ticks: 3, borderColor: '#E2E8F0', radius: 2 });
 
-        // Attenuated transmitted laser beam (scaled by transmittance!)
+        // Attenuated transmitted laser beam
+        ctx.save();
         ctx.strokeStyle = sp.probeColorHex;
-        ctx.lineWidth = Math.max(0.8, 5 * (sp.transmittancePct / 100));
-        ctx.globalAlpha = Math.max(0.18, sp.transmittancePct / 100);
+        ctx.shadowColor = sp.probeColorHex;
+        ctx.shadowBlur = 8;
+        ctx.lineWidth = Math.max(1.0, 5 * (sp.transmittancePct / 100));
+        ctx.globalAlpha = Math.max(0.22, sp.transmittancePct / 100);
         ctx.beginPath();
-        ctx.moveTo(cuvx + 64, beamY);
-        ctx.lineTo(rx + rw - 20, beamY);
+        ctx.moveTo(cuvx + 62, beamY);
+        ctx.lineTo(rx + rw - 32, beamY);
         ctx.stroke();
-        ctx.globalAlpha = 1;
+        ctx.restore();
 
-        drawCanvasTag(ctx, 18, 22, 'CLICK LEFT BURNER TO SWAP METAL · CLICK RIGHT TO TUNE LASER', '#00E5FF', 'left');
+        // Detector photodiode box
+        ctx.fillStyle = '#0F172A';
+        ctx.strokeStyle = '#00FF66';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(rx + rw - 32, beamY - 14, 22, 28);
+        ctx.strokeRect(rx + rw - 32, beamY - 14, 22, 28);
+
+        // Beer-Lambert Calibration Thumbnail (A vs c)
+        const tx0 = rx + 26;
+        const ty0 = 242;
+        const tw = rw - 42;
+        const th = 78;
+        ctx.fillStyle = 'rgba(5,10,20,0.85)';
+        ctx.fillRect(tx0, ty0, tw, th);
+        ctx.strokeStyle = 'rgba(0,229,255,0.35)';
+        ctx.strokeRect(tx0, ty0, tw, th);
+        ctx.strokeStyle = '#00E5FF';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(tx0, ty0 + th);
+        ctx.lineTo(tx0 + tw, ty0 + 8);
+        ctx.stroke();
+        const cxDot = tx0 + Math.min(1, cuvConcRef.current / 2.0) * tw;
+        const cyDot = ty0 + th - Math.min(1, sp.absorbance / 3.0) * (th - 8);
+        drawAdditiveGlowDot(ctx, cxDot, cyDot, 7, '255, 230, 0', 0.95);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('Beer-Lambert A = εbc Linearity', tx0 + 6, ty0 + 12);
+
+        drawCanvasTag(ctx, 18, 22, 'CLICK BURNER (SWAP METAL) · CLICK RIGHT (TUNE λ)', '#00E5FF', 'left');
         drawCanvasTag(
           ctx,
           rx + rw * 0.5,
-          278,
-          `A = ${sp.absorbance.toFixed(2)} · TRANSMITTANCE T = ${sp.transmittancePct.toFixed(1)}%`,
-          '#FFE600',
+          342,
+          `A = ${sp.absorbance.toFixed(2)} · T = ${sp.transmittancePct.toFixed(1)}% · ${sp.linearRegimeValid ? 'LINEAR OK' : 'SATURATED!'}`,
+          sp.linearRegimeValid ? '#FFE600' : '#FF0055',
           'center'
         );
       } else {
-        // 9. Organic Skeletal Structure & Functional Groups
+        // 9. Organic Skeletal Structure & Functional Groups (3D-Lit Nodes & Conjugated Halo!)
         const { orgRes: org, orgFamily: fam, chainC: cCount, subGroup: sub } = orgRef.current;
         const cx = width * 0.5;
         const cy = height * 0.5;
 
         if (fam === 'aromatic') {
-          const rHex = 78;
+          const rHex = 80;
+          // Conjugated 6π electron cloud glow ring
+          const cloudG = ctx.createRadialGradient(cx, cy, rHex * 0.28, cx, cy, rHex * 0.98);
+          cloudG.addColorStop(0, 'rgba(255, 230, 0, 0.05)');
+          cloudG.addColorStop(0.55, 'rgba(255, 230, 0, 0.20)');
+          cloudG.addColorStop(1, 'rgba(0, 229, 255, 0)');
+          ctx.fillStyle = cloudG;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rHex * 0.98, 0, Math.PI * 2);
+          ctx.fill();
+
           ctx.strokeStyle = '#00E5FF';
-          ctx.lineWidth = 3.2;
+          ctx.lineWidth = 3.5;
           ctx.beginPath();
           for (let i = 0; i <= 6; i++) {
             const ang = (i * Math.PI) / 3 - Math.PI / 2;
@@ -484,7 +648,7 @@ export const ChemistryAdvancedPanels: React.FC<{
             else ctx.lineTo(px, py);
           }
           ctx.stroke();
-          // 6π Aromatic resonance inner dashed ring
+
           ctx.setLineDash([7, 5]);
           ctx.strokeStyle = '#FFE600';
           ctx.lineWidth = 2.4;
@@ -495,21 +659,42 @@ export const ChemistryAdvancedPanels: React.FC<{
 
           for (let i = 0; i < 6; i++) {
             const ang = (i * Math.PI) / 3 - Math.PI / 2;
-            drawAdditiveGlowDot(ctx, cx + Math.cos(ang) * rHex, cy + Math.sin(ang) * rHex, 7, '0, 229, 255', 0.9);
+            const vx = cx + Math.cos(ang) * rHex;
+            const vy = cy + Math.sin(ang) * rHex;
+            drawShadedSphere(ctx, vx, vy, 9, '#00E5FF');
+            if (i !== 1 || sub === 'none') {
+              const hx = cx + Math.cos(ang) * (rHex + 28);
+              const hy = cy + Math.sin(ang) * (rHex + 28);
+              ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(vx, vy);
+              ctx.lineTo(hx, hy);
+              ctx.stroke();
+              ctx.fillStyle = '#94A3B8';
+              ctx.font = 'bold 10px monospace';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('H', hx, hy);
+            }
           }
 
           if (sub !== 'none') {
-            const sx = cx + Math.cos(-Math.PI / 6) * (rHex + 62);
-            const sy = cy + Math.sin(-Math.PI / 6) * (rHex + 62);
+            const ang = -Math.PI / 6;
+            const vx = cx + Math.cos(ang) * rHex;
+            const vy = cy + Math.sin(ang) * rHex;
+            const sx = cx + Math.cos(ang) * (rHex + 66);
+            const sy = cy + Math.sin(ang) * (rHex + 66);
             ctx.strokeStyle = '#00FF66';
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 3.2;
             ctx.beginPath();
-            ctx.moveTo(cx + Math.cos(-Math.PI / 6) * rHex, cy + Math.sin(-Math.PI / 6) * rHex);
+            ctx.moveTo(vx, vy);
             ctx.lineTo(sx, sy);
             ctx.stroke();
-            drawAdditiveGlowDot(ctx, sx, sy, 14, '0, 255, 102', 0.85);
+            drawAdditiveGlowDot(ctx, sx, sy, 18, '0, 255, 102', 0.45);
+            drawShadedSphere(ctx, sx, sy, 13, '#00FF66');
             const lbl = sub === 'oh' ? '–OH' : sub === 'cooh' ? '–COOH' : sub === 'nh2' ? '–NH₂' : '–Cl';
-            drawCanvasTag(ctx, sx + 14, sy, lbl, '#00FF66', 'left');
+            drawCanvasTag(ctx, sx + 18, sy, lbl, '#00FF66', 'left');
           }
         } else {
           // Zig-zag carbon skeleton chain
@@ -535,7 +720,7 @@ export const ChemistryAdvancedPanels: React.FC<{
 
           if (fam === 'alkene' && pts.length >= 2) {
             ctx.strokeStyle = '#FFE600';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 2.4;
             ctx.beginPath();
             ctx.moveTo(pts[0].x, pts[0].y + 7);
             ctx.lineTo(pts[1].x, pts[1].y + 7);
@@ -543,8 +728,9 @@ export const ChemistryAdvancedPanels: React.FC<{
           }
 
           pts.forEach((p, idx) => {
-            drawAdditiveGlowDot(ctx, p.x, p.y, 7, '0, 229, 255', 0.9);
-            drawCanvasTag(ctx, p.x, p.y + (idx % 2 === 0 ? -18 : 18), `C${idx + 1}`, '#94A3B8', 'center');
+            drawAdditiveGlowDot(ctx, p.x, p.y, 12, '0, 229, 255', 0.35);
+            drawShadedSphere(ctx, p.x, p.y, 9.5, '#00E5FF');
+            drawCanvasTag(ctx, p.x, p.y + (idx % 2 === 0 ? -20 : 20), `C${idx + 1}`, '#94A3B8', 'center');
           });
 
           const last = pts[pts.length - 1];
@@ -562,13 +748,22 @@ export const ChemistryAdvancedPanels: React.FC<{
                       : '';
           if (fgText) {
             ctx.strokeStyle = '#FF0055';
-            ctx.lineWidth = 2.8;
+            ctx.lineWidth = 3.0;
             ctx.beginPath();
             ctx.moveTo(last.x, last.y);
-            ctx.lineTo(last.x + 54, last.y - 16);
+            ctx.lineTo(last.x + 56, last.y - 16);
             ctx.stroke();
-            drawAdditiveGlowDot(ctx, last.x + 54, last.y - 16, 12, '255, 0, 85', 0.9);
-            drawCanvasTag(ctx, last.x + 62, last.y - 16, fgText, '#FF99C8', 'left');
+            if (fam === 'aldehyde' || fam === 'carboxylic-acid' || fam === 'ester') {
+              ctx.strokeStyle = '#FFE600';
+              ctx.lineWidth = 2.0;
+              ctx.beginPath();
+              ctx.moveTo(last.x, last.y + 6);
+              ctx.lineTo(last.x + 56, last.y - 10);
+              ctx.stroke();
+            }
+            drawAdditiveGlowDot(ctx, last.x + 56, last.y - 16, 18, '255, 0, 85', 0.45);
+            drawShadedSphere(ctx, last.x + 56, last.y - 16, 13, '#FF0055');
+            drawCanvasTag(ctx, last.x + 74, last.y - 16, fgText, '#FF99C8', 'left');
           }
         }
 

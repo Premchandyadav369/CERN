@@ -1,12 +1,19 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { calculateFromTotalEnergy, PROTON_MASS_GEV, SPEED_OF_LIGHT_M_S } from '@cern-x/sim-core';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawCanvasTag,
+  drawCernGridBackdrop,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
 import { Gauge, Play, Pause, Sparkles } from 'lucide-react';
 
 interface RacerSpec {
@@ -32,6 +39,7 @@ export const ParticleRaceSimulator: React.FC = () => {
   const [customEnergyGev, setCustomEnergyGev] = useState<number>(6800);
   const [isRacing, setIsRacing] = useState<boolean>(true);
   const [tickSec, setTickSec] = useState<number>(0);
+  const raceCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     if (!isRacing || reduceMotion) return;
@@ -79,6 +87,84 @@ export const ParticleRaceSimulator: React.FC = () => {
       };
     });
   }, [customEnergyGev]);
+
+  const racerRef = useRef(racerData);
+  racerRef.current = racerData;
+  const gammaRef = useRef(customRel.gamma);
+  gammaRef.current = customRel.gamma;
+
+  useEffect(() => {
+    const canvas = raceCanvasRef.current;
+    if (!canvas) return;
+    let visible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      visible = v;
+    });
+    let raf = 0;
+    let t = 0;
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      if (!visible) return;
+      if (isRacing && !reduceMotion) t += 0.025;
+      const vp = setupHiDpiCanvas(canvas, 600, 180);
+      if (!vp) return;
+      const { ctx, width: w, height: h } = vp;
+      drawCernGridBackdrop(ctx, w, h, { gridStep: 24, accentColor: 'rgba(0,229,255,0.06)' });
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      const rx = Math.min(w * 0.42, 230);
+      const ry = Math.min(h * 0.36, 62);
+
+      // Draw concentric 26.66 km tunnel ring lanes for Photon + Protons
+      ctx.strokeStyle = 'rgba(0,229,255,0.22)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      racerRef.current.forEach((r, idx) => {
+        const laneScale = 1 - (idx - 2.5) * 0.04;
+        const lrx = rx * laneScale;
+        const lry = ry * laneScale;
+        ctx.strokeStyle = r.isPhoton ? 'rgba(255,230,0,0.35)' : 'rgba(148,163,184,0.14)';
+        ctx.lineWidth = r.id === 'custom' ? 2 : 1;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, lrx, lry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const ang = t * 1.45 * r.beta;
+        const px = cx + Math.cos(ang) * lrx;
+        const py = cy + Math.sin(ang) * lry;
+        const rgb = r.isPhoton ? '255, 230, 0' : r.id === 'custom' ? '255, 255, 255' : r.id === 'linac4' ? '255, 0, 85' : '0, 229, 255';
+        // Relativistic wake trail arc
+        ctx.strokeStyle = `rgba(${rgb}, 0.55)`;
+        ctx.lineWidth = r.id === 'custom' ? 3 : 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, lrx, lry, 0, ang - 0.35 * r.beta, ang);
+        ctx.stroke();
+
+        drawAdditiveGlowDot(ctx, px, py, r.id === 'custom' ? 9 : 6.5, rgb, 0.95);
+      });
+
+      // Center Lorentz-Contracted Proton Pancake Visualizer
+      const squeeze = Math.max(0.08, 1 / Math.max(1, Math.log10(gammaRef.current) * 2.2 + 1));
+      ctx.fillStyle = '#00E5FF';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 18 * squeeze, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      drawCanvasTag(ctx, 12, 16, 'LIVE 26.66 km SYNCHROTRON TRACK · YELLOW = PHOTON REF', '#FFE600', 'left');
+      drawCanvasTag(ctx, cx, cy + 32, `γ = ${gammaRef.current.toFixed(1)}× PANCAKE`, '#00E5FF', 'center');
+    };
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      stopVis();
+    };
+  }, [isRacing, reduceMotion]);
 
   return (
     <div className="space-y-5">
@@ -172,6 +258,14 @@ export const ParticleRaceSimulator: React.FC = () => {
               {isRacing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
               <span>{isRacing ? 'Pause Clocks' : 'Resume Clocks'}</span>
             </button>
+          </div>
+
+          <div className="border-2 border-black bg-[#03060D] overflow-hidden">
+            <canvas
+              ref={raceCanvasRef}
+              className="w-full h-[180px] block"
+              aria-label="Live relativistic particle ring race canvas"
+            />
           </div>
 
           <div className="p-3 bg-canvas-sub border-2 border-black space-y-2">

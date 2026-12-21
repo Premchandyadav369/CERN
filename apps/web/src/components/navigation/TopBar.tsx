@@ -163,17 +163,17 @@ export const TopBar: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 w-full border-b-2 border-black bg-canvas/95 backdrop-blur-md shadow-[0_3px_0_0_#000]">
       {/* Primary Brand, 6-Pillar Navigation & Focused Controls */}
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 px-3 lg:px-6 h-14">
+      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2 px-3 lg:px-5 h-14 overflow-visible">
         {/* Left: Final PARTON Logo + Wordmark + LHC Status */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <Link href="/" className="flex items-center gap-2 group shrink-0">
-            <AppLogo size={28} variant="minimal" />
-            <span className="font-display font-semibold text-base tracking-tight text-white">
+            <AppLogo size={26} variant="minimal" />
+            <span className="font-display font-semibold text-[15px] tracking-tight text-white">
               PARTON
             </span>
           </Link>
 
-          <div className="relative hidden xl:block">
+          <div className="relative hidden 2xl:block">
             <button
               type="button"
               onClick={() => setLhcStatusOpen((o) => !o)}
@@ -233,7 +233,7 @@ export const TopBar: React.FC = () => {
         </div>
 
         {/* Center: Clean 6-Pillar Desktop Navigation */}
-        <nav aria-label="Primary" className="hidden lg:flex items-center gap-1 font-mono">
+        <nav aria-label="Primary" className="hidden lg:flex items-center gap-0.5 xl:gap-1 font-mono min-w-0">
           {NAV_GROUPS.map((group) => {
             const isActive = activeGroup.id === group.id;
             return (
@@ -241,7 +241,7 @@ export const TopBar: React.FC = () => {
                 key={group.id}
                 href={group.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`whitespace-nowrap px-3 py-1.5 text-xs font-medium border transition-colors duration-150 ${
+                className={`whitespace-nowrap px-2 xl:px-2.5 py-1.5 text-[11px] xl:text-xs font-medium border transition-colors duration-150 ${
                   isActive
                     ? 'bg-canvas-raised border-cern-cyan text-white'
                     : 'border-transparent text-text-secondary hover:text-white hover:bg-canvas-surface'
@@ -254,17 +254,17 @@ export const TopBar: React.FC = () => {
         </nav>
 
         {/* Right: Focused Utility Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 xl:gap-1.5 shrink-0">
           {/* Search ⌘K */}
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-medium bg-canvas-surface hover:bg-canvas-raised border-2 border-black shadow-[2px_2px_0px_#000] text-text-secondary hover:text-white transition-colors duration-150 cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1 text-xs font-mono font-medium bg-canvas-surface hover:bg-canvas-raised border-2 border-black shadow-[2px_2px_0px_#000] text-text-secondary hover:text-white transition-colors duration-150 cursor-pointer"
             title="Search pages, particles, datasets (Ctrl+K)"
           >
             <Search className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
-            <span className="hidden sm:inline">Search</span>
-            <kbd className="hidden md:inline-block px-1 bg-black border border-white/15 text-[10px] text-text-muted">
+            <span className="hidden xl:inline">Search</span>
+            <kbd className="hidden 2xl:inline-block px-1 bg-black border border-white/15 text-[10px] text-text-muted">
               ⌘K
             </kbd>
           </button>
@@ -326,7 +326,7 @@ export const TopBar: React.FC = () => {
               toggleCompanion();
             }}
             aria-expanded={companionOpen}
-            className={`flex items-center gap-1 px-2.5 py-1 text-xs font-mono font-semibold border-2 border-black shadow-[2px_2px_0px_#000] transition-colors duration-150 cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 text-xs font-mono font-semibold border-2 border-black shadow-[2px_2px_0px_#000] transition-colors duration-150 cursor-pointer ${
               companionOpen
                 ? 'bg-cern-cyan text-black'
                 : 'bg-canvas-surface text-white hover:bg-canvas-raised'
@@ -334,7 +334,7 @@ export const TopBar: React.FC = () => {
             title="Open contextual lab guide"
           >
             <Compass className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
-            <span className="hidden md:inline">Guide</span>
+            <span className="hidden xl:inline">Guide</span>
           </button>
 
           {/* Compact Lab Controls Popover (Missions, TVA, Motion, Audio, Provenance) */}

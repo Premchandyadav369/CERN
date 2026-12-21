@@ -20,6 +20,9 @@ import {
   drawAdditiveGlowDot,
   drawCanvasTag,
   drawCernGridBackdrop,
+  drawGlassVessel,
+  drawLuminousStarfield,
+  drawShadedSphere,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
 } from '@/lib/cernVisuals';
@@ -225,63 +228,107 @@ export const PlanetarySurvivalLab: React.FC = () => {
         const s = survRef.current;
         const env = s.environment;
         const leftW = Math.floor(width * 0.44);
+        const sceneX = 12;
+        const sceneY = 16;
+        const sceneW = leftW - 20;
+        const sceneH = height - 48;
         const rightX = leftW + 12;
         const rightW = width - rightX - 12;
 
-        // Left pane: atmospheric column + animated astronaut stress graphic
-        const skyGrad = ctx.createLinearGradient(12, 16, 12, height - 34);
-        skyGrad.addColorStop(0, env.skyColorTop);
-        skyGrad.addColorStop(1, env.skyColorBottom);
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(12, 16, leftW - 20, height - 48);
-        ctx.strokeStyle = 'rgba(0,229,255,0.35)';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(12, 16, leftW - 20, height - 48);
+        // Left pane: Layered atmospheric horizon + celestial sky + astronaut PLSS suit
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(sceneX, sceneY, sceneW, sceneH);
+        ctx.clip();
 
-        // Ground strip
+        const skyGrad = ctx.createLinearGradient(sceneX, sceneY, sceneX, sceneY + sceneH);
+        skyGrad.addColorStop(0, env.skyColorTop);
+        skyGrad.addColorStop(0.75, env.skyColorBottom);
+        skyGrad.addColorStop(1, env.surfaceColor);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(sceneX, sceneY, sceneW, sceneH);
+
+        // Twinkling deep-space stars on thin/vacuum worlds
+        if (env.pressureKpa < 15) {
+          drawLuminousStarfield(ctx, sceneX, sceneY, sceneW, sceneH * 0.72, t, 46, env.id.length * 13);
+        }
+
+        // Giant Jupiter limb rising over Europa's icy horizon!
+        if (env.id === 'europa') {
+          drawShadedSphere(ctx, sceneX + sceneW * 0.78, sceneY + 86, 56, '#D97706', '#FEF3C7', '#93C5FD', 'rgba(0,0,0,0)');
+          ctx.fillStyle = 'rgba(180, 83, 9, 0.35)';
+          ctx.fillRect(sceneX + sceneW * 0.78 - 54, sceneY + 78, 108, 10);
+          ctx.fillRect(sceneX + sceneW * 0.78 - 50, sceneY + 96, 100, 7);
+        }
+
+        // Earth rising above Moon / LEO vacuum
+        if (env.id === 'moon' || env.id === 'space-leo') {
+          drawAdditiveGlowDot(ctx, sceneX + sceneW * 0.78, sceneY + 78, 34, '56, 189, 248', 0.45);
+          drawShadedSphere(ctx, sceneX + sceneW * 0.78, sceneY + 78, 22, '#0284C7', '#E0F2FE', '#38BDF8', 'rgba(0,0,0,0)');
+        }
+
+        // Curved glowing planetary ridge terrain
         ctx.fillStyle = env.surfaceColor;
-        ctx.globalAlpha = 0.35;
-        ctx.fillRect(12, height - 66, leftW - 20, 34);
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.moveTo(sceneX, sceneY + sceneH);
+        for (let sx = 0; sx <= sceneW; sx += 16) {
+          const ridge = Math.sin(sx * 0.025 + env.id.length) * 14 + Math.cos(sx * 0.06) * 5;
+          ctx.lineTo(sceneX + sx, sceneY + sceneH - 64 + ridge);
+        }
+        ctx.lineTo(sceneX + sceneW, sceneY + sceneH);
+        ctx.closePath();
+        ctx.fill();
         ctx.globalAlpha = 1;
 
-        // Animated environmental hazards (radiation slashes, acid droplets, or boiling Armstrong bubbles)
+        // Animated atmospheric hazards
         if (s.effectiveRadiationMSvPerHr > 0.5) {
-          for (let i = 0; i < 8; i++) {
-            const rx = 20 + ((i * 37 + Math.floor(t * 70)) % Math.max(40, leftW - 40));
-            const ry = 28 + ((i * 53 + Math.floor(t * 140)) % (height - 96));
+          for (let i = 0; i < 10; i++) {
+            const rx = sceneX + 10 + ((i * 37 + Math.floor(t * 78)) % Math.max(40, sceneW - 20));
+            const ry = sceneY + 18 + ((i * 53 + Math.floor(t * 155)) % (sceneH - 60));
             ctx.strokeStyle = '#FF0055';
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.moveTo(rx, ry);
-            ctx.lineTo(rx - 9, ry + 15);
+            ctx.lineTo(rx - 10, ry + 16);
             ctx.stroke();
           }
         }
         if (env.corrosiveAcidHazard) {
-          for (let i = 0; i < 14; i++) {
-            const dx = 22 + ((i * 29 + t * 25) % Math.max(40, leftW - 44));
-            const dy = 24 + ((i * 41 + t * 85) % (height - 96));
-            ctx.fillStyle = 'rgba(250, 204, 21, 0.72)';
+          for (let i = 0; i < 16; i++) {
+            const dx = sceneX + 12 + ((i * 29 + t * 28) % Math.max(40, sceneW - 24));
+            const dy = sceneY + 14 + ((i * 41 + t * 92) % (sceneH - 60));
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.78)';
             ctx.beginPath();
-            ctx.arc(dx, dy, 2.2, 0, Math.PI * 2);
+            ctx.ellipse(dx, dy, 1.5, 4.2, 0.15, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (s.ambientTempC < -110) {
+          for (let i = 0; i < 12; i++) {
+            const fx = sceneX + 12 + ((i * 31 + Math.sin(t + i) * 14) % Math.max(40, sceneW - 24));
+            const fy = sceneY + 16 + ((i * 47 + t * 26) % (sceneH - 58));
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.6)';
+            ctx.beginPath();
+            ctx.arc(fx, fy, 1.8, 0, Math.PI * 2);
             ctx.fill();
           }
         }
         if (s.armstrongExceeded) {
-          for (let i = 0; i < 7; i++) {
-            const bx = leftW * 0.5 + Math.sin(t * 2 + i) * 28;
-            const by = height - 92 - ((t * 48 + i * 24) % 90);
-            ctx.strokeStyle = 'rgba(255, 80, 120, 0.8)';
-            ctx.lineWidth = 1.3;
+          for (let i = 0; i < 8; i++) {
+            const bx = sceneX + sceneW * 0.5 + Math.sin(t * 2.2 + i) * 32;
+            const by = sceneY + sceneH - 68 - ((t * 52 + i * 24) % 92);
+            ctx.strokeStyle = 'rgba(255, 80, 120, 0.82)';
+            ctx.lineWidth = 1.4;
             ctx.beginPath();
             ctx.arc(bx, by, 3 + (i % 3), 0, Math.PI * 2);
             ctx.stroke();
           }
         }
 
-        // Stylized Astronaut / Pressure Hull Icon in center of Left Pane
-        const ax = 12 + (leftW - 20) * 0.5;
-        const ay = height * 0.5;
+        // Articulated Astronaut & PLSS Life-Support Backpack
+        const ax = sceneX + sceneW * 0.5;
+        const ay = height * 0.52 + Math.sin(t * 2.1) * (env.gravityG < 0.25 ? 4 : 1);
         const suitBroken =
           (suitIdRef.current === 'none' && s.unprotectedSeconds < 600) || s.suitedHours < 0.05;
         const pulse = suitBroken ? 0.5 + 0.5 * Math.sin(t * 8) : 0.85;
@@ -292,39 +339,93 @@ export const PlanetarySurvivalLab: React.FC = () => {
               ? '255, 0, 85'
               : '0, 229, 255';
 
-        drawAdditiveGlowDot(ctx, ax, ay - 8, 36, haloRgb, suitBroken ? 0.55 + 0.35 * pulse : 0.78);
+        drawAdditiveGlowDot(ctx, ax, ay - 8, 48, haloRgb, suitBroken ? 0.5 + 0.35 * pulse : 0.52);
 
-        // Suit torso & helmet geometry
+        // PLSS Backpack (suited modes)
+        if (suitIdRef.current !== 'none') {
+          ctx.fillStyle = suitIdRef.current === 'armored-bathysphere' ? '#64748B' : '#94A3B8';
+          ctx.strokeStyle = '#0F172A';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(ax - 26, ay - 14, 52, 48, 8);
+          ctx.fill();
+          ctx.stroke();
+          // Antenna mast
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ax + 20, ay - 14);
+          ctx.lineTo(ax + 22, ay - 46);
+          ctx.stroke();
+        }
+
+        // Legs & Arms
         ctx.fillStyle = suitIdRef.current === 'none' ? '#FDE68A' : '#E2E8F0';
         ctx.strokeStyle = suitBroken ? '#FF0055' : '#00E5FF';
-        ctx.lineWidth = suitIdRef.current === 'armored-bathysphere' ? 3.5 : 2;
+        ctx.lineWidth = suitIdRef.current === 'armored-bathysphere' ? 3 : 1.8;
+        // Boots/legs
         ctx.beginPath();
-        ctx.roundRect(ax - 20, ay - 6, 40, 46, 8);
+        ctx.roundRect(ax - 15, ay + 36, 12, 26, 4);
+        ctx.roundRect(ax + 3, ay + 36, 12, 26, 4);
         ctx.fill();
         ctx.stroke();
-        // Helmet
+        // Torso
+        const torsoGrad = ctx.createLinearGradient(ax - 20, ay - 6, ax + 20, ay + 40);
+        torsoGrad.addColorStop(0, suitIdRef.current === 'none' ? '#FEF08A' : '#F8FAFC');
+        torsoGrad.addColorStop(1, suitIdRef.current === 'armored-bathysphere' ? '#475569' : '#94A3B8');
+        ctx.fillStyle = torsoGrad;
         ctx.beginPath();
-        ctx.arc(ax, ay - 26, 17, 0, Math.PI * 2);
+        ctx.roundRect(ax - 20, ay - 6, 40, 44, 8);
         ctx.fill();
         ctx.stroke();
-        // Visor
-        ctx.fillStyle = suitIdRef.current === 'none' ? '#1E293B' : '#0EA5E9';
+        // Chest DCM life-support status LED box
+        if (suitIdRef.current !== 'none') {
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(ax - 10, ay + 6, 20, 14);
+          ctx.fillStyle = suitBroken ? '#FF0055' : '#00FF66';
+          ctx.fillRect(ax - 7, ay + 10, 6, 6);
+          ctx.fillStyle = '#00E5FF';
+          ctx.fillRect(ax + 1, ay + 10, 6, 6);
+        }
+        // Helmet + Gold Reflective Visor
+        drawShadedSphere(ctx, ax, ay - 26, 18, suitIdRef.current === 'none' ? '#FDE68A' : '#E2E8F0', '#FFFFFF', suitBroken ? '#FF0055' : '#00E5FF');
+        const visGrad = ctx.createLinearGradient(ax - 11, ay - 33, ax + 11, ay - 19);
+        if (suitIdRef.current === 'none') {
+          visGrad.addColorStop(0, '#1E293B');
+          visGrad.addColorStop(1, '#0F172A');
+        } else {
+          visGrad.addColorStop(0, '#FEF08A');
+          visGrad.addColorStop(0.55, '#F59E0B');
+          visGrad.addColorStop(1, '#78350F');
+        }
+        ctx.fillStyle = visGrad;
         ctx.beginPath();
-        ctx.roundRect(ax - 11, ay - 33, 22, 13, 4);
+        ctx.roundRect(ax - 12, ay - 34, 24, 15, 6);
+        ctx.fill();
+        // Specular glint on visor
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.beginPath();
+        ctx.ellipse(ax - 5, ay - 29, 4.5, 2, -0.3, 0, Math.PI * 2);
         ctx.fill();
 
         // Ambient pressure inward crush arrows when > 2 bar
         if (s.ambientPressureBar > 2) {
           for (const dir of [-1, 1]) {
             ctx.strokeStyle = '#FF9900';
-            ctx.lineWidth = 2;
-            const xEdge = ax + dir * (44 + Math.sin(t * 4) * 4);
+            ctx.lineWidth = 2.4;
+            const xEdge = ax + dir * (48 + Math.sin(t * 4.5) * 5);
             ctx.beginPath();
-            ctx.moveTo(xEdge, ay - 10);
-            ctx.lineTo(ax + dir * 24, ay - 10);
+            ctx.moveTo(xEdge, ay - 6);
+            ctx.lineTo(ax + dir * 28, ay - 6);
             ctx.stroke();
           }
         }
+        ctx.restore();
+
+        // Crisp scene border & HUD tags
+        ctx.strokeStyle = suitBroken ? 'rgba(255,0,85,0.7)' : 'rgba(0,229,255,0.5)';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(sceneX, sceneY, sceneW, sceneH);
 
         drawCanvasTag(ctx, 20, 28, env.name.toUpperCase(), '#00E5FF', 'left');
         drawCanvasTag(
@@ -336,7 +437,7 @@ export const PlanetarySurvivalLab: React.FC = () => {
           'left'
         );
 
-        // Right pane: Interactive 10-World Survival Comparison Chart (Log Hours scale!)
+        // Right pane: Interactive 10-World Survival Comparison Chart with Log Time Grid Ticks
         drawCanvasTag(
           ctx,
           rightX,
@@ -348,11 +449,40 @@ export const PlanetarySurvivalLab: React.FC = () => {
 
         const worlds = s.comparisonAllWorlds;
         const chartTop = 44;
-        const chartH = height - 80;
+        const chartH = height - 86;
         const rowH = Math.floor(chartH / worlds.length);
         const labelColW = 78;
         const barAreaX = rightX + labelColW;
-        const barMaxW = Math.max(80, rightW - labelColW - 70);
+        const barMaxW = Math.max(80, rightW - labelColW - 72);
+
+        const toBarWidth = (hrs: number) => {
+          if (!Number.isFinite(hrs) || hrs > 1000) return barMaxW;
+          const logV = Math.log10(Math.max(0.0001, hrs));
+          const norm = Math.max(0.03, Math.min(1, (logV + 4) / 6.2));
+          return norm * barMaxW;
+        };
+
+        // Faint log-scale vertical guide ticks
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        ctx.lineWidth = 1;
+        ctx.font = '9px monospace';
+        ctx.fillStyle = '#64748B';
+        ctx.textAlign = 'center';
+        for (const [hrs, lbl] of [
+          [1 / 3600, '1s'],
+          [1 / 60, '1m'],
+          [1, '1h'],
+          [12, '12h'],
+          [120, '5d'],
+        ] as [number, string][]) {
+          const tx = barAreaX + toBarWidth(hrs);
+          ctx.beginPath();
+          ctx.moveTo(tx, chartTop);
+          ctx.lineTo(tx, chartTop + chartH);
+          ctx.stroke();
+          ctx.fillText(lbl, tx, chartTop + chartH + 10);
+        }
+        ctx.textAlign = 'left';
 
         const nextHitboxes: { id: PlanetEnvId; x: number; y: number; w: number; h: number }[] = [];
 
@@ -362,38 +492,22 @@ export const PlanetarySurvivalLab: React.FC = () => {
           const isHover = wItem.id === hoveredRef.current;
 
           if (isSelected || isHover) {
-            ctx.fillStyle = isSelected ? 'rgba(0, 229, 255, 0.14)' : 'rgba(255, 230, 0, 0.08)';
+            ctx.fillStyle = isSelected ? 'rgba(0, 229, 255, 0.16)' : 'rgba(255, 230, 0, 0.08)';
             ctx.fillRect(rightX, ry, rightW, rowH - 2);
           }
 
-          nextHitboxes.push({
-            id: wItem.id,
-            x: rightX,
-            y: ry,
-            w: rightW,
-            h: rowH,
-          });
+          nextHitboxes.push({ id: wItem.id, x: rightX, y: ry, w: rightW, h: rowH });
 
           ctx.fillStyle = isSelected ? '#00E5FF' : '#CBD5E1';
           ctx.font = 'bold 10px monospace';
           ctx.fillText(wItem.shortName, rightX + 4, ry + rowH * 0.56);
 
-          // Map log10(hours) from -4 (0.36 sec) up to +3 (~41 days; habitable caps at 100%)
-          const toBarWidth = (hrs: number) => {
-            if (!Number.isFinite(hrs) || hrs > 1000) return barMaxW;
-            const logV = Math.log10(Math.max(0.0001, hrs));
-            const norm = Math.max(0.03, Math.min(1, (logV + 4) / 6.2));
-            return norm * barMaxW;
-          };
-
           const noSuitW = toBarWidth(wItem.unprotectedSeconds / 3600);
           const withSuitW = toBarWidth(wItem.suitedHours);
 
-          // Top thin bar: Unprotected
           ctx.fillStyle = wItem.unprotectedSeconds > 3600 * 100 ? '#10B981' : '#FF0055';
           ctx.fillRect(barAreaX, ry + 5, noSuitW, 6);
 
-          // Bottom bar: With Suit
           ctx.fillStyle =
             wItem.suitedHours > 1000
               ? '#00FF66'
@@ -402,7 +516,7 @@ export const PlanetarySurvivalLab: React.FC = () => {
                 : '#00E5FF';
           ctx.fillRect(barAreaX, ry + 13, withSuitW, 9);
 
-          ctx.fillStyle = '#94A3B8';
+          ctx.fillStyle = isSelected ? '#FFFFFF' : '#94A3B8';
           ctx.font = '10px monospace';
           ctx.fillText(
             wItem.suitedLabel === 'Habitable (Lifetime)' ? 'Lifetime' : wItem.suitedLabel,
@@ -413,18 +527,17 @@ export const PlanetarySurvivalLab: React.FC = () => {
 
         worldBarHitboxesRef.current = nextHitboxes;
 
-        // Legend at bottom right
         ctx.fillStyle = '#FF0055';
-        ctx.fillRect(barAreaX, height - 24, 14, 6);
+        ctx.fillRect(barAreaX, height - 18, 14, 6);
         ctx.fillStyle = '#E2E8F0';
         ctx.font = '10px monospace';
-        ctx.fillText('No Suit', barAreaX + 18, height - 18);
+        ctx.fillText('No Suit', barAreaX + 18, height - 12);
         ctx.fillStyle = '#00E5FF';
-        ctx.fillRect(barAreaX + 82, height - 24, 14, 6);
+        ctx.fillRect(barAreaX + 82, height - 18, 14, 6);
         ctx.fillStyle = '#E2E8F0';
-        ctx.fillText('With Suit (Click Row)', barAreaX + 100, height - 18);
+        ctx.fillText('With Suit (Click Row)', barAreaX + 100, height - 12);
       } else {
-        // Sub-Tab 2: Off-World ISRU Chemical Pipeline Canvas
+        // Sub-Tab 2: Off-World ISRU Chemical Pipeline Canvas (Glass Vessels & Bubbling Electrolysis!)
         const ir = isruRef.current;
         const stages = ir.pipelineStages;
         const stageW = Math.max(96, Math.floor((width - 68) / 4) - 18);
@@ -443,25 +556,29 @@ export const PlanetarySurvivalLab: React.FC = () => {
 
         const nextStageHitboxes: { idx: number; x: number; y: number; w: number; h: number }[] = [];
 
-        // Flowing molecular streams between stages
-        const streamRate = Math.min(10, Math.max(1, Math.round(ir.effectivePowerKwUsed / 20) + 1));
+        // Flowing dual-line molecular transfer pipes between stages
+        const streamRate = Math.min(10, Math.max(2, Math.round(ir.effectivePowerKwUsed / 20) + 1));
         for (let sIdx = 0; sIdx < 3; sIdx++) {
           const sx1 = 20 + sIdx * (stageW + gap) + stageW;
           const sx2 = 20 + (sIdx + 1) * (stageW + gap);
           const midY = stageY + stageH * 0.5;
-          ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
-          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 8;
           ctx.beginPath();
           ctx.moveTo(sx1, midY);
           ctx.lineTo(sx2, midY);
           ctx.stroke();
 
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.5)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
           for (let p = 0; p < streamRate; p++) {
             const frac = ((t * (1.2 + ir.effectivePowerKwUsed / 120) + p / streamRate) % 1 + 1) % 1;
             const mx = sx1 + (sx2 - sx1) * frac;
-            const my = midY + Math.sin(frac * Math.PI * 2 + p) * 3;
+            const my = midY + Math.sin(frac * Math.PI * 2 + p) * 2;
             const mRgb = sIdx === 2 ? (p % 2 === 0 ? '0, 255, 102' : '255, 230, 0') : '0, 229, 255';
-            drawAdditiveGlowDot(ctx, mx, my, 8, mRgb, 0.92);
+            drawAdditiveGlowDot(ctx, mx, my, 7.5, mRgb, 0.92);
           }
         }
 
@@ -471,12 +588,23 @@ export const PlanetarySurvivalLab: React.FC = () => {
           nextStageHitboxes.push({ idx, x: sx, y: stageY, w: stageW, h: stageH });
 
           ctx.fillStyle = isSel ? 'rgba(0, 229, 255, 0.16)' : '#0B1220';
-          ctx.strokeStyle = isSel ? '#FFE600' : '#00E5FF';
-          ctx.lineWidth = isSel ? 2.5 : 1.5;
           ctx.beginPath();
           ctx.roundRect(sx, stageY, stageW, stageH, 6);
           ctx.fill();
-          ctx.stroke();
+          drawGlassVessel(ctx, sx, stageY, stageW, stageH, {
+            ticks: 3,
+            borderColor: isSel ? '#FFE600' : '#00E5FF',
+            radius: 6,
+          });
+
+          // Mini rising bubbles inside Electrolysis cell (idx === 2)
+          if (idx === 2) {
+            for (let b = 0; b < 5; b++) {
+              const bx = sx + 22 + b * (stageW * 0.16);
+              const by = stageY + stageH - 12 - ((t * 36 + b * 22) % 44);
+              drawAdditiveGlowDot(ctx, bx, by, 3, b % 2 === 0 ? '0, 255, 102' : '255, 230, 0', 0.72);
+            }
+          }
 
           ctx.fillStyle = isSel ? '#FFE600' : '#00E5FF';
           ctx.font = 'bold 11px monospace';
@@ -499,60 +627,58 @@ export const PlanetarySurvivalLab: React.FC = () => {
 
         stageHitboxesRef.current = nextStageHitboxes;
 
-        // Bottom Product Tank Visuals: H2O, O2, H2, CH4
+        // Bottom Graduated Glass Product Tanks with Sloshing Liquid Waves: H2O, O2, H2, CH4
         const tanks = [
-          {
-            label: 'H₂O WATER',
-            val: `${ir.waterLitersPerDay.toFixed(1)} L/d`,
-            ratio: Math.min(1, ir.waterLitersPerDay / 450),
-            color: '#38BDF8',
-          },
-          {
-            label: 'O₂ OXYGEN',
-            val: `${ir.oxygenKgPerDay.toFixed(1)} kg/d`,
-            ratio: Math.min(1, ir.oxygenKgPerDay / 450),
-            color: '#00FF66',
-          },
-          {
-            label: 'H₂ HYDROGEN',
-            val: `${ir.hydrogenKgPerDay.toFixed(1)} kg/d`,
-            ratio: Math.min(1, ir.hydrogenKgPerDay / 85),
-            color: '#FFE600',
-          },
-          {
-            label: 'CH₄ METHANE',
-            val: `${ir.methaneKgPerDay.toFixed(1)} kg/d`,
-            ratio: Math.min(1, ir.methaneKgPerDay / 120),
-            color: '#FF0055',
-          },
+          { label: 'H₂O WATER', val: `${ir.waterLitersPerDay.toFixed(1)} L/d`, ratio: Math.min(1, ir.waterLitersPerDay / 450), color: '#38BDF8', rgb: '56, 189, 248' },
+          { label: 'O₂ OXYGEN', val: `${ir.oxygenKgPerDay.toFixed(1)} kg/d`, ratio: Math.min(1, ir.oxygenKgPerDay / 450), color: '#00FF66', rgb: '0, 255, 102' },
+          { label: 'H₂ HYDROGEN', val: `${ir.hydrogenKgPerDay.toFixed(1)} kg/d`, ratio: Math.min(1, ir.hydrogenKgPerDay / 85), color: '#FFE600', rgb: '255, 230, 0' },
+          { label: 'CH₄ METHANE', val: `${ir.methaneKgPerDay.toFixed(1)} kg/d`, ratio: Math.min(1, ir.methaneKgPerDay / 120), color: '#FF0055', rgb: '255, 0, 85' },
         ];
 
         const tankW = Math.floor((width - 40 - 36) / 4);
-        const tankY = 228;
-        const tankH = 118;
+        const tankY = 224;
+        const tankH = 122;
 
         tanks.forEach((tk, idx) => {
           const tx = 20 + idx * (tankW + 12);
-          ctx.fillStyle = '#070B14';
-          ctx.strokeStyle = tk.color;
-          ctx.lineWidth = 1.5;
+          ctx.fillStyle = '#060A13';
           ctx.fillRect(tx, tankY, tankW, tankH);
-          ctx.strokeRect(tx, tankY, tankW, tankH);
 
-          // Animated fill wave inside tank
-          const fillH = Math.max(4, Math.floor((tankH - 36) * tk.ratio));
+          // Animated wavy liquid level inside tank
+          const fillH = Math.max(8, Math.floor((tankH - 44) * tk.ratio));
+          const topY = tankY + tankH - 2 - fillH;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(tx + 2, tankY + 2, tankW - 4, tankH - 4);
+          ctx.clip();
           ctx.fillStyle = tk.color;
-          ctx.globalAlpha = 0.28 + 0.06 * Math.sin(t * 2.5 + idx);
-          ctx.fillRect(tx + 2, tankY + tankH - 2 - fillH, tankW - 4, fillH);
+          ctx.globalAlpha = 0.34;
+          ctx.beginPath();
+          ctx.moveTo(tx, topY);
+          for (let wx = 0; wx <= tankW; wx += 10) {
+            ctx.lineTo(tx + wx, topY + Math.sin(t * 3.8 + wx * 0.08 + idx) * 2.5);
+          }
+          ctx.lineTo(tx + tankW, tankY + tankH);
+          ctx.lineTo(tx, tankY + tankH);
+          ctx.closePath();
+          ctx.fill();
           ctx.globalAlpha = 1;
+          ctx.strokeStyle = tk.color;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(tx + 2, topY);
+          ctx.lineTo(tx + tankW - 2, topY);
+          ctx.stroke();
+          ctx.restore();
+
+          drawGlassVessel(ctx, tx, tankY, tankW, tankH, { ticks: 4, borderColor: tk.color, radius: 4, lip: true });
 
           ctx.fillStyle = tk.color;
           ctx.font = 'bold 10px monospace';
-          ctx.fillText(tk.label, tx + 8, tankY + 18);
-
+          ctx.fillText(tk.label, tx + 10, tankY + 18);
           ctx.fillStyle = '#FFFFFF';
           ctx.font = 'bold 14px monospace';
-          ctx.fillText(tk.val, tx + 8, tankY + 42);
+          ctx.fillText(tk.val, tx + 10, tankY + 42);
         });
 
         drawCanvasTag(
@@ -692,7 +818,8 @@ export const PlanetarySurvivalLab: React.FC = () => {
                           setTempOffsetC(0);
                           setPressureScale(1.0);
                         }}
-                        className={`px-2.5 py-2 text-left font-mono text-[11px] border-2 border-black cursor-pointer transition-colors ${
+                        aria-pressed={active}
+                        className={`px-2.5 py-2 text-left font-mono text-[11px] border-2 border-black cursor-pointer ${
                           active
                             ? 'bg-[#FFE600] text-black font-bold shadow-[2px_2px_0px_#000]'
                             : 'bg-canvas-sub text-text-secondary hover:text-white'

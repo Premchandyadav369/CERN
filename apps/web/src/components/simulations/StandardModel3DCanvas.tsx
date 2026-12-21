@@ -56,6 +56,8 @@ export const StandardModel3DCanvas: React.FC<StandardModel3DCanvasProps> = ({
     const h = container.clientHeight || 300;
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.22;
     renderer.setClearColor(0x050811, 1);
 
     container.innerHTML = '';
@@ -64,11 +66,14 @@ export const StandardModel3DCanvas: React.FC<StandardModel3DCanvasProps> = ({
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 80);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const dirLight = new THREE.DirectionalLight(0x00e5ff, 1.3);
+    scene.add(new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.85));
+    const dirLight = new THREE.DirectionalLight(0x00e5ff, 1.55);
     dirLight.position.set(5, 8, 6);
     scene.add(dirLight);
-    const pointLight = new THREE.PointLight(0xff0055, 1.5, 18);
+    const rimLight = new THREE.DirectionalLight(0xfbbf24, 0.75);
+    rimLight.position.set(-5, 6, -6);
+    scene.add(rimLight);
+    const pointLight = new THREE.PointLight(0xff0055, 1.65, 18);
     pointLight.position.set(-4, -3, 4);
     scene.add(pointLight);
 

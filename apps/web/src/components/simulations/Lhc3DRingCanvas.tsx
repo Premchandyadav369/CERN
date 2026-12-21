@@ -103,23 +103,28 @@ export const Lhc3DRingCanvas: React.FC<Lhc3DRingCanvasProps> = ({
     const height = container.clientHeight || 380;
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
     renderer.setClearColor(0x050811, 1);
 
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050811, 0.025);
+    scene.fog = new THREE.FogExp2(0x050811, 0.022);
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
 
-    // Lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.6);
-    scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0x00e5ff, 1.4);
+    // Cinematic 3-point + hemisphere lighting contrast
+    const hemi = new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.75);
+    scene.add(hemi);
+    const keyLight = new THREE.DirectionalLight(0x00e5ff, 1.75);
     keyLight.position.set(10, 15, 10);
     scene.add(keyLight);
-    const accentLight = new THREE.PointLight(0xff0055, 2.0, 25);
+    const rimLight = new THREE.DirectionalLight(0xfbbf24, 0.9);
+    rimLight.position.set(-12, 8, -10);
+    scene.add(rimLight);
+    const accentLight = new THREE.PointLight(0xff0055, 2.2, 26);
     accentLight.position.set(0, 3, 0);
     scene.add(accentLight);
 

@@ -500,3 +500,242 @@ export function createPlasmaWaveShaderMaterial(
     `,
   });
 }
+
+// ============================================================================
+// High-Craft 2D Instrument & Material Primitives (Zero External Dependencies)
+// ============================================================================
+
+/**
+ * Renders a 3D-lit sphere with radial diffuse falloff, crisp specular glint,
+ * ambient rim lighting, and optional outer bloom — turns flat dots into tactile orbs.
+ */
+export function drawShadedSphere(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  baseColor: string,
+  highlightColor = '#FFFFFF',
+  rimColor?: string,
+  outlineColor = 'rgba(2, 6, 23, 0.85)'
+) {
+  const rad = Math.max(1.5, r);
+  ctx.save();
+  const lx = x - rad * 0.34;
+  const ly = y - rad * 0.34;
+  const grad = ctx.createRadialGradient(lx, ly, rad * 0.08, x, y, rad);
+  grad.addColorStop(0, highlightColor);
+  grad.addColorStop(0.32, baseColor);
+  grad.addColorStop(1, '#040812');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(x, y, rad, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle Fresnel rim glow on shadow edge
+  if (rimColor) {
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = Math.max(1, rad * 0.09);
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.arc(x, y, rad - ctx.lineWidth * 0.5, Math.PI * 0.15, Math.PI * 0.95);
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = outlineColor;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(x, y, rad, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draws a calibrated lab glassware frame (beaker, cylinder, tank, or chamber)
+ * with specular edge reflections and graduated volume tick marks.
+ */
+export function drawGlassVessel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  options?: {
+    ticks?: number;
+    borderColor?: string;
+    radius?: number;
+    lip?: boolean;
+  }
+) {
+  const ticks = options?.ticks ?? 5;
+  const border = options?.borderColor ?? 'rgba(203, 213, 225, 0.72)';
+  const r = options?.radius ?? 4;
+
+  ctx.save();
+  // Specular vertical glass reflection strips
+  const glassGrad = ctx.createLinearGradient(x, y, x + w, y);
+  glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+  glassGrad.addColorStop(0.14, 'rgba(255, 255, 255, 0.02)');
+  glassGrad.addColorStop(0.84, 'rgba(255, 255, 255, 0.01)');
+  glassGrad.addColorStop(0.95, 'rgba(0, 229, 255, 0.11)');
+  glassGrad.addColorStop(1, 'rgba(255, 255, 255, 0.14)');
+  ctx.fillStyle = glassGrad;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+
+  // Graduated tick marks
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.34)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= ticks; i++) {
+    const ty = y + (i / (ticks + 1)) * h;
+    const len = i % 2 === 0 ? 10 : 6;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, ty);
+    ctx.lineTo(x + 2 + len, ty);
+    ctx.stroke();
+  }
+
+  // Crisp vessel outline
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.stroke();
+
+  if (options?.lip) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y);
+    ctx.lineTo(x + w + 4, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * Renders calibrated plot axes with subtle gridlines, tick marks, and axis labels.
+ */
+export function drawAxisChartFrame(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  xTicks: ReadonlyArray<{ frac: number; label: string }>,
+  yTicks: ReadonlyArray<{ frac: number; label: string }>,
+  xTitle?: string,
+  yTitle?: string
+) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(5, 10, 20, 0.88)';
+  ctx.fillRect(x, y, w, h);
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+  ctx.lineWidth = 0.8;
+  ctx.font = '500 9px monospace';
+
+  yTicks.forEach((tk) => {
+    const py = y + h - tk.frac * h;
+    ctx.beginPath();
+    ctx.moveTo(x, py);
+    ctx.lineTo(x + w, py);
+    ctx.stroke();
+    ctx.fillStyle = '#94A3B8';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tk.label, x - 4, py);
+  });
+
+  xTicks.forEach((tk) => {
+    const px = x + tk.frac * w;
+    ctx.beginPath();
+    ctx.moveTo(px, y);
+    ctx.lineTo(px, y + h);
+    ctx.stroke();
+    ctx.fillStyle = '#94A3B8';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(tk.label, px, y + h + 4);
+  });
+
+  ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+  ctx.lineWidth = 1.25;
+  ctx.strokeRect(x, y, w, h);
+
+  if (xTitle) {
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '600 9.5px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(xTitle, x + w * 0.5, y + h + 16);
+  }
+  if (yTitle) {
+    ctx.save();
+    ctx.translate(x - 28, y + h * 0.5);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '600 9.5px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(yTitle, 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/**
+ * Draws a continuous physical visible-light rainbow spectrum (380 nm – 720 nm).
+ */
+export function drawVisibleSpectrumBar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  alpha = 0.28
+) {
+  ctx.save();
+  const g = ctx.createLinearGradient(x, y, x + w, y);
+  g.addColorStop(0.0, '#4C1D95');
+  g.addColorStop(0.14, '#6366F1');
+  g.addColorStop(0.28, '#0EA5E9');
+  g.addColorStop(0.45, '#10B981');
+  g.addColorStop(0.60, '#EAB308');
+  g.addColorStop(0.76, '#F97316');
+  g.addColorStop(1.0, '#DC2626');
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+
+/**
+ * Deterministic seeded deep-space twinkling starfield for orbital & planetary horizons.
+ */
+export function drawLuminousStarfield(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  t: number,
+  count = 48,
+  seed = 17
+) {
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const sx = x + ((Math.sin(i * 12.9898 + seed) * 43758.5453) % 1 + 1) % 1 * w;
+    const sy = y + ((Math.sin(i * 78.233 + seed * 1.7) * 28345.123) % 1 + 1) % 1 * h;
+    const twinkle = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * (1.2 + (i % 5) * 0.45) + i * 2.1), 2);
+    const sz = i % 7 === 0 ? 1.8 : i % 3 === 0 ? 1.25 : 0.85;
+    ctx.fillStyle = i % 9 === 0 ? `rgba(186,230,253,${twinkle})` : i % 11 === 0 ? `rgba(254,240,138,${twinkle})` : `rgba(255,255,255,${twinkle})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, sz, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}

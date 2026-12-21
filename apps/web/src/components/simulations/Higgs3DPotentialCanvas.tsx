@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { evaluateHiggsPotential } from '@cern-x/sim-core';
 import { useGlobalStore } from '@/lib/store';
+import { observeOffscreenVisibility } from '@/lib/cernVisuals';
 import { Rotate3D } from 'lucide-react';
 
 interface Higgs3DPotentialCanvasProps {
@@ -53,6 +54,8 @@ export const Higgs3DPotentialCanvas: React.FC<Higgs3DPotentialCanvasProps> = ({
     const h = container.clientHeight || 280;
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
     renderer.setClearColor(0x050811, 1);
 
     container.innerHTML = '';
@@ -132,15 +135,33 @@ export const Higgs3DPotentialCanvas: React.FC<Higgs3DPotentialCanvasProps> = ({
     scene.add(hatWireMesh);
 
     // Golden Higgs Vacuum Sphere rolling into the valley
-    const ballGeo = new THREE.SphereGeometry(0.22, 24, 24);
+    const ballGeo = new THREE.SphereGeometry(0.22, 28, 28);
     const ballMat = new THREE.MeshStandardMaterial({
       color: 0xffe600,
-      emissive: 0x996600,
-      roughness: 0.2,
-      metalness: 0.7,
+      emissive: 0xb45309,
+      emissiveIntensity: 0.65,
+      roughness: 0.18,
+      metalness: 0.78,
     });
     const ballMesh = new THREE.Mesh(ballGeo, ballMat);
     scene.add(ballMesh);
+
+    // Glowing Goldstone minimum valley halo ring
+    const haloGeo = new THREE.TorusGeometry(2.4, 0.032, 12, 64);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0x00ff66,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+    });
+    const haloRing = new THREE.Mesh(haloGeo, haloMat);
+    haloRing.rotation.x = Math.PI / 2;
+    scene.add(haloRing);
+
+    let isVisible = true;
+    const stopVis = observeOffscreenVisibility(container, (v) => {
+      isVisible = v;
+    });
 
     // Subtle circular floor reference ring
     const floorGrid = new THREE.GridHelper(9, 12, 0x1e293b, 0x0f172a);
@@ -165,6 +186,7 @@ export const Higgs3DPotentialCanvas: React.FC<Higgs3DPotentialCanvasProps> = ({
 
     const animate = () => {
       raf = requestAnimationFrame(animate);
+      if (!isVisible) return;
       const { muSqGev2: mu2, lambdaQuartic: lam, vevGev: vev, brokenSymmetry: broken, reduceMotion: red } =
         propsRef.current;
 
@@ -215,6 +237,10 @@ export const Higgs3DPotentialCanvas: React.FC<Higgs3DPotentialCanvasProps> = ({
       const bZ = currentBallR * Math.sin(ballAngle) * SCALE_XZ;
       const bY = Math.max(-0.95, Math.min(2.1, evaluateHiggsPotential(currentBallR, mu2, lam) * SCALE_Y)) + 0.22;
       ballMesh.position.set(bX, bY, bZ);
+      haloRing.visible = broken && currentBallR > 20;
+      const haloScale = Math.max(0.05, (currentBallR * SCALE_XZ) / 2.4);
+      haloRing.scale.set(haloScale, haloScale, 1);
+      haloRing.position.y = bY - 0.16;
 
       // Update camera
       const cs = camRef.current;
@@ -232,12 +258,15 @@ export const Higgs3DPotentialCanvas: React.FC<Higgs3DPotentialCanvasProps> = ({
 
     return () => {
       cancelAnimationFrame(raf);
+      stopVis();
       resizeObs.disconnect();
       hatGeo.dispose();
       hatMat.dispose();
       hatWireMat.dispose();
       ballGeo.dispose();
       ballMat.dispose();
+      haloGeo.dispose();
+      haloMat.dispose();
       renderer.dispose();
     };
   }, []);

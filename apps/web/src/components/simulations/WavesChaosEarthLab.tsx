@@ -20,6 +20,7 @@ import {
   drawCanvasTag,
   drawCernGridBackdrop,
   drawPhosphorCurve,
+  drawShadedSphere,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
 } from '@/lib/cernVisuals';
@@ -230,16 +231,16 @@ export const WavesChaosEarthLab: React.FC = () => {
           drawAdditiveGlowDot(ctx, px + fr.x1B * armScale, py + fr.y1B * armScale, 7, '255, 0, 85', 0.85);
           drawAdditiveGlowDot(ctx, px + fr.x2B * armScale, py + fr.y2B * armScale, 9, '255, 0, 85', 0.95);
 
-          // Pendulum A (Nominal - Cyan)
+          // Pendulum A (Nominal - Cyan) with shaded metallic pivot & bobs
           drawPhosphorCurve(ctx, [{ x: px, y: py }, { x: px + fr.x1A * armScale, y: py + fr.y1A * armScale }, { x: px + fr.x2A * armScale, y: py + fr.y2A * armScale }], '#00E5FF', 2.6, 0.95);
-          drawAdditiveGlowDot(ctx, px + fr.x1A * armScale, py + fr.y1A * armScale, 7, '0, 229, 255', 0.95);
-          drawAdditiveGlowDot(ctx, px + fr.x2A * armScale, py + fr.y2A * armScale, 9, '255, 230, 0', 0.95);
+          drawShadedSphere(ctx, px, py, 5.5, '#94A3B8');
+          drawShadedSphere(ctx, px + fr.x1A * armScale, py + fr.y1A * armScale, 6.2, '#00E5FF');
+          drawShadedSphere(ctx, px + fr.x2A * armScale, py + fr.y2A * armScale, 7.5, '#FFE600');
           drawCanvasTag(ctx, px, 24, `TWIN DOUBLE PENDULUM · t=${fr.t.toFixed(1)}s · Δr=${fr.separationM.toFixed(2)} m`, '#FFE600', 'center');
         }
       } else if (subTab === 'seismic-core') {
         const cx = w * 0.5, rEarth = 104, rOuterCore = 56, rInnerCore = 22;
-        ctx.fillStyle = '#0F172A'; ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cx, cy, rEarth, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawShadedSphere(ctx, cx, cy, rEarth, '#0F172A', '#334155', '#38BDF8');
         // Highlight 104-180 deg S-wave core shadow wedge subtly
         ctx.fillStyle = seismicWave === 'S' ? 'rgba(239, 68, 68, 0.14)' : 'rgba(56, 189, 248, 0.08)';
         ctx.beginPath();

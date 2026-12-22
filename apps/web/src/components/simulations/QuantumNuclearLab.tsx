@@ -21,6 +21,7 @@ import {
   drawCanvasTag,
   drawCernGridBackdrop,
   drawPhosphorCurve,
+  drawShadedSphere,
   drawVectorArrow,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
@@ -286,7 +287,8 @@ export const QuantumNuclearLab: React.FC = () => {
         const projY = cy - bloch.rz * radius + bloch.rx * radius * 0.28;
         const vecColor = bloch.isEntangled ? '#C084FC' : '#FFE600';
         drawVectorArrow(ctx, cx, cy, projX, projY, vecColor, 3.0, 8);
-        drawAdditiveGlowDot(ctx, projX, projY, 13, bloch.isEntangled ? '192, 132, 252' : '255, 230, 0', 0.95);
+        drawAdditiveGlowDot(ctx, projX, projY, 15, bloch.isEntangled ? '192, 132, 252' : '255, 230, 0', 0.85);
+        drawShadedSphere(ctx, projX, projY, 6, bloch.isEntangled ? '#C084FC' : '#FFE600');
         if (bloch.isEntangled) {
           drawCanvasTag(ctx, cx, 24, bloch.bellStateLabel, '#C084FC', 'center');
         }

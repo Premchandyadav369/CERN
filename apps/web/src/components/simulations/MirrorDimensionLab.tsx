@@ -60,20 +60,22 @@ export const MirrorDimensionLab: React.FC = () => {
     const h = container.clientHeight || 280;
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.24;
     renderer.setClearColor(0x060210, 1);
 
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x060210, 0.055);
+    scene.fog = new THREE.FogExp2(0x060210, 0.048);
     const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 100);
 
-    scene.add(new THREE.AmbientLight(0xd8b4fe, 0.7));
-    const goldLight = new THREE.PointLight(0xffb000, 3.0, 22);
+    scene.add(new THREE.HemisphereLight(0xd8b4fe, 0x090418, 0.85));
+    const goldLight = new THREE.PointLight(0xffb000, 3.3, 24);
     goldLight.position.set(3, 3, 4);
     scene.add(goldLight);
-    const cyanLight = new THREE.PointLight(0x00e5ff, 2.5, 22);
+    const cyanLight = new THREE.PointLight(0x00e5ff, 2.8, 24);
     cyanLight.position.set(-4, -2, 3);
     scene.add(cyanLight);
 

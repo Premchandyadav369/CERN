@@ -22,6 +22,7 @@ import {
   drawAdditiveGlowDot,
   drawCanvasTag,
   drawCernGridBackdrop,
+  drawGlassVessel,
   drawPhosphorCurve,
   drawVectorArrow,
   observeOffscreenVisibility,
@@ -275,10 +276,19 @@ export const CernFrontiersLab: React.FC = () => {
         drawAdditiveGlowDot(ctx, ipX, cy, 18, '255, 230, 0', 0.9);
         drawCanvasTag(ctx, ipX, cy + 26, 'IP COLLISION', '#FFE600', 'center');
 
-        // 100-480m Rock Shielding Wall
-        ctx.fillStyle = 'rgba(51, 65, 85, 0.65)';
-        ctx.strokeStyle = '#64748B';
+        // 100-480m Layered Swiss Rock Shielding Wall
+        ctx.fillStyle = 'rgba(51, 65, 85, 0.72)';
         ctx.fillRect(rockX, 44, rockW, h - 108);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        for (let ry = 56; ry < h - 70; ry += 18) {
+          ctx.beginPath();
+          ctx.moveTo(rockX + 2, ry);
+          ctx.lineTo(rockX + rockW - 2, ry + Math.sin(ry * 0.1) * 3);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.6;
         ctx.strokeRect(rockX, 44, rockW, h - 108);
         drawCanvasTag(
           ctx,
@@ -319,12 +329,11 @@ export const CernFrontiersLab: React.FC = () => {
           drawPhosphorCurve(ctx, [{ x: vx, y: cy }, { x: w - 38, y: cy + 26 }], '#FF0055', 2.0);
         }
       } else if (subTab === 'na62-kaon') {
-        // Upstream Kaon GTK + 65m Vacuum Decay Tank + Downsteam LKr / MUV3
+        // Upstream Kaon GTK + 65m Specular Vacuum Decay Tank + Downstream LKr / MUV3
         const x1 = 42, xTank = w * 0.22, tankW = w * 0.42, xRich = w * 0.72;
         ctx.fillStyle = 'rgba(0, 229, 255, 0.08)';
-        ctx.strokeStyle = '#38BDF8';
         ctx.fillRect(xTank, cy - 36, tankW, 72);
-        ctx.strokeRect(xTank, cy - 36, tankW, 72);
+        drawGlassVessel(ctx, xTank, cy - 36, tankW, 72, { ticks: 4, borderColor: '#38BDF8', radius: 4 });
         drawCanvasTag(ctx, xTank + tankW / 2, cy - 48, '65m VACUUM DECAY TANK', '#38BDF8', 'center');
 
         // GTK + Cedar Cherenkov bars

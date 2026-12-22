@@ -16,6 +16,7 @@ import {
   drawAdditiveGlowDot,
   drawCanvasTag,
   drawCernGridBackdrop,
+  drawLuminousStarfield,
   drawPhosphorCurve,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
@@ -177,14 +178,8 @@ export const SolarSystemLab: React.FC = () => {
           showScanlines: true,
         });
 
-        // Subtle starfield
-        for (let s = 0; s < 58; s++) {
-          const sx = ((s * 131 + 23) % (w - 30)) + 15;
-          const sy = ((s * 83 + 17) % (h - 70)) + 20;
-          const tw = 0.25 + 0.35 * Math.sin(t * 1.4 + s);
-          ctx.fillStyle = `rgba(226, 232, 240, ${Math.max(0.12, tw)})`;
-          ctx.fillRect(sx, sy, s % 5 === 0 ? 2 : 1.3, s % 5 === 0 ? 2 : 1.3);
-        }
+        // Crisp twinkling deep-space parallax starfield
+        drawLuminousStarfield(ctx, 10, 10, w - 20, h - 60, t, 84, 77);
 
         const cx = w * 0.5;
         const cy = h * 0.46;

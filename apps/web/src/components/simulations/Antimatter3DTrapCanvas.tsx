@@ -63,6 +63,8 @@ export const Antimatter3DTrapCanvas: React.FC<Antimatter3DTrapCanvasProps> = ({
     const h = container.clientHeight || 300;
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.22;
     renderer.setClearColor(0x050811, 1);
 
     container.innerHTML = '';
@@ -71,10 +73,13 @@ export const Antimatter3DTrapCanvas: React.FC<Antimatter3DTrapCanvasProps> = ({
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 80);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-    const keyLight = new THREE.DirectionalLight(0xff0055, 1.2);
+    scene.add(new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xff0055, 1.5);
     keyLight.position.set(6, 9, 8);
     scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x00e5ff, 0.9);
+    rimLight.position.set(-6, 4, -6);
+    scene.add(rimLight);
 
     const disposables: Array<{ dispose: () => void }> = [];
     const glowTex = createThreeGlowTexture(64);

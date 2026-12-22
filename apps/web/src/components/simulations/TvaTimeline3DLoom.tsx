@@ -61,19 +61,24 @@ export const TvaTimeline3DLoom: React.FC<TvaTimeline3DLoomProps> = ({
     const h = container.clientHeight || 280;
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.24;
     renderer.setClearColor(0x0b0502, 1);
 
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0b0502, 0.055);
+    scene.fog = new THREE.FogExp2(0x0b0502, 0.048);
     const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 100);
 
-    scene.add(new THREE.AmbientLight(0xffdca8, 0.7));
-    const coreLight = new THREE.PointLight(0xffb000, 3.2, 24);
+    scene.add(new THREE.HemisphereLight(0xffdca8, 0x1c0d04, 0.85));
+    const coreLight = new THREE.PointLight(0xffb000, 3.6, 26);
     coreLight.position.set(0, 0, 0);
     scene.add(coreLight);
+    const rimLight = new THREE.DirectionalLight(0x00e5ff, 0.65);
+    rimLight.position.set(-5, 6, -5);
+    scene.add(rimLight);
 
     const disposables: Array<{ dispose: () => void }> = [];
     const glowTex = createThreeGlowTexture(64);

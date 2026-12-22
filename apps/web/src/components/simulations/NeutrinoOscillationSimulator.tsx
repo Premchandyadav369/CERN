@@ -8,8 +8,10 @@ import { MathFormula } from '@/components/ui/MathFormula';
 import { useGlobalStore } from '@/lib/store';
 import {
   drawAdditiveGlowDot,
+  drawCanvasTag,
   drawCernGridBackdrop,
   drawPhosphorCurve,
+  drawShadedSphere,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
 } from '@/lib/cernVisuals';
@@ -148,8 +150,11 @@ export const NeutrinoOscillationSimulator: React.FC = () => {
       drawFlavorWave('mu', '#00E5FF', 0.95);
 
       // Source & Far Detector Anchor Portals
-      drawAdditiveGlowDot(ctx, padX, cy, 18, '0, 229, 255', 0.8);
-      drawAdditiveGlowDot(ctx, padX + spanW, cy, 20, '255, 0, 85', 0.8);
+      drawAdditiveGlowDot(ctx, padX, cy, 22, '0, 229, 255', 0.65);
+      drawShadedSphere(ctx, padX, cy, 8, '#00E5FF');
+      drawAdditiveGlowDot(ctx, padX + spanW, cy, 24, '255, 0, 85', 0.65);
+      drawShadedSphere(ctx, padX + spanW, cy, 9, '#FF0055');
+      drawCanvasTag(ctx, padX + spanW * 0.5, h * 0.24 - 10, `EARTH ROCK BASELINE L = ${distanceKm.toFixed(distanceKm < 5 ? 2 : 0)} km`, '#94A3B8', 'center');
 
       // Travelling Quantum Superposition Wavepacket
       const pktFrac = isPlaying && !reduceMotion ? ((phaseShift * 0.028) % 1) : 1.0;

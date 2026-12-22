@@ -20,7 +20,9 @@ import {
   drawAdditiveGlowDot,
   drawCanvasTag,
   drawCernGridBackdrop,
+  drawLuminousStarfield,
   drawPhosphorCurve,
+  drawShadedSphere,
   drawVectorArrow,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
@@ -212,9 +214,11 @@ export const SpaceMissionsLab: React.FC = () => {
         ctx.stroke();
         drawCanvasTag(ctx, mapX, 22, '2D LAUNCH WINDOW PORKCHOP (C3 km²/s²)', '#00E5FF', 'left');
 
-        // Right: Heliocentric Departure Transfer Ellipse
+        // Right: Heliocentric Departure Transfer Ellipse with Starfield & Shaded Sun
+        drawLuminousStarfield(ctx, w * 0.5, 0, w * 0.5, h - 50, t, 36, 101);
         const sx = w * 0.74, rEarth = 48, rTarg = 86;
-        drawAdditiveGlowDot(ctx, sx, cy, 18, '251, 191, 36', 0.95);
+        drawAdditiveGlowDot(ctx, sx, cy, 24, '251, 191, 36', 0.85);
+        drawShadedSphere(ctx, sx, cy, 13, '#F59E0B', '#FEF9C3', '#FACC15', 'rgba(0,0,0,0)');
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
         ctx.beginPath(); ctx.arc(sx, cy, rEarth, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = 'rgba(249, 115, 22, 0.45)';
@@ -230,10 +234,17 @@ export const SpaceMissionsLab: React.FC = () => {
         const shipPos = transferPts[Math.floor(((t * 0.35) % 1) * (transferPts.length - 1))];
         drawAdditiveGlowDot(ctx, shipPos.x, shipPos.y, 8, '0, 229, 255', 0.95);
         drawCanvasTag(ctx, sx, 22, porkchop.windowStatus, porkchop.phaseAlignmentScorePct > 75 ? '#00FF66' : '#FBBF24', 'center');
+        // Porkchop contour mini axis labels
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('← Early   Launch Offset (days)   Late →', mapX + mapW * 0.5, mapY + mapH + 12);
       } else if (subTab === 'artemis-lunar') {
+        drawLuminousStarfield(ctx, 0, 0, w, h - 50, t, 46, 202);
         const ex = w * 0.16, mx = w * 0.48;
-        drawAdditiveGlowDot(ctx, ex, cy, 24, '56, 189, 248', 0.85);
-        drawAdditiveGlowDot(ctx, mx, cy, 16, '226, 232, 240', 0.7);
+        drawAdditiveGlowDot(ctx, ex, cy, 30, '56, 189, 248', 0.55);
+        drawShadedSphere(ctx, ex, cy, 18, '#0284C7', '#E0F2FE', '#38BDF8');
+        drawShadedSphere(ctx, mx, cy, 12, '#94A3B8', '#F8FAFC', '#CBD5E1');
         const fig8 = Array.from({ length: 48 }, (_, i) => {
           const u = (i / 47) * Math.PI * 2;
           return { x: (ex + mx) / 2 + Math.sin(u) * (mx - ex) * 0.65, y: cy + Math.sin(2 * u) * 34 };
@@ -252,10 +263,11 @@ export const SpaceMissionsLab: React.FC = () => {
         drawAdditiveGlowDot(ctx, lx, landerY + 14, 14, artemis.lunarTouchdownSpeedMs <= 4.5 ? '0, 229, 255' : '239, 68, 68', 0.9);
         drawCanvasTag(ctx, lx, 28, `MOON DESCENT (1.62 m/s²)`, '#FFE600', 'center');
       } else if (subTab === 'rendezvous') {
+        drawLuminousStarfield(ctx, 0, 0, w, h - 50, t, 52, 303);
         const cx = w * 0.5, rISS = 104;
         const rChaser = Math.max(44, rISS - radialDropKm * 0.52);
-        ctx.fillStyle = '#0284C7';
-        ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill();
+        drawAdditiveGlowDot(ctx, cx, cy, 38, '56, 189, 248', 0.42);
+        drawShadedSphere(ctx, cx, cy, 25, '#0284C7', '#E0F2FE', '#38BDF8');
         ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
         ctx.beginPath(); ctx.arc(cx, cy, rISS, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = 'rgba(255, 230, 0, 0.4)';
@@ -329,8 +341,10 @@ export const SpaceMissionsLab: React.FC = () => {
         ctx.closePath(); ctx.fill(); ctx.stroke();
         drawCanvasTag(ctx, mirrorX, cy - 52, `OPTICS ${Math.round(jwst.mirrorTempK)} K · MIRI ${jwst.miriCryoTempK.toFixed(1)} K`, '#00E5FF', 'center');
       } else if (subTab === 'dyson-climate') {
+        drawLuminousStarfield(ctx, 0, 0, w, h - 50, t, 54, 404);
         const sunX = w * 0.28, plX = w * 0.74;
-        drawAdditiveGlowDot(ctx, sunX, cy, 36, '251, 191, 36', 0.95);
+        drawAdditiveGlowDot(ctx, sunX, cy, 44, '251, 191, 36', 0.9);
+        drawShadedSphere(ctx, sunX, cy, 22, '#F59E0B', '#FEF9C3', '#FACC15', 'rgba(0,0,0,0)');
         ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
         ctx.beginPath(); ctx.ellipse(sunX, cy, 62, 46, 0.2, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath(); ctx.ellipse(sunX, cy, 62, 46, -0.5, 0, Math.PI * 2); ctx.stroke();

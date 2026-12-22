@@ -16,6 +16,7 @@ import {
   drawAdditiveGlowDot,
   drawCanvasTag,
   drawCernGridBackdrop,
+  drawShadedSphere,
   drawVectorArrow,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
@@ -176,6 +177,16 @@ export function CollisionEventPlayer() {
         ctx.lineTo(cx + Math.cos(a) * maxR, cy + Math.sin(a) * maxR);
         ctx.stroke();
       }
+      // Subtle detector layer micro-labels along top axis
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.font = '600 8px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ECAL', cx, cy - maxR * 0.46);
+      ctx.fillText('HCAL', cx, cy - maxR * 0.72);
+      ctx.fillText('MUON', cx, cy - maxR * 0.94);
+      // Central beam-crossing luminous vertex bloom
+      drawAdditiveGlowDot(ctx, cx, cy, 18, '255, 230, 0', 0.45);
+      drawShadedSphere(ctx, cx, cy, 3.8, '#FFE600');
 
       // Pileup noise vertex sparkles scaled cleanly by pileupMu
       const pileupDots = Math.min(36, Math.round(currentEvent.pileupMu / 6));

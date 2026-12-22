@@ -10,6 +10,7 @@ import {
   drawAdditiveGlowDot,
   drawCanvasTag,
   drawCernGridBackdrop,
+  drawShadedSphere,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
 } from '@/lib/cernVisuals';
@@ -95,11 +96,8 @@ export const CosmicHistoryLab: React.FC = () => {
               const x = cx + Math.cos(a) * r * spreadX * 1.32;
               const y = cy + Math.sin(a * 1.2) * r * spreadY * 0.85;
               const dotR = ewsb.brokenSymmetry ? 4.8 : 3.4;
-              drawAdditiveGlowDot(ctx, x, y, dotR * 2.8, p.rgb, 0.72);
-              ctx.beginPath();
-              ctx.arc(x, y, dotR, 0, Math.PI * 2);
-              ctx.fillStyle = p.color;
-              ctx.fill();
+              drawAdditiveGlowDot(ctx, x, y, dotR * 3.0, p.rgb, 0.55);
+              drawShadedSphere(ctx, x, y, dotR, p.color, '#FFFFFF', p.color);
             });
           } else {
             // Confined 3-quark Baryon Triplets with gluon flux links

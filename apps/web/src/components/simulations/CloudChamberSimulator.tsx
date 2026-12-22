@@ -92,6 +92,8 @@ export const CloudChamberSimulator: React.FC = () => {
 
   const [source, setSource] = useState<SourceKind>('pair');
   const [magneticFieldT, setMagneticFieldT] = useState<number>(1.5);
+  const bFieldRef = useRef<number>(magneticFieldT);
+  bFieldRef.current = magneticFieldT;
   const [momentumGev, setMomentumGev] = useState<number>(0.12);
   const [running, setRunning] = useState<boolean>(true);
   const [tracks, setTracks] = useState<ChamberTrack[]>([]);
@@ -311,6 +313,15 @@ export const CloudChamberSimulator: React.FC = () => {
         updated.push({ ...tr, progress: nextProgress, alpha: nextAlpha });
       }
       tracksRef.current = updated;
+      // Crisp in-viewport magnetic polarity & click hint overlay
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.72)';
+      ctx.font = '600 9.5px monospace';
+      ctx.textAlign = 'right';
+      const bNow = bFieldRef.current;
+      const bSym = bNow >= 0 ? '⊙ OUT' : '⊗ IN';
+      ctx.fillText(`B_z = ${bNow.toFixed(2)} T (${bSym}) · CLICK TO FIRE`, w - 12, 16);
+      ctx.restore();
     };
     raf = requestAnimationFrame(render);
     return () => {

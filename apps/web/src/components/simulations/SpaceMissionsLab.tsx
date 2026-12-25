@@ -214,9 +214,14 @@ export const SpaceMissionsLab: React.FC = () => {
         ctx.stroke();
         drawCanvasTag(ctx, mapX, 22, '2D LAUNCH WINDOW PORKCHOP (C3 km²/s²)', '#00E5FF', 'left');
 
-        // Right: Heliocentric Departure Transfer Ellipse with Starfield & Shaded Sun
+        // Right: Heliocentric Departure Transfer Ellipse scaled physically by target AU, launch offset, & transit time!
         drawLuminousStarfield(ctx, w * 0.5, 0, w * 0.5, h - 50, t, 36, 101);
-        const sx = w * 0.74, rEarth = 48, rTarg = 86;
+        const sx = w * 0.74;
+        const rEarth = 44;
+        const targetAu = porkTarget === 'moon' ? 1.06 : porkTarget === 'venus' ? 0.72 : porkTarget === 'europa' ? 5.2 : 1.52;
+        const rTarg = porkTarget === 'venus' ? 30 : porkTarget === 'moon' ? 56 : porkTarget === 'europa' ? 104 : 78;
+        const sweepRad = Math.max(0.75 * Math.PI, Math.min(1.65 * Math.PI, (flightDays / 259) * Math.PI));
+        const depAng = -Math.PI + (departOffsetD / 180) * 1.1;
         drawAdditiveGlowDot(ctx, sx, cy, 24, '251, 191, 36', 0.85);
         drawShadedSphere(ctx, sx, cy, 13, '#F59E0B', '#FEF9C3', '#FACC15', 'rgba(0,0,0,0)');
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
@@ -224,16 +229,19 @@ export const SpaceMissionsLab: React.FC = () => {
         ctx.strokeStyle = 'rgba(249, 115, 22, 0.45)';
         ctx.beginPath(); ctx.arc(sx, cy, rTarg, 0, Math.PI * 2); ctx.stroke();
 
-        const transferPts = Array.from({ length: 24 }, (_, i) => {
-          const u = i / 23;
-          const ang = -Math.PI + u * Math.PI;
+        const transferPts = Array.from({ length: 32 }, (_, i) => {
+          const u = i / 31;
+          const ang = depAng + u * sweepRad;
           const r = rEarth + (rTarg - rEarth) * (0.5 - 0.5 * Math.cos(u * Math.PI));
           return { x: sx + Math.cos(ang) * r, y: cy + Math.sin(ang) * r };
         });
         drawPhosphorCurve(ctx, transferPts, porkchop.phaseAlignmentScorePct > 75 ? '#00FF66' : '#FBBF24', 2.2);
-        const shipPos = transferPts[Math.floor(((t * 0.35) % 1) * (transferPts.length - 1))];
+        drawAdditiveGlowDot(ctx, transferPts[0].x, transferPts[0].y, 6, '56, 189, 248', 0.9);
+        drawAdditiveGlowDot(ctx, transferPts[transferPts.length - 1].x, transferPts[transferPts.length - 1].y, 7, '249, 115, 22', 0.9);
+        const shipSpeed = Math.max(0.15, Math.min(0.85, 90 / Math.max(60, flightDays)));
+        const shipPos = transferPts[Math.floor(((t * shipSpeed) % 1) * (transferPts.length - 1))];
         drawAdditiveGlowDot(ctx, shipPos.x, shipPos.y, 8, '0, 229, 255', 0.95);
-        drawCanvasTag(ctx, sx, 22, porkchop.windowStatus, porkchop.phaseAlignmentScorePct > 75 ? '#00FF66' : '#FBBF24', 'center');
+        drawCanvasTag(ctx, sx, 22, `${porkchop.windowStatus} (${targetAu.toFixed(2)} AU)`, porkchop.phaseAlignmentScorePct > 75 ? '#00FF66' : '#FBBF24', 'center');
         // Porkchop contour mini axis labels
         ctx.fillStyle = '#94A3B8';
         ctx.font = '9px monospace';
@@ -252,16 +260,19 @@ export const SpaceMissionsLab: React.FC = () => {
         drawPhosphorCurve(ctx, fig8, artemis.freeReturnSafe ? '#00E5FF' : '#FBBF24', 1.8);
         drawCanvasTag(ctx, (ex + mx) / 2, 28, artemis.freeReturnSafe ? 'FREE-RETURN FIGURE-8 SAFE' : 'TLI OFF FREE-RETURN', '#00E5FF', 'center');
 
-        // Right Pane: Powered Lunar Surface Touchdown (1.622 m/s^2)
+        // Right Pane: Powered Lunar Surface Touchdown scaled physically by altitude, thrust & fuel!
         const lx = w * 0.78, gY = h - 66;
         ctx.fillStyle = '#334155';
         ctx.fillRect(w * 0.62, gY, w * 0.34, 6);
-        const lp = (t * 0.25) % 1;
-        const landerY = 58 + (1 - Math.pow(1 - lp, 2)) * (gY - 82);
+        const altNorm = Math.max(0.18, Math.min(1.0, lunarAltM / 3000));
+        const lp = (t * (0.18 + Math.max(0.05, artemis.lunarTouchdownSpeedMs * 0.025))) % 1;
+        const topY = gY - 26 - altNorm * (gY - 84);
+        const landerY = topY + (1 - Math.pow(1 - lp, 2)) * (gY - 24 - topY);
         ctx.fillStyle = '#E2E8F0';
         ctx.fillRect(lx - 9, landerY - 12, 18, 22);
-        drawAdditiveGlowDot(ctx, lx, landerY + 14, 14, artemis.lunarTouchdownSpeedMs <= 4.5 ? '0, 229, 255' : '239, 68, 68', 0.9);
-        drawCanvasTag(ctx, lx, 28, `MOON DESCENT (1.62 m/s²)`, '#FFE600', 'center');
+        const plumeR = Math.max(6, Math.min(28, 6 + (lunarThrustKn / 80) * 18));
+        drawAdditiveGlowDot(ctx, lx, landerY + 14, plumeR, artemis.lunarTouchdownSpeedMs <= 4.5 ? '0, 229, 255' : '239, 68, 68', 0.9);
+        drawCanvasTag(ctx, lx, 28, `MOON DESCENT (${lunarAltM}m · ${artemis.lunarTouchdownSpeedMs.toFixed(1)} m/s)`, artemis.lunarTouchdownSpeedMs <= 4.5 ? '#FFE600' : '#EF4444', 'center');
       } else if (subTab === 'rendezvous') {
         drawLuminousStarfield(ctx, 0, 0, w, h - 50, t, 52, 303);
         const cx = w * 0.5, rISS = 104;
@@ -277,7 +288,8 @@ export const SpaceMissionsLab: React.FC = () => {
 
         const angISS = t * 0.7;
         const speedDiff = rdv.catchupDegPerOrbit * 0.015;
-        const angChaser = angISS - 0.55 + ((t * speedDiff) % 0.7);
+        const phaseRad = (phaseLagDeg * Math.PI) / 180;
+        const angChaser = angISS - phaseRad + ((t * speedDiff) % Math.max(0.15, Math.abs(phaseRad) + 0.05));
         const ix = cx + Math.cos(angISS) * rISS, iy = cy + Math.sin(angISS) * rISS;
         const chx = cx + Math.cos(angChaser) * rChaser, chy = cy + Math.sin(angChaser) * rChaser;
         drawAdditiveGlowDot(ctx, ix, iy, 12, '0, 255, 102', 0.95);
@@ -285,7 +297,7 @@ export const SpaceMissionsLab: React.FC = () => {
         drawCanvasTag(ctx, ix + 10, iy, 'ISS TARGET', '#00FF66', 'left');
         drawCanvasTag(ctx, chx + 10, chy, 'DRAGON CHASER', '#FFE600', 'left');
       } else if (subTab === 'oneill-gravity') {
-        const cx = w * 0.5, rad = 96;
+        const cx = w * 0.5, rad = Math.max(48, Math.min(118, 52 + (cylRadiusM / 1000) * 62));
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(t * (cylRpm * 0.45));
@@ -318,17 +330,23 @@ export const SpaceMissionsLab: React.FC = () => {
           drawVectorArrow(ctx, sunX + 26, cy + ray * 18, xRayEnd, cy + ray * 22, 'rgba(253, 224, 71, 0.55)', 1.5, 5);
           drawAdditiveGlowDot(ctx, sunX + 26 + pulse * (xRayEnd - sunX - 26), cy + ray * (18 + 4 * pulse), 4, '253, 224, 71', 0.85);
         }
-        // 5 Stacked Kapton Layers stepping 383 K -> 39 K with warm-to-cryo radiant glow
+        // 5 Stacked Kapton Layers tilt physically with sunPitchDeg and glow with cryo power!
+        const pitchRad = ((sunPitchDeg || 0) * Math.PI) / 180;
+        ctx.save();
+        ctx.translate(w * 0.45, cy);
+        ctx.rotate(pitchRad * 0.65);
         jwst.layerTempsK.forEach((temp, idx) => {
-          const lx = w * 0.36 + idx * 24;
+          const lx = -w * 0.09 + idx * 24;
           const active = idx < layersActive;
           ctx.strokeStyle = !active ? '#1E293B' : idx === 0 ? '#EF4444' : idx === 1 ? '#F97316' : idx === 2 ? '#FBBF24' : idx === 3 ? '#38BDF8' : '#00E5FF';
           ctx.lineWidth = active ? 4.5 : 1.5;
-          ctx.beginPath(); ctx.moveTo(lx, cy - 68 + idx * 4); ctx.lineTo(lx, cy + 68 - idx * 4); ctx.stroke();
-          drawCanvasTag(ctx, lx, cy + 80 - (idx % 2) * 18, `${Math.round(temp)}K`, '#E2E8F0', 'center');
+          ctx.beginPath(); ctx.moveTo(lx, -68 + idx * 4); ctx.lineTo(lx, 68 - idx * 4); ctx.stroke();
+          drawCanvasTag(ctx, lx, 80 - (idx % 2) * 18, `${Math.round(temp)}K`, '#E2E8F0', 'center');
         });
-        // Gold Hex Primary Mirror + Cold Shadow behind Shield
-        drawAdditiveGlowDot(ctx, mirrorX, cy, 42, jwst.cryoOptimal ? '0, 229, 255' : '251, 191, 36', 0.35);
+        ctx.restore();
+        // Gold Hex Primary Mirror + Cold Shadow scaled by cryoPowerPct
+        const cryoGlow = Math.max(0.15, Math.min(0.85, cryoPowerPct / 100));
+        drawAdditiveGlowDot(ctx, mirrorX, cy, 34 + cryoGlow * 22, jwst.cryoOptimal ? '0, 229, 255' : '251, 191, 36', cryoGlow * 0.65);
         ctx.fillStyle = '#FBBF24';
         ctx.strokeStyle = '#00E5FF';
         ctx.lineWidth = 2;
@@ -360,9 +378,10 @@ export const SpaceMissionsLab: React.FC = () => {
         drawCanvasTag(ctx, sunX, 28, `KARDASHEV K = ${dyson.kardashevIndex.toFixed(2)}`, '#FFE600', 'center');
 
         const plCol = planetId === 'venus' ? '251, 191, 36' : planetId === 'mars' ? '249, 115, 22' : '56, 189, 248';
-        drawAdditiveGlowDot(ctx, plX, cy, 42 + Math.min(24, greenhouseTau * 3), plCol, 0.78);
-        ctx.fillStyle = planetId === 'venus' ? '#F59E0B' : planetId === 'mars' ? '#EA580C' : '#0284C7';
-        ctx.beginPath(); ctx.arc(plX, cy, 28, 0, Math.PI * 2); ctx.fill();
+        const albedoBright = Math.max(0.25, Math.min(1.0, albedo + 0.2));
+        drawAdditiveGlowDot(ctx, plX, cy, 40 + Math.min(26, greenhouseTau * 3) + albedo * 14, plCol, 0.35 + albedoBright * 0.55);
+        const plBase = planetId === 'venus' ? '#F59E0B' : planetId === 'mars' ? '#EA580C' : '#0284C7';
+        drawShadedSphere(ctx, plX, cy, 28, plBase, '#FFFFFF', plCol === '251, 191, 36' ? '#FDE68A' : '#E0F2FE');
         drawCanvasTag(ctx, plX, 28, `${planetId.toUpperCase()} T_surf = ${Math.round(dyson.planetSurfaceK)} K (${Math.round(dyson.planetSurfaceK - 273.15)}°C)`, '#00FF66', 'center');
       }
 

@@ -49,13 +49,15 @@ export const CosmicHistoryLab: React.FC = () => {
       : 't > 10⁻⁵ s (Confined Hadrons & Atomic Era)';
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phaseRef = useRef<number>(0);
+  const stateRef = useRef({ isQgpDeconfined, ewsb, thermalScale, reduceMotion });
+  stateRef.current = { isQgpDeconfined, ewsb, thermalScale, reduceMotion };
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     let animId = 0;
-    let phase = 0;
     let isVisible = true;
     const stopVis = observeOffscreenVisibility(canvas, (v) => {
       isVisible = v;
@@ -70,14 +72,16 @@ export const CosmicHistoryLab: React.FC = () => {
     }));
 
     const render = () => {
+      const s = stateRef.current;
       if (isVisible) {
-        if (!reduceMotion) phase += 0.018 * thermalScale;
+        if (!s.reduceMotion) phaseRef.current += 0.018 * s.thermalScale;
+        const phase = phaseRef.current;
         const view = setupHiDpiCanvas(canvas, 540, 270);
         if (view) {
           const { ctx, width: w, height: h } = view;
           drawCernGridBackdrop(ctx, w, h, {
-            accentColor: isQgpDeconfined ? 'rgba(255, 0, 85, 0.06)' : 'rgba(0, 229, 255, 0.06)',
-            bgInner: isQgpDeconfined ? '#160813' : '#071222',
+            accentColor: s.isQgpDeconfined ? 'rgba(255, 0, 85, 0.06)' : 'rgba(0, 229, 255, 0.06)',
+            bgInner: s.isQgpDeconfined ? '#160813' : '#071222',
             bgOuter: '#03060D',
             gridStep: 32,
           });
@@ -87,15 +91,15 @@ export const CosmicHistoryLab: React.FC = () => {
           const spreadX = Math.min(w * 0.34, 185) / 145;
           const spreadY = Math.min(h * 0.3, 86) / 88;
 
-          if (isQgpDeconfined) {
+          if (s.isQgpDeconfined) {
             // Luminous Quark-Gluon Plasma fireball backdrop scales continuously with Temperature!
-            drawAdditiveGlowDot(ctx, cx, cy, Math.min(w, h) * (0.28 + thermalScale * 0.09), ewsb.brokenSymmetry ? '255, 0, 85' : '192, 132, 252', Math.min(0.45, 0.14 + thermalScale * 0.12));
+            drawAdditiveGlowDot(ctx, cx, cy, Math.min(w, h) * (0.28 + s.thermalScale * 0.09), s.ewsb.brokenSymmetry ? '255, 0, 85' : '192, 132, 252', Math.min(0.45, 0.14 + s.thermalScale * 0.12));
             particles.forEach((p, idx) => {
               const a = p.angle + phase * p.speed;
-              const r = p.radius * (0.85 + thermalScale * 0.16) + Math.sin(phase * 1.7 + idx) * (8 + thermalScale * 6);
+              const r = p.radius * (0.85 + s.thermalScale * 0.16) + Math.sin(phase * 1.7 + idx) * (8 + s.thermalScale * 6);
               const x = cx + Math.cos(a) * r * spreadX * 1.32;
               const y = cy + Math.sin(a * 1.2) * r * spreadY * 0.85;
-              const dotR = ewsb.brokenSymmetry ? 4.8 : 3.4;
+              const dotR = s.ewsb.brokenSymmetry ? 4.8 : 3.4;
               drawAdditiveGlowDot(ctx, x, y, dotR * 3.0, p.rgb, 0.55);
               drawShadedSphere(ctx, x, y, dotR, p.color, '#FFFFFF', p.color);
             });
@@ -143,7 +147,7 @@ export const CosmicHistoryLab: React.FC = () => {
             ctx,
             14,
             22,
-            isQgpDeconfined
+            s.isQgpDeconfined
               ? 'FREE QUARK-GLUON PLASMA DECONFINEMENT'
               : 'HADRONIZATION: QUARKS LOCKED INSIDE PROTONS & NEUTRONS',
             '#FFE600',
@@ -154,8 +158,8 @@ export const CosmicHistoryLab: React.FC = () => {
             ctx,
             14,
             h - 18,
-            ewsb.brokenSymmetry
-              ? `Higgs VEV = ${ewsb.vevGev.toFixed(1)} GeV (W/Z/Quarks Massive)`
+            s.ewsb.brokenSymmetry
+              ? `Higgs VEV = ${s.ewsb.vevGev.toFixed(1)} GeV (W/Z/Quarks Massive)`
               : 'Electroweak Symmetry Restored (W/Z/Quarks Massless!)',
             '#E2E8F0',
             'left',
@@ -164,7 +168,7 @@ export const CosmicHistoryLab: React.FC = () => {
         }
       }
 
-      if (!reduceMotion) animId = requestAnimationFrame(render);
+      if (!s.reduceMotion) animId = requestAnimationFrame(render);
     };
 
     render();
@@ -172,7 +176,7 @@ export const CosmicHistoryLab: React.FC = () => {
       cancelAnimationFrame(animId);
       stopVis();
     };
-  }, [isQgpDeconfined, ewsb, thermalScale, reduceMotion]);
+  }, [reduceMotion]);
 
   return (
     <div className="space-y-5">

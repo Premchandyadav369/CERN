@@ -772,7 +772,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           stripTop + 23
         );
       } else if (mode === 'black-hole') {
-        const rsPx = 27;
+        const rsPx = Math.max(18, Math.min(44, 22 + Math.log10(Math.max(1, bhMassSolar)) * 6));
         const photonR = rsPx * 1.5; // 40.5 px
         const shadowR = rsPx * 2.598; // ~70 px critical shadow
 
@@ -910,7 +910,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         drawDial(w * 0.54, oscTop + 25, 1.0, 'EARTH FAR OBSERVER: 100.0% SPEED', '#FFE600');
       } else if (mode === 'kerr-bh') {
         // Kerr Spinning Black Hole Ergosphere Vortex + Penrose Extraction Jets
-        const rgPx = 18;
+        const rgPx = Math.max(13, Math.min(26, 15 + Math.log10(Math.max(1, kerrMassSolar)) * 3.5));
         const horizonR = rgPx * (1 + Math.sqrt(Math.max(0, 1 - kerrSpinAStar * kerrSpinAStar)));
         const ergoRx = rgPx * 2.15;
         const ergoRy = rgPx * (2.15 - kerrSpinAStar * 0.42); // Oblate frame-dragged ergosphere

@@ -1458,6 +1458,11 @@ export const ChemistrySuiteLab: React.FC = () => {
                   max={6}
                   step={1}
                   onChange={(v) => {
+                    if (molPreset !== 'custom') {
+                      const p = MOLECULE_PRESETS[molPreset];
+                      setCustomLones(p?.lones ?? 0);
+                      setChiOuter(p?.chiO ?? 3.44);
+                    }
                     setMolPreset('custom');
                     setCustomBonds(v);
                   }}
@@ -1476,6 +1481,11 @@ export const ChemistrySuiteLab: React.FC = () => {
                   max={3}
                   step={1}
                   onChange={(v) => {
+                    if (molPreset !== 'custom') {
+                      const p = MOLECULE_PRESETS[molPreset];
+                      setCustomBonds(p?.bonds ?? 2);
+                      setChiOuter(p?.chiO ?? 3.44);
+                    }
                     setMolPreset('custom');
                     setCustomLones(v);
                   }}
@@ -1494,6 +1504,11 @@ export const ChemistrySuiteLab: React.FC = () => {
                   max={3.98}
                   step={0.1}
                   onChange={(v) => {
+                    if (molPreset !== 'custom') {
+                      const p = MOLECULE_PRESETS[molPreset];
+                      setCustomBonds(p?.bonds ?? 2);
+                      setCustomLones(p?.lones ?? 0);
+                    }
                     setMolPreset('custom');
                     setChiOuter(v);
                   }}

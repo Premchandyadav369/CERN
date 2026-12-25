@@ -210,12 +210,15 @@ export function AwakeSimulator() {
       ctx.fillRect(cellStartX + 2, cellCenterY - cellHalfH + 2, cellW - 4, cellHalfH * 2 - 4);
 
       const t = animTimeRef.current;
-      const waveK = (2 * Math.PI) / 36;
+      // Plasma wavelength scales physically as λ_p ∝ 1 / sqrt(n_p)
+      const densityScale = Math.sqrt(Math.max(0.5, plasmaDensity_1e14) / 7.0);
+      const lambdaPx = Math.max(18, Math.min(62, 36 / densityScale));
+      const waveK = (2 * Math.PI) / lambdaPx;
 
-      // Self-Modulation Proton Microbunch Train with additive volumetric bloom
-      const numMicrobunches = 18;
+      // Self-Modulation Proton Microbunch Train spaced at λ_p
+      const numMicrobunches = Math.max(8, Math.min(34, Math.ceil(cellW / lambdaPx)));
       for (let i = 0; i < numMicrobunches; i++) {
-        const bunchX = cellStartX + ((i * 36 - t * 38) % cellW + cellW) % cellW;
+        const bunchX = cellStartX + ((i * lambdaPx - t * 38) % cellW + cellW) % cellW;
         const progress = (bunchX - cellStartX) / cellW;
         const bunchRad = Math.max(4, 10 - progress * 3);
         drawAdditiveGlowDot(ctx, bunchX, cellCenterY, bunchRad, '255, 230, 0', 0.88);
@@ -234,8 +237,9 @@ export function AwakeSimulator() {
       drawPhosphorCurve(ctx, upperPts, '#00E5FF', 1.7, 0.92);
       drawPhosphorCurve(ctx, lowerPts, '#FF0055', 1.7, 0.92);
 
-      // Injected Witness Electron Bunch surfing wake
-      const witnessX = cellStartX + (activeZ / 10.0) * cellW;
+      // Injected Witness Electron Bunch shifted longitudinally by injectionPhaseDeg inside wake period!
+      const phaseOffsetPx = ((injectionPhaseDeg - 90) / 360) * lambdaPx;
+      const witnessX = cellStartX + (activeZ / 10.0) * cellW + phaseOffsetPx;
       if (witnessX >= cellStartX && witnessX <= cellEndX) {
         drawAdditiveGlowDot(ctx, witnessX, cellCenterY, 16, '0, 255, 102', 1.0);
         ctx.fillStyle = '#FFFFFF';

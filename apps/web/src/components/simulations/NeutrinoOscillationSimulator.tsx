@@ -69,6 +69,9 @@ export const NeutrinoOscillationSimulator: React.FC = () => {
   );
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phaseShiftRef = useRef<number>(0);
+  const stateRef = useRef({ distanceKm, energyGev, isPlaying, reduceMotion });
+  stateRef.current = { distanceKm, energyGev, isPlaying, reduceMotion };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -78,15 +81,16 @@ export const NeutrinoOscillationSimulator: React.FC = () => {
       isVisible = v;
     });
     let animId = 0;
-    let phaseShift = 0;
 
     const render = () => {
-      if (isPlaying && !reduceMotion && isVisible) {
-        phaseShift += 0.085;
+      const s = stateRef.current;
+      if (s.isPlaying && !s.reduceMotion && isVisible) {
+        phaseShiftRef.current += 0.085;
       }
+      const phaseShift = phaseShiftRef.current;
       const vp = setupHiDpiCanvas(canvas, 620, 260);
       if (!vp || !isVisible) {
-        if (isPlaying && !reduceMotion) animId = requestAnimationFrame(render);
+        if (s.isPlaying && !s.reduceMotion) animId = requestAnimationFrame(render);
         return;
       }
       const { ctx, width: w, height: h } = vp;
@@ -121,7 +125,7 @@ export const NeutrinoOscillationSimulator: React.FC = () => {
       ctx.fillText('CERN SPS TARGET (100% ν_μ)', 14, 22);
       ctx.fillStyle = '#FF0055';
       ctx.textAlign = 'right';
-      ctx.fillText(`FAR DETECTOR (${distanceKm.toFixed(distanceKm < 5 ? 2 : 0)} km)`, w - 14, 22);
+      ctx.fillText(`FAR DETECTOR (${s.distanceKm.toFixed(s.distanceKm < 5 ? 2 : 0)} km)`, w - 14, 22);
       ctx.textAlign = 'left';
 
       // Phosphor Three-Flavor Probability Waveforms
@@ -131,15 +135,15 @@ export const NeutrinoOscillationSimulator: React.FC = () => {
         for (let i = 0; i <= steps; i++) {
           const frac = i / steps;
           const x = padX + frac * spanW;
-          const d = Math.max(0.01, frac * distanceKm);
-          const res = calculateNeutrinoOscillation(d, energyGev);
+          const d = Math.max(0.01, frac * s.distanceKm);
+          const res = calculateNeutrinoOscillation(d, s.energyGev);
           const prob =
             key === 'mu'
               ? res.probNuMuSurvival
               : key === 'tau'
               ? res.probNuMuToNuTau
               : res.probNuMuToNuE;
-          const carrier = Math.sin(frac * 26 - (isPlaying && !reduceMotion ? phaseShift : 0));
+          const carrier = Math.sin(frac * 26 - phaseShift);
           pts.push({ x, y: cy - (prob - 0.5) * 92 + carrier * prob * 14 });
         }
         drawPhosphorCurve(ctx, pts, color, 1.85, baseOpacity);
@@ -154,12 +158,12 @@ export const NeutrinoOscillationSimulator: React.FC = () => {
       drawShadedSphere(ctx, padX, cy, 8, '#00E5FF');
       drawAdditiveGlowDot(ctx, padX + spanW, cy, 24, '255, 0, 85', 0.65);
       drawShadedSphere(ctx, padX + spanW, cy, 9, '#FF0055');
-      drawCanvasTag(ctx, padX + spanW * 0.5, h * 0.24 - 10, `EARTH ROCK BASELINE L = ${distanceKm.toFixed(distanceKm < 5 ? 2 : 0)} km`, '#94A3B8', 'center');
+      drawCanvasTag(ctx, padX + spanW * 0.5, h * 0.24 - 10, `EARTH ROCK BASELINE L = ${s.distanceKm.toFixed(s.distanceKm < 5 ? 2 : 0)} km`, '#94A3B8', 'center');
 
       // Travelling Quantum Superposition Wavepacket
-      const pktFrac = isPlaying && !reduceMotion ? ((phaseShift * 0.028) % 1) : 1.0;
+      const pktFrac = s.isPlaying && !s.reduceMotion ? ((phaseShift * 0.028) % 1) : 1.0;
       const pktX = padX + pktFrac * spanW;
-      const pktRes = calculateNeutrinoOscillation(Math.max(0.01, pktFrac * distanceKm), energyGev);
+      const pktRes = calculateNeutrinoOscillation(Math.max(0.01, pktFrac * s.distanceKm), s.energyGev);
       const rCol = Math.min(255, Math.round(pktRes.probNuMuToNuTau * 255));
       const gCol = Math.min(255, Math.round(pktRes.probNuMuSurvival * 229 + pktRes.probNuMuToNuE * 255));
       const bCol = Math.min(255, Math.round(pktRes.probNuMuSurvival * 255 + pktRes.probNuMuToNuTau * 85));
@@ -171,7 +175,7 @@ export const NeutrinoOscillationSimulator: React.FC = () => {
       ctx.font = 'bold 10px monospace';
       ctx.fillText('Cyan: ν_μ Survival · Magenta: ν_τ Appearance · Green: ν_e Appearance', 14, h - 10);
 
-      if (isPlaying && !reduceMotion) {
+      if (s.isPlaying && !s.reduceMotion) {
         animId = requestAnimationFrame(render);
       }
     };
@@ -181,7 +185,7 @@ export const NeutrinoOscillationSimulator: React.FC = () => {
       cancelAnimationFrame(animId);
       cleanupVis();
     };
-  }, [distanceKm, energyGev, isPlaying, reduceMotion]);
+  }, [isPlaying, reduceMotion]);
 
   const applyPreset = (b: BaselinePreset) => {
     setActivePresetId(b.id);

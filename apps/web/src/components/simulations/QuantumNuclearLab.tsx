@@ -192,29 +192,32 @@ export const QuantumNuclearLab: React.FC = () => {
           ctx.arc(srcX, cy, wr, -0.7, 0.7);
           ctx.stroke();
         }
-        // Barrier with two slits
+        // Barrier with two slits (separation scales visibly with slitSepUm!)
+        const slitHalfGap = Math.max(10, Math.min(54, 8 + (slitSepUm / 80) * 44));
+        const slitTopY = cy - slitHalfGap;
+        const slitBotY = cy + slitHalfGap;
         ctx.fillStyle = '#1E293B';
-        ctx.fillRect(barrierX - 4, 38, 8, cy - 30 - 38);
-        ctx.fillRect(barrierX - 4, cy - 16, 8, 32);
-        ctx.fillRect(barrierX - 4, cy + 30, 8, h - 62 - (cy + 30));
+        ctx.fillRect(barrierX - 4, 38, 8, Math.max(0, slitTopY - 7 - 38));
+        ctx.fillRect(barrierX - 4, slitTopY + 7, 8, Math.max(0, slitBotY - slitTopY - 14));
+        ctx.fillRect(barrierX - 4, slitBotY + 7, 8, Math.max(0, h - 62 - (slitBotY + 7)));
 
         // Which-way glowing detector badge beside upper slit
         if (whichWayPct > 5) {
-          drawAdditiveGlowDot(ctx, barrierX + 12, cy - 23, 11, eraserOn ? '0, 255, 102' : '255, 0, 85', 0.9);
+          drawAdditiveGlowDot(ctx, barrierX + 12, slitTopY, 11, eraserOn ? '0, 255, 102' : '255, 0, 85', 0.9);
           drawCanvasTag(ctx, barrierX, 24, eraserOn ? 'ERASER ON' : 'WHICH-WAY ACTIVE', eraserOn ? '#00FF66' : '#FF0055', 'center');
         }
 
-        // Interfering Huygens wavefronts from upper and lower slits!
-        const slitTopY = cy - 23;
-        const slitBotY = cy + 23;
-        const waveAlpha = whichWayPct > 65 && !eraserOn ? 0.14 : 0.36;
-        for (let wave = 0; wave < 5; wave++) {
-          const wr = 14 + ((t * 44 + wave * 32) % (screenX - barrierX - 10));
-          ctx.strokeStyle = `rgba(0, 229, 255, ${waveAlpha * Math.max(0.15, 1 - wr / (screenX - barrierX))})`;
+        // Interfering Huygens wavefronts scaled in spacing & color by wavelengthNm!
+        const waveStepPx = Math.max(14, Math.min(48, (wavelengthNm / 550) * 28));
+        const waveRgb = wavelengthNm < 490 ? '56, 189, 248' : wavelengthNm < 565 ? '0, 255, 102' : wavelengthNm < 600 ? '251, 191, 36' : '255, 65, 85';
+        const waveAlpha = whichWayPct > 65 && !eraserOn ? 0.14 : 0.38;
+        for (let wave = 0; wave < 6; wave++) {
+          const wr = 14 + ((t * 44 + wave * waveStepPx) % (screenX - barrierX - 10));
+          ctx.strokeStyle = `rgba(${waveRgb}, ${waveAlpha * Math.max(0.15, 1 - wr / (screenX - barrierX))})`;
           ctx.beginPath();
           ctx.arc(barrierX + 4, slitTopY, wr, -0.75, 0.75);
           ctx.stroke();
-          ctx.strokeStyle = `rgba(0, 255, 102, ${waveAlpha * Math.max(0.15, 1 - wr / (screenX - barrierX))})`;
+          ctx.strokeStyle = `rgba(${waveRgb}, ${waveAlpha * Math.max(0.15, 1 - wr / (screenX - barrierX))})`;
           ctx.beginPath();
           ctx.arc(barrierX + 4, slitBotY, wr, -0.75, 0.75);
           ctx.stroke();
@@ -383,20 +386,23 @@ export const QuantumNuclearLab: React.FC = () => {
             ctx.ellipse(cx, cy, rxRing, rxRing * 0.52, 0, 0, Math.PI * 2);
             ctx.stroke();
           });
+          const qGlow = Math.min(0.75, 0.15 + Math.log10(Math.max(1, nuc.fusionGainQ + 1)) * 0.32);
           drawAdditiveGlowDot(
             ctx,
             cx,
             cy,
-            82,
+            68 + Math.min(34, plasmaT * 1.1),
             nuc.ignitionAchieved ? '192, 132, 252' : '56, 189, 248',
-            nuc.ignitionAchieved ? 0.62 : 0.28
+            qGlow
           );
-          for (let p = 0; p < 24; p++) {
-            const ang = t * 2.4 + (p * Math.PI * 2) / 24;
-            const orbitScale = 0.68 + (p % 3) * 0.14;
+          const pCount = Math.max(10, Math.min(54, Math.round(10 + densityE20 * 24)));
+          const pSpeed = 1.0 + Math.sqrt(Math.max(1, plasmaT)) * 0.65;
+          for (let p = 0; p < pCount; p++) {
+            const ang = t * pSpeed + (p * Math.PI * 2) / pCount;
+            const orbitScale = 0.62 + (p % 4) * 0.11;
             const px = cx + Math.cos(ang) * 115 * orbitScale;
             const py = cy + Math.sin(ang) * 58 * orbitScale;
-            drawAdditiveGlowDot(ctx, px, py, 8, nuc.ignitionAchieved ? '255, 230, 0' : '0, 229, 255', 0.92);
+            drawAdditiveGlowDot(ctx, px, py, Math.min(12, 5 + tauS * 1.2), nuc.ignitionAchieved ? '255, 230, 0' : '0, 229, 255', 0.92);
           }
           drawCanvasTag(
             ctx,
@@ -414,7 +420,8 @@ export const QuantumNuclearLab: React.FC = () => {
         drawPhosphorCurve(ctx, [{ x: cx, y: 24 }, { x: cx, y: h - 54 }], '#FF0055', 1.8, 0.55);
 
         const spread = bec.isCondensed ? 14 : 68 * Math.min(1.2, evapNk / 250);
-        for (let a = 0; a < 28; a++) {
+        const atomDrawCount = Math.max(12, Math.min(60, Math.round(8 + atomCountK * 0.45)));
+        for (let a = 0; a < atomDrawCount; a++) {
           const jitter = bec.isCondensed ? Math.sin(t * 2 + a) * 5 : Math.sin(t * 7 + a * 1.9) * spread;
           const ax = cx + jitter * 1.4;
           const ay = cy + Math.cos(t * (bec.isCondensed ? 2 : 6) + a * 1.4) * (spread * 0.72);
@@ -446,18 +453,19 @@ export const QuantumNuclearLab: React.FC = () => {
         drawCanvasTag(ctx, startX, 34, `N(t)/N₀ = ${pet.remainingPct.toFixed(1)}% REMAINING`, '#00E5FF', 'left');
 
         const petX = w * 0.72;
+        const petRingR = Math.max(46, Math.min(104, 38 + (petRadiusMm / 520) * 62));
         ctx.strokeStyle = '#00FF66';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(petX, cy, 78, 0, Math.PI * 2);
+        ctx.arc(petX, cy, petRingR, 0, Math.PI * 2);
         ctx.stroke();
         // Back-to-back 511 keV gamma LOR coincidence lines intersecting clickable F-18 emission spot!
         const vx = petX + petSpot.dx * (w / 650);
         const vy = cy + petSpot.dy * (h / 340);
         const lorAng = t * 0.7;
         const ux = Math.cos(lorAng), uy = Math.sin(lorAng);
-        const xA = vx + ux * 68, yA = vy + uy * 68;
-        const xB = vx - ux * 68, yB = vy - uy * 68;
+        const xA = vx + ux * (petRingR - 6), yA = vy + uy * (petRingR - 6);
+        const xB = vx - ux * (petRingR - 6), yB = vy - uy * (petRingR - 6);
         drawPhosphorCurve(ctx, [{ x: xA, y: yA }, { x: xB, y: yB }], '#FFE600', 1.8);
         drawAdditiveGlowDot(ctx, vx, vy, 11, '255, 0, 85', 0.95);
         drawCanvasTag(ctx, petX, 34, 'PET 511 keV LOR · CLICK RING TO MOVE VERTEX', '#FFE600', 'center');

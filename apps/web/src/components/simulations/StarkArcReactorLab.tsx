@@ -458,7 +458,7 @@ export const StarkArcReactorLab: React.FC = () => {
           drawPhosphorCurve(ctx, pts, hexCol, 2.0, 0.85);
         }
 
-        // Outward Thermal Radiation Vectors T^4
+        // Outward Thermal Radiation Vectors T^4 + Incoming Kinetic Impact Shockwave Arrows (scaled by incomingImpactMj)
         for (let aIdx = 0; aIdx < 6; aIdx++) {
           const a = (aIdx / 6) * Math.PI * 2 + t * 0.3;
           const len = 18 + heatRatio * 34;
@@ -473,6 +473,14 @@ export const StarkArcReactorLab: React.FC = () => {
             5
           );
         }
+        const impactNorm = Math.max(0.1, Math.min(1.0, incomingImpactMj / 120));
+        const blastX = cx - 165 + ((t * (1.2 + impactNorm * 1.4)) % 1) * 72;
+        drawVectorArrow(ctx, blastX - 28 * impactNorm - 18, cy, blastX, cy, '#FF0055', 2.2 + impactNorm * 2.2, 8);
+        drawAdditiveGlowDot(ctx, cx - 94, cy, 10 + impactNorm * 26, '255, 0, 85', 0.35 + impactNorm * 0.55);
+        ctx.fillStyle = '#FF6B8B';
+        ctx.font = '600 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`INCOMING ${incomingImpactMj} MJ`, 18, cy - 16);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '600 12px monospace';
@@ -502,6 +510,7 @@ export const StarkArcReactorLab: React.FC = () => {
     vacuumQuality,
     ionExhaustKms,
     massFlowGSec,
+    incomingImpactMj,
     radiatorTempK,
     overheated,
     palladiumToxicityPct,

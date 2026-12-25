@@ -99,22 +99,24 @@ export function CollisionEventPlayer() {
     });
   };
 
-  // Stream collisions at chosen rate
+  const seedRef = useRef<number>(eventSeed);
+  seedRef.current = eventSeed;
+
+  // Stream collisions at chosen rate (StrictMode-safe: no nested setState inside updater)
   useEffect(() => {
     if (!isStreaming || reduceMotion) return;
     const intervalMs = Math.max(180, Math.round(1000 / streamRateHz));
     const timer = window.setInterval(() => {
-      setEventSeed((prevSeed) => {
-        const nextSeed = prevSeed + 1;
-        const ev = generateLhcRunCollisionEvent(era, channel, nextSeed);
-        setMassHistogram((prevHist) => {
-          const bin = Math.floor(((ev.invariantMassGev - MASS_MIN) / (MASS_MAX - MASS_MIN)) * MASS_BINS);
-          if (bin < 0 || bin >= MASS_BINS) return prevHist;
-          const next = [...prevHist];
-          next[bin] += 1;
-          return next;
-        });
-        return nextSeed;
+      const nextSeed = seedRef.current + 1;
+      seedRef.current = nextSeed;
+      const ev = generateLhcRunCollisionEvent(era, channel, nextSeed);
+      setEventSeed(nextSeed);
+      setMassHistogram((prevHist) => {
+        const bin = Math.floor(((ev.invariantMassGev - MASS_MIN) / (MASS_MAX - MASS_MIN)) * MASS_BINS);
+        if (bin < 0 || bin >= MASS_BINS) return prevHist;
+        const next = [...prevHist];
+        next[bin] += 1;
+        return next;
       });
     }, intervalMs);
     return () => window.clearInterval(timer);

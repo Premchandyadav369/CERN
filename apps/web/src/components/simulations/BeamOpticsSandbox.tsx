@@ -85,16 +85,19 @@ export function BeamOpticsSandbox() {
       sigmaMinUm = Math.sqrt(Math.max(0, epsGeomM * betaMin)) * 1e6;
     }
 
-    // Generate envelope curve points across 1 cell (0 to L)
+    // Generate exact thin-lens Courant-Snyder beta(s) across 1 cell (0 to L)
+    // Starting at center of 1/2 QF: beta(0) = betaMax, alpha(0+) = +betaMax / (2f)
     const curvePoints: { s: number; sigma: number; beta: number }[] = [];
-    const nSteps = 50;
+    const nSteps = 60;
+    const alphaPlus = isStable ? betaMax / (2.0 * f) : 0;
+    const gammaPlus = isStable ? (1.0 + alphaPlus * alphaPlus) / betaMax : 0;
     for (let i = 0; i <= nSteps; i++) {
       const s = (i / nSteps) * L;
-      // Parabolic approximation of beta through FODO cell
-      let localBeta = isStable
-        ? betaMin + (betaMax - betaMin) * Math.pow(Math.cos((Math.PI * s) / (L / 2)), 2)
+      const u = s <= halfL ? s : L - s; // symmetric about QD at s = L/2
+      const localBeta = isStable
+        ? Math.max(0, betaMax - 2.0 * alphaPlus * u + gammaPlus * u * u)
         : 0;
-      let localSigma = isStable ? Math.sqrt(Math.max(0, epsGeomM * localBeta)) * 1e6 : 0;
+      const localSigma = isStable ? Math.sqrt(Math.max(0, epsGeomM * localBeta)) * 1e6 : 0;
       curvePoints.push({ s, sigma: localSigma, beta: localBeta });
     }
 
@@ -172,22 +175,26 @@ export function BeamOpticsSandbox() {
           drawQuad(w - quadW, quadW, '1/2 QF', '#38bdf8');
 
           if (results.isStable) {
-            const maxSig = Math.max(1, results.sigmaMaxUm);
+            // Fixed physical reference scale so energy (adiabatic damping), emittance, and L visibly move the envelope!
+            // Reference 1200 µm full-scale cap keeps both SPS 450 GeV (~150–400 µm) and LHC 7 TeV (~200–900 µm @ high beta) readable.
+            const refFullScaleUm = 1200;
             const pts = results.curvePoints;
-            const envScale = h * 0.29;
+            const envScale = h * 0.34;
+            const toHalfPx = (sigmaUm: number) =>
+              Math.min(envScale, Math.max(4, (sigmaUm / refFullScaleUm) * envScale * 1.15));
 
             // Envelope fill
             ctx.beginPath();
             pts.forEach((p, idx) => {
               const x = (p.s / cellLength) * w;
-              const halfH = (p.sigma / maxSig) * envScale;
+              const halfH = toHalfPx(p.sigma);
               if (idx === 0) ctx.moveTo(x, h / 2 - halfH);
               else ctx.lineTo(x, h / 2 - halfH);
             });
             for (let i = pts.length - 1; i >= 0; i--) {
               const p = pts[i];
               const x = (p.s / cellLength) * w;
-              const halfH = (p.sigma / maxSig) * envScale;
+              const halfH = toHalfPx(p.sigma);
               ctx.lineTo(x, h / 2 + halfH);
             }
             ctx.closePath();
@@ -198,16 +205,27 @@ export function BeamOpticsSandbox() {
             for (const sign of [-1, 1]) {
               const curve = pts.map((p) => ({
                 x: (p.s / cellLength) * w,
-                y: h / 2 + sign * ((p.sigma / maxSig) * envScale),
+                y: h / 2 + sign * toHalfPx(p.sigma),
               }));
               drawPhosphorCurve(ctx, curve, '#00E5FF', 2.0, 0.9);
             }
+
+            // Live physical beam-size & energy readout badge inside optics canvas
+            drawCanvasTag(
+              ctx,
+              w * 0.5,
+              h - 14,
+              `L = ${cellLength.toFixed(1)} m · E = ${beamEnergyGev} GeV · σ_max = ${results.sigmaMaxUm.toFixed(1)} µm · σ_min = ${results.sigmaMinUm.toFixed(1)} µm · μ = ${results.muDeg.toFixed(1)}°`,
+              '#E2E8F0',
+              'center',
+              'rgba(0, 229, 255, 0.35)'
+            );
 
             // Animated Betatron Protons weaving within envelope
             protons.forEach((pr) => {
               const sNorm = (t + pr.offset) % 1;
               const idx = Math.min(pts.length - 1, Math.floor(sNorm * (pts.length - 1)));
-              const envH = (pts[idx].sigma / maxSig) * (envScale * 0.96);
+              const envH = toHalfPx(pts[idx].sigma) * 0.95;
               const px = sNorm * w;
               const py = h / 2 + pr.amp * envH * Math.sin(sNorm * results.muRad * 2.5 + pr.phase0);
 

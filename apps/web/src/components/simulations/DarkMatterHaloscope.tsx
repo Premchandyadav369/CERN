@@ -191,16 +191,18 @@ export const DarkMatterHaloscope: React.FC = () => {
                 const prog = (animPhase * 0.45 + i / 7) % 1;
                 const px = 65 + prog * 310;
                 const insideMagnet = px >= 85 && px <= 350;
-                const converted = prog > 0.48 && primakoff.coherenceFactor > 0.15;
+                const bBoost = Math.pow(Math.max(0.1, bFieldT) / 9.0, 2); // Primakoff P(a→γ) ∝ (B·L)²
+                const effConv = Math.min(1, primakoff.coherenceFactor * bBoost);
+                const converted = prog > 0.48 && effConv > 0.08;
                 const cy = 44 + Math.sin(prog * 18 + i) * 7;
                 return (
                   <g key={i} filter="url(#castGlow)">
                     <circle
                       cx={px}
                       cy={cy}
-                      r={converted ? 4.2 + primakoff.coherenceFactor * 2 : 3.2}
+                      r={converted ? 3.8 + effConv * 3.0 : 3.2}
                       fill={converted ? '#00E5FF' : '#FACC15'}
-                      opacity={insideMagnet || converted ? 0.95 : 0.65}
+                      opacity={converted ? Math.min(1, 0.35 + effConv * 0.65) : insideMagnet ? 0.9 : 0.65}
                     />
                   </g>
                 );

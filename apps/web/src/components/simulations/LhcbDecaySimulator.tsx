@@ -349,21 +349,31 @@ export function LhcbDecaySimulator() {
           ctx.stroke();
         }
 
+        // Kinematic lepton opening angle scales with sqrt(q^2 / 3.5) and P5' angular asymmetry shifts upper vs lower slope
+        const openingScale = Math.max(0.55, Math.min(1.45, Math.sqrt(Math.max(0.5, q2Value) / 3.5)));
+        const p5Tilt = physics.P5_prime * 8;
+        const lepUpOffset = 12 * openingScale + p5Tilt * 0.4;
+        const lepDnOffset = 10 * openingScale - p5Tilt * 0.4;
+        const lepAlpha = Math.max(0.45, Math.min(1.0, physics.branchingRatio_e7 / 1.1));
+        const lepBendUp = 36 * openingScale + p5Tilt * 0.6;
+        const lepBendDn = 34 * openingScale - p5Tilt * 0.6;
+
         // Lepton Tracks: Muon Mode vs Electron Mode
         if (leptonMode === 'muon') {
           // --- DIMUON MODE: Minimum ionizing particles penetrating all iron filters into M1-M5 ---
+          ctx.globalAlpha = lepAlpha;
           // Track 3: Muon+ (Bends UP in dipole, penetrates iron to M5)
           ctx.strokeStyle = '#FF0055';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = Math.max(1.2, 2.0 * lepAlpha);
           ctx.beginPath();
           ctx.moveTo(decayVertexX, decayVertexY);
-          ctx.lineTo(160, cy - 12);
+          ctx.lineTo(160, cy - lepUpOffset);
           if (trackFrac > 0.25) {
-            ctx.quadraticCurveTo(190, cy - 38, 240, cy - 32);
+            ctx.quadraticCurveTo(190, cy - lepBendUp, 240, cy - lepBendUp * 0.88);
           }
           if (trackFrac > 0.5) {
             const finalMuX = 240 + (560 - 240) * Math.min(1.0, (trackFrac - 0.5) / 0.5);
-            ctx.lineTo(finalMuX, cy - 36);
+            ctx.lineTo(finalMuX, cy - lepBendUp);
           }
           ctx.stroke();
 
@@ -371,13 +381,13 @@ export function LhcbDecaySimulator() {
           ctx.strokeStyle = '#FF0055';
           ctx.beginPath();
           ctx.moveTo(decayVertexX, decayVertexY);
-          ctx.lineTo(160, cy + 10);
+          ctx.lineTo(160, cy + lepDnOffset);
           if (trackFrac > 0.25) {
-            ctx.quadraticCurveTo(190, cy + 36, 240, cy + 30);
+            ctx.quadraticCurveTo(190, cy + lepBendDn, 240, cy + lepBendDn * 0.88);
           }
           if (trackFrac > 0.5) {
             const finalMuX = 240 + (560 - 240) * Math.min(1.0, (trackFrac - 0.5) / 0.5);
-            ctx.lineTo(finalMuX, cy + 34);
+            ctx.lineTo(finalMuX, cy + lepBendDn);
           }
           ctx.stroke();
 
@@ -390,29 +400,31 @@ export function LhcbDecaySimulator() {
               ctx.shadowBlur = 6;
               // Upper hit
               ctx.beginPath();
-              ctx.arc(mx, cy - 36, 3, 0, Math.PI * 2);
+              ctx.arc(mx, cy - lepBendUp, 3, 0, Math.PI * 2);
               ctx.fill();
               // Lower hit
               ctx.beginPath();
-              ctx.arc(mx, cy + 34, 3, 0, Math.PI * 2);
+              ctx.arc(mx, cy + lepBendDn, 3, 0, Math.PI * 2);
               ctx.fill();
               ctx.shadowBlur = 0;
             }
           });
+          ctx.globalAlpha = 1;
         } else {
           // --- DIELECTRON MODE: Cascading electromagnetic shower inside ECAL with Bremsstrahlung radiation ---
+          ctx.globalAlpha = lepAlpha;
           // Track 3: Positron e+ (Bends UP, radiates photons, terminates in ECAL)
           ctx.strokeStyle = '#F59E0B';
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = Math.max(1.2, 1.8 * lepAlpha);
           ctx.beginPath();
           ctx.moveTo(decayVertexX, decayVertexY);
-          ctx.lineTo(160, cy - 12);
+          ctx.lineTo(160, cy - lepUpOffset);
           if (trackFrac > 0.25) {
-            ctx.quadraticCurveTo(190, cy - 36, 240, cy - 30);
+            ctx.quadraticCurveTo(190, cy - lepBendUp * 0.96, 240, cy - lepBendUp * 0.84);
           }
           if (trackFrac > 0.5) {
             const finalEX = 240 + (410 - 240) * Math.min(1.0, (trackFrac - 0.5) / 0.4);
-            ctx.lineTo(finalEX, cy - 28);
+            ctx.lineTo(finalEX, cy - lepBendUp * 0.78);
           }
           ctx.stroke();
 
@@ -420,15 +432,16 @@ export function LhcbDecaySimulator() {
           ctx.strokeStyle = '#F59E0B';
           ctx.beginPath();
           ctx.moveTo(decayVertexX, decayVertexY);
-          ctx.lineTo(160, cy + 10);
+          ctx.lineTo(160, cy + lepDnOffset);
           if (trackFrac > 0.25) {
-            ctx.quadraticCurveTo(190, cy + 34, 240, cy + 28);
+            ctx.quadraticCurveTo(190, cy + lepBendDn * 0.96, 240, cy + lepBendDn * 0.84);
           }
           if (trackFrac > 0.5) {
             const finalEX = 240 + (410 - 240) * Math.min(1.0, (trackFrac - 0.5) / 0.4);
-            ctx.lineTo(finalEX, cy + 26);
+            ctx.lineTo(finalEX, cy + lepBendDn * 0.78);
           }
           ctx.stroke();
+          ctx.globalAlpha = 1;
 
           // Bremsstrahlung photon emission rays emitted along dipole bending path
           if (trackFrac > 0.45) {

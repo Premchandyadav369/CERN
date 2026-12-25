@@ -935,18 +935,35 @@ export function AntimatterSimulator() {
                 {pipelineStage === 4 && 'ALPHA-g Neutral Antihydrogen Magnetic Balance'}
               </h3>
               <p className="text-xs text-text-secondary leading-relaxed font-sans">
-                {pipelineStage === 2
-                  ? 'ELENA is a compact 30.4-meter hexagonal synchrotron commissioned to bridge the gap between the 5.3 MeV AD beam and the experimental traps. Before ELENA, experiments used degrader foils that destroyed over 99% of antiprotons. ELENA electron-cools the beam and outputs 100 keV bunches directly through electrostatic transfer lines, boosting trapping efficiency by a factor of 50.'
-                  : 'CERN is the only facility in the world capable of decelerating and capturing antiprotons for precision synthetic antimatter spectroscopy (1S-2S transition) and gravitational free-fall tests.'}
+                {pipelineStage === 0 &&
+                  'A 26 GeV/c proton beam from the CERN Proton Synchrotron (PS) strikes a water-cooled iridium target. Secondary antiprotons (~3.5 GeV/c) are collected by a pulsed coaxial magnetic horn (400 kA) and steered into the Antiproton Decelerator.'}
+                {pipelineStage === 1 &&
+                  'The 182.4 m Antiproton Decelerator (AD) cools and decelerates antiprotons in stages from 3.57 GeV/c down to 100 MeV/c (5.3 MeV kinetic energy) over a ~110 s cycle using both stochastic cooling and electron cooling.'}
+                {pipelineStage === 2 &&
+                  'ELENA is a compact 30.4-meter hexagonal synchrotron commissioned to bridge the gap between the 5.3 MeV AD beam and the experimental traps. Before ELENA, experiments used degrader foils that destroyed over 99% of antiprotons. ELENA electron-cools the beam and outputs 100 keV bunches directly through electrostatic transfer lines, boosting trapping efficiency by a factor of 50.'}
+                {pipelineStage === 3 &&
+                  'Multi-ring Penning-Malmberg traps confine antiprotons and positrons from a ²²Na radioactive source in overlapping electric/magnetic wells at cryogenic temperatures (~15 K), synthesizing cold antihydrogen via three-body recombination.'}
+                {pipelineStage === 4 &&
+                  'ALPHA-g holds ~100 neutral antihydrogen atoms in a vertical magnetic octupole/mirror bottle and slowly ramps down the top and bottom mirror coils over 20 s to measure whether antimatter accelerates downward at g_bar ≈ 0.75 ± 0.13 (stat) ± 0.16 (syst) g.'}
               </p>
               <div className="grid grid-cols-2 gap-2 text-[11px] pt-2">
                 <div className="p-2 bg-canvas-surface border border-black">
-                  <span className="text-text-muted block text-[10px]">Revolution Frequency</span>
-                  <span className="text-white font-bold">{pipelineStage === 2 ? '146 kHz (at 100 keV)' : '1.58 MHz'}</span>
+                  <span className="text-text-muted block text-[10px]">
+                    {pipelineStage === 0 ? 'Primary Beam Energy' : pipelineStage === 3 ? 'Trap Axial Bounce' : pipelineStage === 4 ? 'Magnetic Well Depth' : 'Revolution Frequency'}
+                  </span>
+                  <span className="text-white font-bold">
+                    {pipelineStage === 0 && '26 GeV/c (PS → Ir)'}
+                    {pipelineStage === 1 && '1.58 MHz → 175 kHz'}
+                    {pipelineStage === 2 && '146 kHz (at 100 keV)'}
+                    {pipelineStage === 3 && '~2–10 MHz (Penning)'}
+                    {pipelineStage === 4 && '~0.54 K (Ioffe trap)'}
+                  </span>
                 </div>
                 <div className="p-2 bg-canvas-surface border border-black">
-                  <span className="text-text-muted block text-[10px]">Vacuum Pressure</span>
-                  <span className="text-cern-cyan font-bold">3 &times; 10^-12 mbar (XHV)</span>
+                  <span className="text-text-muted block text-[10px]">Vacuum / Regime</span>
+                  <span className="text-cern-cyan font-bold">
+                    {pipelineStage === 0 ? 'Target Station (Air/N₂)' : pipelineStage === 1 ? '10⁻¹⁰ mbar (UHV)' : pipelineStage === 2 ? '3 × 10⁻¹² mbar (XHV)' : '≤ 10⁻¹⁴ mbar (Cryo)'}
+                  </span>
                 </div>
               </div>
             </div>

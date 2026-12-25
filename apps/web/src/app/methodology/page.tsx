@@ -59,8 +59,8 @@ const END_TO_END_STEPS: PipelineStep[] = [
     title: 'Automated Verification & Sanity Gates',
     subtitle: 'Unit Tests + Schema Manifest Validator + Smoke Checks',
     detail:
-      'Before deployment, vitest runs 34 physics unit checks (e.g., 23,349 T·m LHC rigidity, Z0 resonance peak, neutrino probability conservation = 1.0, PDG metastability, GR deflection, rocket Δv), verify_manifest checks schema hashes, and verify_routes audits every route.',
-    artifact: '35/35 Physics Assertions · 50 Routes Verified',
+      'Before deployment, vitest runs 47+ physics unit checks (e.g., 23,349 T·m LHC rigidity, Z0 resonance peak, neutrino probability conservation = 1.0, PDG metastability, GR deflection, rocket Δv, planetary survival & chemistry stoichiometry), verify_manifest checks schema hashes, and verify_routes audits every route.',
+    artifact: '47+ Physics Assertions · 114 Routes Verified',
   },
   {
     num: '04',
@@ -157,7 +157,7 @@ export default function MethodologyPage() {
             href="/simulations"
             className="px-3 py-1.5 bg-cern-blue hover:bg-cern-accent text-white font-mono font-bold text-xs border-2 border-black shadow-[2px_2px_0px_#000] flex items-center gap-1"
           >
-            <span>Open 33 Live Simulators</span>
+            <span>Open 39 Interactive Hubs</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -445,7 +445,7 @@ export default function MethodologyPage() {
             <CheckCircle2 className="w-4 h-4" /> UNIT TEST SUITE
           </div>
           <p className="text-text-secondary">
-            34 analytical &amp; statistical unit tests in vitest execute continuously on @cern-x/sim-core.
+            47+ analytical, stoichiometric &amp; statistical unit tests in vitest execute continuously on @cern-x/sim-core across 16 pure TypeScript modules.
           </p>
         </SpotlightMotionCard>
         <SpotlightMotionCard className="gsap-stagger-item p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#00E5FF] space-y-1">

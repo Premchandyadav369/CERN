@@ -435,11 +435,12 @@ export const BraggPeakSimulator: React.FC<{ className?: string }> = ({ className
       // Volumetric Additive Bragg Ionization Channel at bottom track strip
       const beamCenterY = padTop + plotH - 38;
       if (!reduceMotion) {
-        const stopDepthCm = species === 'photon' ? maxDepthCm : isSobpEnabled ? tumorEnd : tumorDepthCm;
+        const livePeakDepth = Math.min(maxDepthCm, Math.max(0.5, Number(braggPeakDepth) || tumorDepthCm));
+        const stopDepthCm = species === 'photon' ? maxDepthCm : isSobpEnabled ? tumorEnd : livePeakDepth;
         const beamRgb = species === 'proton' ? '0, 229, 255' : species === 'carbon' ? '255, 0, 85' : '249, 115, 22';
 
         if (species !== 'photon') {
-          const flareX = isSobpEnabled ? (xTumorStart + xTumorEnd) / 2 : getX(tumorDepthCm);
+          const flareX = isSobpEnabled ? (xTumorStart + xTumorEnd) / 2 : getX(livePeakDepth);
           const flareW = isSobpEnabled ? (xTumorEnd - xTumorStart) * 0.6 : 22;
           drawAdditiveGlowDot(ctx, flareX, beamCenterY, Math.max(22, flareW), beamRgb, 0.72);
         }

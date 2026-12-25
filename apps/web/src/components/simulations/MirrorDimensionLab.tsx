@@ -32,7 +32,7 @@ export const MirrorDimensionLab: React.FC = () => {
   const stateRef = useRef({ extraDims, radiusMicrons, reduceMotion });
   useEffect(() => {
     stateRef.current = { extraDims, radiusMicrons, reduceMotion };
-  }, [extraDims, radiusMicrons, reduceMotion]);
+  }, [extraDims, reduceMotion]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -168,6 +168,7 @@ export const MirrorDimensionLab: React.FC = () => {
       solidKnot.scale.setScalar(scaleMod);
       wireKnot.scale.setScalar(scaleMod * 1.03);
       portalRings.forEach((ring, idx) => {
+        ring.scale.setScalar(scaleMod);
         ring.rotation.z = angle * (idx % 2 === 0 ? 0.55 : -0.65);
         ring.rotation.x += rm ? 0 : 0.004 * (idx + 1);
       });
@@ -191,7 +192,7 @@ export const MirrorDimensionLab: React.FC = () => {
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
     };
-  }, [extraDims, radiusMicrons, reduceMotion]);
+  }, [extraDims, reduceMotion]);
 
   return (
     <div className="space-y-5">
@@ -296,7 +297,7 @@ export const MirrorDimensionLab: React.FC = () => {
               <Orbit className="w-4 h-4" /> Calabi-Yau Compactification Manifold ({extraDims} Hidden Loops)
             </span>
             <span className="text-cern-cyan flex items-center gap-1">
-              <Rotate3D className="w-3.5 h-3.5" /> Drag to Orbit · 160 KK Gravitons
+              <Rotate3D className="w-3.5 h-3.5" /> Drag to Orbit · 190 KK Gravitons
             </span>
           </div>
           {webglFailed ? (

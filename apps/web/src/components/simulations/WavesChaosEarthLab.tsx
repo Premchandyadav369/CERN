@@ -200,18 +200,45 @@ export const WavesChaosEarthLab: React.FC = () => {
         drawCanvasTag(ctx, w * 0.84, cy - 62, `Δp = ${wp.deltaPRatio.toFixed(2)}`, '#FF0055', 'center');
       } else if (subTab === 'chaos-lorenz') {
         if (chaosMode === 'lorenz') {
+          // True twin RK4 integration of the Lorenz system with real initial perturbation δx₀ = 10^(-perturbExp)!
+          const sigma = 10.0, beta = 8.0 / 3.0, rho = rhoLorenz;
+          const deriv = (st: [number, number, number]): [number, number, number] => [
+            sigma * (st[1] - st[0]),
+            st[0] * (rho - st[2]) - st[1],
+            st[0] * st[1] - beta * st[2],
+          ];
+          const rk4 = (st: [number, number, number], dt: number): [number, number, number] => {
+            const k1 = deriv(st);
+            const k2 = deriv([st[0] + 0.5 * dt * k1[0], st[1] + 0.5 * dt * k1[1], st[2] + 0.5 * dt * k1[2]]);
+            const k3 = deriv([st[0] + 0.5 * dt * k2[0], st[1] + 0.5 * dt * k2[1], st[2] + 0.5 * dt * k2[2]]);
+            const k4 = deriv([st[0] + dt * k3[0], st[1] + dt * k3[1], st[2] + dt * k3[2]]);
+            return [
+              st[0] + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
+              st[1] + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+              st[2] + (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]),
+            ];
+          };
+          const steps = 420;
+          const dt = 0.014;
+          const eps = Math.pow(10, -perturbExp);
+          let a: [number, number, number] = [1.0, 1.0, 1.0];
+          let b: [number, number, number] = [1.0 + eps, 1.0, 1.0];
+          const trajA: { x: number; y: number }[] = [];
+          const trajB: { x: number; y: number }[] = [];
           const cx = w * 0.5, scale = 4.6;
-          const traj = chaos.lorenzTrajectory.map((pt) => ({
-            x: cx + pt.x * scale,
-            y: cy + 54 - pt.z * (scale * 0.65),
-          }));
-          drawPhosphorCurve(ctx, traj.slice(0, 160), '#38BDF8', 1.4, 0.55);
-          drawPhosphorCurve(ctx, traj.slice(158), chaos.chaoticOnset ? '#00E5FF' : '#00FF66', 2.0, 0.92);
-          const idxA = Math.floor(((t * 32) % (traj.length - 1)));
-          const idxB = Math.min(traj.length - 1, Math.floor((idxA + Math.min(55, Math.round(chaos.divergenceMeters * 4))) % traj.length));
-          drawAdditiveGlowDot(ctx, traj[idxA].x, traj[idxA].y, 12, '255, 230, 0', 0.95);
-          drawAdditiveGlowDot(ctx, traj[idxB].x, traj[idxB].y, 12, '255, 0, 85', 0.95);
-          drawCanvasTag(ctx, cx, 24, `LORENZ ATTRACTOR ρ = ${rhoLorenz} · DIVERGENCE = ${chaos.divergenceMeters.toFixed(2)} m`, '#FFE600', 'center');
+          for (let i = 0; i < steps; i++) {
+            a = rk4(a, dt);
+            b = rk4(b, dt);
+            trajA.push({ x: cx + a[0] * scale, y: cy + 54 - a[2] * (scale * 0.65) });
+            trajB.push({ x: cx + b[0] * scale, y: cy + 54 - b[2] * (scale * 0.65) });
+          }
+          drawPhosphorCurve(ctx, trajA, '#00E5FF', 1.6, 0.72);
+          drawPhosphorCurve(ctx, trajB, '#FF0055', 1.4, 0.68);
+          const idx = Math.floor((t * 34) % (steps - 1));
+          drawAdditiveGlowDot(ctx, trajA[idx].x, trajA[idx].y, 12, '0, 229, 255', 0.95);
+          drawAdditiveGlowDot(ctx, trajB[idx].x, trajB[idx].y, 12, '255, 0, 85', 0.95);
+          const sepPx = Math.hypot(trajA[idx].x - trajB[idx].x, trajA[idx].y - trajB[idx].y);
+          drawCanvasTag(ctx, cx, 24, `TWIN RK4 LORENZ ρ=${rhoLorenz} · δ₀=1e-${perturbExp} · Δ=${(sepPx / scale).toFixed(2)}`, '#FFE600', 'center');
         } else {
           // Twin RK4 Double Pendulum Chaos Visualization!
           const px = w * 0.5, py = cy - 48, armScale = 52;
@@ -364,7 +391,25 @@ export const WavesChaosEarthLab: React.FC = () => {
         const px = (probePosRef.current.x / 650) * w;
         const py = (probePosRef.current.y / 340) * h;
         if (py < stripTop) {
-          const localV = Math.max(0.2, flowSpeedMs * (1 + 0.18 * Math.sin(px * 0.04 - t * 2.5)));
+          // Real 2D potential-flow speed around cylinder + vortex wake deficit
+          const cylX = w * 0.28;
+          const cylR = 26;
+          const dx = px - cylX;
+          const dy = py - cy;
+          const r2 = dx * dx + dy * dy;
+          let localV = flowSpeedMs;
+          if (r2 < cylR * cylR * 1.02) {
+            localV = 0; // inside solid cylinder body
+          } else {
+            const R2 = cylR * cylR;
+            const vr = 1 - (R2 * (dx * dx - dy * dy)) / (r2 * r2);
+            const vt = (-2 * R2 * dx * dy) / (r2 * r2);
+            localV = flowSpeedMs * Math.hypot(vr, vt);
+            if (dx > cylR && Math.abs(dy) < cylR * 1.35) {
+              const wakeFade = Math.exp(-(dx - cylR) / 180) * Math.exp(-(dy * dy) / (cylR * cylR * 0.9));
+              localV *= Math.max(0.22, 1 - 0.55 * wakeFade);
+            }
+          }
           drawAdditiveGlowDot(ctx, px, py, 8, '255, 230, 0', 0.9);
           drawCanvasTag(ctx, px, Math.max(22, py - 16), `PROBE v=${localV.toFixed(1)} m/s`, '#FFE600', 'center');
         }

@@ -132,8 +132,8 @@ export const ChemistryAdvancedPanels: React.FC<{
   eqRef.current = eqRes;
   const phaseRef = useRef(phaseRes);
   phaseRef.current = phaseRes;
-  const phaseInputsRef = useRef({ phaseTempK, phasePressBar, phaseSub });
-  phaseInputsRef.current = { phaseTempK, phasePressBar, phaseSub };
+  const phaseInputsRef = useRef({ phaseTempK, phasePressBar, phaseSub, soluteM, vantHoff });
+  phaseInputsRef.current = { phaseTempK, phasePressBar, phaseSub, soluteM, vantHoff };
   const specRef = useRef(specRes);
   specRef.current = specRes;
   const cuvConcRef = useRef(cuvConc);
@@ -142,10 +142,10 @@ export const ChemistryAdvancedPanels: React.FC<{
   orgRef.current = { orgRes, orgFamily, chainC, subGroup };
 
   const applyPhasePointer = useCallback((clientX: number, clientY: number, rect: DOMRect) => {
-    const plotX = 20;
-    const plotW = Math.max(120, rect.width * 0.58);
+    const plotX = 46;
+    const plotW = Math.max(120, Math.floor(rect.width * 0.54));
     const plotY = 44;
-    const plotH = 380 - 90;
+    const plotH = Math.max(120, rect.height - 102);
     const u = Math.max(0, Math.min(1, (clientX - rect.left - plotX) / plotW));
     const v = Math.max(0, Math.min(1, (clientY - rect.top - plotY) / plotH));
     // Temp 120K..720K across X, log10(P_bar) -3..+2.5 across Y
@@ -310,7 +310,7 @@ export const ChemistryAdvancedPanels: React.FC<{
         drawCanvasTag(ctx, rx + rw / 2, 24, eq.shiftDirection, '#FFE600', 'center');
       } else if (subTab === 'colligative-phase') {
         const ph = phaseRef.current;
-        const { phaseTempK: curT, phasePressBar: curP } = phaseInputsRef.current;
+        const { phaseTempK: curT, phasePressBar: curP, soluteM: curM, vantHoff: curI } = phaseInputsRef.current;
         const plotX = 46;
         const plotW = Math.floor(width * 0.54);
         const plotY = 44;
@@ -355,9 +355,12 @@ export const ChemistryAdvancedPanels: React.FC<{
         ctx.setLineDash([]);
         drawCanvasTag(ctx, plotX + plotW - 6, y1Bar - 10, '1 bar (Earth)', '#CBD5E1', 'right');
 
-        const tx = toPx(ph.tripleTempK);
+        // Shift triple/freezing/vaporization lines visually by colligative solute effect (visualized clearly on plot)
+        const dTfShift = curI * 1.86 * curM * 3.0; // amplified gently for visual clarity on 120–720 K scale
+        const dTbShift = curI * 0.512 * curM * 6.0;
+        const tx = toPx(ph.tripleTempK - dTfShift);
         const ty = toPy(ph.triplePressBar);
-        const cxPt = toPx(ph.critTempK);
+        const cxPt = toPx(ph.critTempK + dTbShift);
         const cyPt = toPy(ph.critPressBar);
 
         // Supercritical fluid region
@@ -596,14 +599,20 @@ export const ChemistryAdvancedPanels: React.FC<{
         ctx.fillRect(tx0, ty0, tw, th);
         ctx.strokeStyle = 'rgba(0,229,255,0.35)';
         ctx.strokeRect(tx0, ty0, tw, th);
+        // Dynamic Beer-Lambert Calibration Line: slope = ε·b so dot stays physically on A = εbc!
+        const effectiveSlope = cuvConcRef.current > 0.001 ? sp.absorbance / cuvConcRef.current : 1.0;
+        const maxC = 2.0;
+        const maxA = 3.0;
+        const endC = effectiveSlope * maxC > maxA ? maxA / effectiveSlope : maxC;
+        const endA = Math.min(maxA, effectiveSlope * endC);
         ctx.strokeStyle = '#00E5FF';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(tx0, ty0 + th);
-        ctx.lineTo(tx0 + tw, ty0 + 8);
+        ctx.lineTo(tx0 + (endC / maxC) * tw, ty0 + th - (endA / maxA) * (th - 8));
         ctx.stroke();
-        const cxDot = tx0 + Math.min(1, cuvConcRef.current / 2.0) * tw;
-        const cyDot = ty0 + th - Math.min(1, sp.absorbance / 3.0) * (th - 8);
+        const cxDot = tx0 + Math.min(1, cuvConcRef.current / maxC) * tw;
+        const cyDot = ty0 + th - Math.min(1, sp.absorbance / maxA) * (th - 8);
         drawAdditiveGlowDot(ctx, cxDot, cyDot, 7, '255, 230, 0', 0.95);
         ctx.fillStyle = '#CBD5E1';
         ctx.font = '9px monospace';

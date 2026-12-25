@@ -237,21 +237,22 @@ export function FccSimulator() {
           const bunchColor = particleSpecies === 'electron' ? '#00FF66' : '#FFE600';
           const bunchRgb = particleSpecies === 'electron' ? '0, 255, 102' : '255, 230, 0';
           for (let i = 0; i < numBunches; i++) {
-            const angle = t * 2 + (i * Math.PI * 2) / numBunches;
+            const angle = t * (1.2 + Math.min(2.0, beamEnergyGeV / (particleSpecies === 'electron' ? 120 : 40000))) + (i * Math.PI * 2) / numBunches;
             const bx = cx + Math.cos(angle) * ringRadius;
             const by = cy + Math.sin(angle) * ringRadius;
-            drawAdditiveGlowDot(ctx, bx, by, 8, bunchRgb, 0.9);
+            const glowR = 5 + Math.min(8, (beamCurrent_mA / 400) * 5);
+            drawAdditiveGlowDot(ctx, bx, by, glowR, bunchRgb, Math.min(1, 0.45 + beamCurrent_mA / 800));
             ctx.fillStyle = bunchColor;
             ctx.beginPath();
             ctx.arc(bx, by, 3, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          drawCanvasTag(ctx, cx, h - 14, 'FCC-ee / FCC-hh 90.7 km RING', '#00E5FF', 'center', 'rgba(0, 229, 255, 0.35)');
+          drawCanvasTag(ctx, cx, h - 14, `FCC 90.7 km · ρ=${(bendingRadius_m / 1000).toFixed(1)} km · I=${beamCurrent_mA.toFixed(0)} mA`, '#00E5FF', 'center', 'rgba(0, 229, 255, 0.35)');
         }
       }
 
-      if (!reduceMotion) animId = requestAnimationFrame(render);
+      if (isPlaying && !reduceMotion) animId = requestAnimationFrame(render);
     };
 
     render();
@@ -259,7 +260,7 @@ export function FccSimulator() {
       cancelAnimationFrame(animId);
       stopVis();
     };
-  }, [isPlaying, particleSpecies, reduceMotion]);
+  }, [isPlaying, particleSpecies, beamEnergyGeV, beamCurrent_mA, bendingRadius_m, reduceMotion]);
 
   // Canvas 2: Dipole Bending Arc & Synchrotron Radiation Fan
   useEffect(() => {
@@ -286,7 +287,8 @@ export function FccSimulator() {
             gridStep: 28,
           });
 
-          const arcRadiusVis = Math.min(w * 0.52, h * 0.88);
+          const baseArc = Math.min(w * 0.52, h * 0.88);
+          const arcRadiusVis = Math.max(baseArc * 0.72, Math.min(baseArc * 1.15, baseArc * (bendingRadius_m / 10400)));
           const arcCenterY = h + arcRadiusVis * 0.14;
 
           ctx.strokeStyle = '#334155';
@@ -307,15 +309,15 @@ export function FccSimulator() {
           ctx.arc(w / 2, arcCenterY, arcRadiusVis, -Math.PI * 0.85, -Math.PI * 0.15);
           ctx.stroke();
 
-          const numRays = 8;
-          ctx.lineWidth = 1.6;
+          const numRays = Math.max(4, Math.min(14, Math.round(4 + (beamCurrent_mA / 1500) * 10)));
+          ctx.lineWidth = Math.max(1.0, Math.min(2.8, 1.0 + (beamCurrent_mA / 1500) * 1.8));
           for (let i = 0; i < numRays; i++) {
-            const phi = -Math.PI * 0.75 + i * 0.12;
+            const phi = -Math.PI * 0.76 + (i / Math.max(1, numRays - 1)) * (Math.PI * 0.52);
             const emitX = w / 2 + Math.cos(phi) * arcRadiusVis;
             const emitY = arcCenterY + Math.sin(phi) * arcRadiusVis;
 
             const tanAngle = phi + Math.PI / 2;
-            const rayLen = 46 + Math.sin(t * 5 + i) * 9;
+            const rayLen = 28 + Math.min(36, (physics.powerSync_MW / 50) * 32) + Math.sin(t * 5 + i) * 7;
             const targetX = emitX + Math.cos(tanAngle) * rayLen;
             const targetY = emitY + Math.sin(tanAngle) * rayLen;
 
@@ -358,7 +360,7 @@ export function FccSimulator() {
         }
       }
 
-      if (!reduceMotion) animId = requestAnimationFrame(render);
+      if (isPlaying && !reduceMotion) animId = requestAnimationFrame(render);
     };
 
     render();
@@ -366,7 +368,7 @@ export function FccSimulator() {
       cancelAnimationFrame(animId);
       stopVis();
     };
-  }, [physics, particleSpecies, isPlaying, reduceMotion]);
+  }, [physics, particleSpecies, beamCurrent_mA, bendingRadius_m, isPlaying, reduceMotion]);
 
   // Export JSON Scenario
   const exportJson = () => {

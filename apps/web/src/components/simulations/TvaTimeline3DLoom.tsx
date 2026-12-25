@@ -257,7 +257,7 @@ export const TvaTimeline3DLoom: React.FC<TvaTimeline3DLoomProps> = ({
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
     };
-  }, [reduceMotion, regime, branchRiskFraction]);
+  }, [reduceMotion]);
 
   if (webglFailed) {
     return (

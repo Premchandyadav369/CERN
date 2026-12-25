@@ -15,4 +15,5 @@ export * from './physics/spaceMissionsAndWaves.js';
 export * from './physics/interactiveToys.js';
 export * from './physics/planetarySurvival.js';
 export * from './physics/chemistry.js';
+export * from './physics/futureHabitats.js';
 export * from './rng/prng.js';

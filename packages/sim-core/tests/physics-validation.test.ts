@@ -137,6 +137,14 @@ import {
   calculatePhaseDiagramAndColligative,
   calculateReactionKinetics,
 } from '../src/physics/chemistry.js';
+import {
+  calculateDysonSwarm,
+  calculateInterstellarMission,
+  calculateMassDriver,
+  calculateRotatingHabitat,
+  calculateSpaceElevatorTether,
+  HABITAT_PRESETS,
+} from '../src/physics/futureHabitats.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
 describe('Physics Validation Suite', () => {
@@ -1118,6 +1126,95 @@ describe('Physics Validation Suite', () => {
         ringSubstituent: 'oh',
       });
       expect(phenol.molarMassGmol).toBeCloseTo(94.11, 1);
+    });
+  });
+
+  describe('Future Space Habitats, Megastructures & Interstellar Propulsion', () => {
+    it('computes ~1g artificial gravity and structural metrics for O’Neill Cylinder & Kalpana One spin stability', () => {
+      const oneill = calculateRotatingHabitat(HABITAT_PRESETS.oneill);
+      expect(oneill.centripetalG).toBeGreaterThan(0.95);
+      expect(oneill.centripetalG).toBeLessThan(1.03);
+      expect(oneill.usableAreaKm2).toBeGreaterThan(380);
+      expect(oneill.vestibularComfort).toBe('OPTIMAL (EARTH-LIKE)');
+
+      const kalpana = calculateRotatingHabitat(HABITAT_PRESETS.kalpana);
+      expect(kalpana.centripetalG).toBeGreaterThan(0.95);
+      expect(kalpana.centripetalG).toBeLessThan(1.05);
+      expect(kalpana.passivelySpinStable).toBe(true);
+      expect(kalpana.spinStabilityRatio).toBeGreaterThan(1.0);
+
+      const bishop = calculateRotatingHabitat(HABITAT_PRESETS['bishop-ring']);
+      expect(bishop.centripetalG).toBeGreaterThan(0.95);
+      expect(bishop.openAirRetained).toBe(true);
+    });
+
+    it('separates impossible steel vs feasible CNT space elevator tether taper ratios', () => {
+      const steelTether = calculateSpaceElevatorTether({
+        materialId: 'steel',
+        safetyFactor: 1.5,
+        payloadTons: 20,
+        climberSpeedMs: 100,
+      });
+      expect(steelTether.feasible).toBe(false);
+      expect(steelTether.log10TaperRatio).toBeGreaterThan(10);
+
+      const cntTether = calculateSpaceElevatorTether({
+        materialId: 'cnt',
+        safetyFactor: 1.5,
+        payloadTons: 20,
+        climberSpeedMs: 100,
+      });
+      expect(cntTether.feasible).toBe(true);
+      expect(cntTether.taperRatio).toBeLessThan(10);
+      expect(cntTether.transitHoursToGeo).toBeCloseTo(99.4, 0);
+    });
+
+    it('scales mass driver length as v²/2a and flags crew vs bulk cargo G-limits', () => {
+      const humanRail = calculateMassDriver({
+        exitVelocityKmS: 8.0,
+        accelG: 3.0,
+        payloadKg: 1000,
+        launchRatePerHr: 4,
+        efficiencyPct: 75,
+      });
+      expect(humanRail.crewSafety).toBe('HUMAN-RATED (≤ 3 g)');
+      expect(humanRail.trackLengthKm).toBeCloseTo(1087.7, 0);
+
+      const bulkRail = calculateMassDriver({
+        exitVelocityKmS: 2.4,
+        accelG: 50,
+        payloadKg: 500,
+        launchRatePerHr: 60,
+        efficiencyPct: 80,
+      });
+      expect(bulkRail.crewSafety).toBe('BULK PROPELLANT (> 20 g)');
+      expect(bulkRail.trackLengthKm).toBeLessThan(10);
+    });
+
+    it('evaluates Kardashev index & statite radiation hover condition for Dyson swarms', () => {
+      const dyson = calculateDysonSwarm({
+        coveragePct: 100,
+        orbitAu: 1.0,
+        mirrorArealGM2: 1.2,
+        wasteHeatEffPct: 40,
+      });
+      expect(dyson.kardashevIndex).toBeCloseTo(2.02, 1);
+      expect(dyson.canHoverAsStatite).toBe(true);
+      expect(dyson.statiteBeta).toBeGreaterThan(1.0);
+    });
+
+    it('uses special-relativistic rocket equation to cap interstellar speed below c with Lorentz dilation', () => {
+      const am = calculateInterstellarMission({
+        driveId: 'antimatter-pion',
+        targetId: 'alpha-centauri',
+        massRatio: 100,
+        laserPowerGw: 100,
+        payloadTons: 10,
+      });
+      expect(am.cruiseBetaC).toBeGreaterThan(0.4);
+      expect(am.cruiseBetaC).toBeLessThan(1.0);
+      expect(am.shipProperTimeYears).toBeLessThan(am.earthTimeYears);
+      expect(am.lorentzGamma).toBeGreaterThan(1.1);
     });
   });
 });

@@ -111,6 +111,7 @@ const ROUTES = [
   '/simulations?module=chemistry-lab&sub=colligative-phase',
   '/simulations?module=chemistry-lab&sub=spectroscopy-flame',
   '/simulations?module=chemistry-lab&sub=organic-functional',
+  '/future-tech',
   '/challenges',
   '/brand',
   '/about',

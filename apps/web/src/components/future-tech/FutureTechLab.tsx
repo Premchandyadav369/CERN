@@ -3,9 +3,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  AntimatterSpeciesId,
+  calculateAntimatterYield,
   calculateDysonSwarm,
   calculateInterstellarMission,
+  calculateKugelblitzCore,
   calculateMassDriver,
+  calculateMatrioshkaBrain,
   calculateRotatingHabitat,
   calculateSpaceElevatorTether,
   HABITAT_PRESETS,
@@ -43,9 +47,20 @@ import {
   Pause,
   Play,
   ArrowRight,
+  Flame,
+  Cpu,
+  Disc,
 } from 'lucide-react';
 
-type LabTab = 'habitats' | 'elevator' | 'mass-driver' | 'dyson' | 'interstellar';
+type LabTab =
+  | 'habitats'
+  | 'elevator'
+  | 'mass-driver'
+  | 'dyson'
+  | 'interstellar'
+  | 'antimatter'
+  | 'matrioshka'
+  | 'kugelblitz';
 
 const TABS: { id: LabTab; label: string; icon: React.ReactNode }[] = [
   { id: 'habitats', label: 'Rotating Habitats (3D)', icon: <Orbit className="w-3.5 h-3.5" /> },
@@ -53,6 +68,9 @@ const TABS: { id: LabTab; label: string; icon: React.ReactNode }[] = [
   { id: 'mass-driver', label: 'EM Mass Driver', icon: <Zap className="w-3.5 h-3.5" /> },
   { id: 'dyson', label: 'Dyson Swarm & Statites', icon: <Sun className="w-3.5 h-3.5" /> },
   { id: 'interstellar', label: 'Interstellar Drives', icon: <Rocket className="w-3.5 h-3.5" /> },
+  { id: 'antimatter', label: 'Antimatter Energy & Trap', icon: <Flame className="w-3.5 h-3.5" /> },
+  { id: 'matrioshka', label: 'Matrioshka Brain', icon: <Cpu className="w-3.5 h-3.5" /> },
+  { id: 'kugelblitz', label: 'Kugelblitz BH Core', icon: <Disc className="w-3.5 h-3.5" /> },
 ];
 
 const MATERIAL_LIST: StructuralMaterialId[] = ['steel', 'titanium', 'kevlar', 'cnt', 'graphene'];
@@ -92,6 +110,21 @@ const FORMULAS_LEDGER = [
     title: 'Special-Relativistic Rocket Equation',
     tex: '\\frac{v}{c} = \\tanh\\!\\left(\\frac{I_{\\text{sp}}\\,g_0}{c}\\ln\\frac{m_0}{m_f}\\right), \\qquad \\tau = \\frac{t}{\\gamma}',
     note: 'Caps exhaust-driven speeds strictly below c while quantifying crew proper-time savings.',
+  },
+  {
+    title: 'Antimatter–Matter Annihilation Yield',
+    tex: 'E = 2\\,m_{\\bar{p}}\\,c^2, \\qquad R_{\\text{blast}} \\propto Y_{\\text{kt}}^{1/3}',
+    note: '1 g antimatter + 1 g matter = 1.80×10¹⁴ J (~43 kt TNT). At CERN AD/ELENA rates (~ng/yr), 1 g takes tens of millions of years!',
+  },
+  {
+    title: 'Matrioshka Brain & Landauer Limit',
+    tex: '\\eta_{\\text{Carnot}} = 1 - \\frac{T_c}{T_h}, \\qquad E_{\\text{bit}} \\ge k_B T \\ln 2',
+    note: 'Cascading stellar waste heat down toward the 2.725 K CMB maximizes theoretical computation per Joule.',
+  },
+  {
+    title: 'Kugelblitz Hawking Radiation Power',
+    tex: 'T_H = \\frac{\\hbar c^3}{8\\pi G M k_B}, \\qquad P_H = \\frac{\\hbar c^6}{15360\\pi G^2 M^2}',
+    note: 'Smaller black holes shine dramatically hotter and evaporate much faster (lifetime ∝ M³).',
   },
 ];
 
@@ -135,6 +168,20 @@ export function FutureTechLab() {
   const [massRatio, setMassRatio] = useState<number>(25);
   const [laserPowerGw, setLaserPowerGw] = useState<number>(100);
   const [starPayloadT, setStarPayloadT] = useState<number>(12);
+
+  // Antimatter Yield & Trap State
+  const [amLogGrams, setAmLogGrams] = useState<number>(0); // 10^0 = 1 g
+  const [amSpecies, setAmSpecies] = useState<AntimatterSpeciesId>('proton-antiproton');
+  const [amPulseSeq, setAmPulseSeq] = useState<number>(0);
+
+  // Matrioshka Brain State
+  const [matShells, setMatShells] = useState<number>(4);
+  const [matInnerK, setMatInnerK] = useState<number>(2200);
+  const [matOuterK, setMatOuterK] = useState<number>(10);
+  const [matStarLum, setMatStarLum] = useState<number>(1.0);
+
+  // Kugelblitz Black Hole Core State
+  const [kbMassLog10, setKbMassLog10] = useState<number>(9.5);
 
   const selectHabitatPreset = (id: Exclude<HabitatPresetId, 'custom'>) => {
     const p = HABITAT_PRESETS[id];
@@ -211,11 +258,43 @@ export function FutureTechLab() {
     [driveId, targetId, massRatio, laserPowerGw, starPayloadT]
   );
 
+  const amRes = useMemo(
+    () =>
+      calculateAntimatterYield({
+        antimatterGrams: Math.pow(10, amLogGrams),
+        species: amSpecies,
+      }),
+    [amLogGrams, amSpecies]
+  );
+
+  const matRes = useMemo(
+    () =>
+      calculateMatrioshkaBrain({
+        shellCount: matShells,
+        innerTempK: matInnerK,
+        outerTempK: matOuterK,
+        starLuminositySolar: matStarLum,
+      }),
+    [matShells, matInnerK, matOuterK, matStarLum]
+  );
+
+  const kbRes = useMemo(() => calculateKugelblitzCore(kbMassLog10), [kbMassLog10]);
+
   const mega3DMode: MegaViewMode =
     activeTab === 'dyson'
       ? 'dyson'
       : activeTab === 'elevator'
       ? 'elevator'
+      : activeTab === 'mass-driver'
+      ? 'mass-driver'
+      : activeTab === 'interstellar'
+      ? 'interstellar'
+      : activeTab === 'antimatter'
+      ? 'antimatter-lab'
+      : activeTab === 'matrioshka'
+      ? 'matrioshka'
+      : activeTab === 'kugelblitz'
+      ? 'kugelblitz'
       : presetId === 'stanford-torus'
       ? 'stanford-torus'
       : presetId === 'kalpana'
@@ -244,6 +323,10 @@ export function FutureTechLab() {
     dysonOrbitAu,
     starRes,
     driveId,
+    amRes,
+    amSpecies,
+    matRes,
+    kbRes,
   });
   liveRef.current = {
     activeTab,
@@ -262,6 +345,10 @@ export function FutureTechLab() {
     dysonOrbitAu,
     starRes,
     driveId,
+    amRes,
+    amSpecies,
+    matRes,
+    kbRes,
   };
 
   useEffect(() => {
@@ -492,7 +579,7 @@ export function FutureTechLab() {
             '#CBD5E1',
             'center'
           );
-        } else {
+        } else if (s.activeTab === 'interstellar') {
           // Interstellar Relativistic Travel & Twin Paradox Clock Comparison
           drawLuminousStarfield(ctx, 0, 0, w, h - 42, t, 64, 1111);
           const xStart = 58, xEnd = w - 62;
@@ -537,6 +624,83 @@ export function FutureTechLab() {
             '#00FF66',
             'center'
           );
+        } else if (s.activeTab === 'antimatter') {
+          // Logarithmic Energy-Scale Comparison (Educational Yield vs Benchmarks)
+          drawCanvasTag(ctx, w * 0.5, 24, 'LOG₁₀ ENERGY RELEASE COMPARISON (JOULES)', '#FFE600', 'center');
+          const refs = [
+            { label: 'Lightning', logJ: 9.0, col: '#38BDF8' },
+            { label: 'Hiroshima (15 kt)', logJ: 13.8, col: '#FBBF24' },
+            { label: 'Chelyabinsk (500 kt)', logJ: 15.3, col: '#F97316' },
+            { label: 'Tsar Bomba (50 Mt)', logJ: 17.3, col: '#EF4444' },
+            { label: 'YOUR ANTIMATTER', logJ: Math.log10(Math.max(1, s.amRes.energyJoules)), col: '#00FF66' },
+          ];
+          const minL = 4, maxL = 20;
+          const bx0 = 152, bwMax = w - 210;
+          refs.forEach((r, idx) => {
+            const yy = 52 + idx * 42;
+            const frac = Math.max(0.03, Math.min(1, (r.logJ - minL) / (maxL - minL)));
+            ctx.fillStyle = '#E2E8F0';
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText(r.label, bx0 - 12, yy + 14);
+            ctx.fillStyle = '#0F172A';
+            ctx.fillRect(bx0, yy, bwMax, 20);
+            ctx.fillStyle = r.col;
+            ctx.fillRect(bx0, yy, bwMax * frac, 20);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'left';
+            ctx.fillText(`10^${r.logJ.toFixed(1)} J`, bx0 + bwMax * frac + 6, yy + 14);
+          });
+        } else if (s.activeTab === 'matrioshka') {
+          drawCanvasTag(ctx, w * 0.5, 24, 'CONCENTRIC CARNOT SHELL TEMPERATURE & LANDAUER COMPUTE', '#00E5FF', 'center');
+          const n = s.matRes.shells.length;
+          const barW = (w - 110) / n;
+          s.matRes.shells.forEach((sh, i) => {
+            const x = 58 + i * barW;
+            const frac = Math.max(0.12, Math.min(1, (sh.log10OpsPerSec - 36) / 18));
+            const bh = frac * 170;
+            const col = i === 0 ? '#38BDF8' : i === 1 ? '#FEF08A' : i === 2 ? '#FBBF24' : i === 3 ? '#F97316' : i === 4 ? '#EF4444' : '#A855F7';
+            ctx.fillStyle = col;
+            ctx.fillRect(x + 8, h - 72 - bh, barW - 18, bh);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`S${sh.index}: ${Math.round(sh.coldTempK)}K`, x + barW * 0.5, h - 54);
+            ctx.fillStyle = '#00FF66';
+            ctx.fillText(`10^${sh.log10OpsPerSec.toFixed(1)}`, x + barW * 0.5, h - 78 - bh);
+          });
+        } else {
+          // Kugelblitz Hawking Radiation Luminosity Curve (M^-2)
+          const px = 58, py = 44, pw = w - 92, ph = h - 108;
+          drawAxisChartFrame(
+            ctx,
+            px,
+            py,
+            pw,
+            ph,
+            [
+              { frac: 0, label: '10⁴' },
+              { frac: 0.5, label: '10¹¹ kg' },
+              { frac: 1, label: '10¹⁸' },
+            ],
+            [
+              { frac: 0, label: '10⁰ W' },
+              { frac: 0.5, label: '10¹⁴ W' },
+              { frac: 1, label: '10²⁸ W' },
+            ],
+            'Black Hole Mass (log₁₀ kg)',
+            'Hawking Power'
+          );
+          const pts = Array.from({ length: 42 }, (_, i) => {
+            const lm = 4 + (i / 41) * 14;
+            const lPow = Math.log10(Math.max(1, calculateKugelblitzCore(lm).luminosityW));
+            return { x: px + (i / 41) * pw, y: py + ph - Math.min(1, Math.max(0, lPow / 28)) * ph };
+          });
+          drawPhosphorCurve(ctx, pts, '#FF0055', 2.4);
+          const curLM = Math.log10(Math.max(1, s.kbRes.massKg));
+          const curLP = Math.log10(Math.max(1, s.kbRes.luminosityW));
+          drawAdditiveGlowDot(ctx, px + ((curLM - 4) / 14) * pw, py + ph - Math.min(1, Math.max(0, curLP / 28)) * ph, 11, '255, 230, 0', 0.95);
+          drawCanvasTag(ctx, px + pw * 0.5, 24, `KUGELBLITZ HAWKING CURVE · ${s.kbRes.regime}`, '#FFE600', 'center');
         }
 
         // Bottom Telemetry Bar
@@ -557,6 +721,12 @@ export function FutureTechLab() {
             ? `KINETIC E = ${s.mdRes.kineticEnergyGj.toFixed(2)} GJ · TRANSIT = ${s.mdRes.transitTimeS.toFixed(1)} s · AVG POWER = ${s.mdRes.avgPowerMw.toFixed(1)} MW`
             : s.activeTab === 'dyson'
             ? `POWER = ${(s.dysonRes.collectedPowerW / 1e24).toFixed(2)} YW · T_eq = ${Math.round(s.dysonRes.equilibriumTempK)} K`
+            : s.activeTab === 'antimatter'
+            ? `E = ${s.amRes.energyJoules.toExponential(2)} J · ${s.amRes.yieldKtTnt >= 1000 ? `${s.amRes.yieldMtTnt.toFixed(2)} Mt` : `${s.amRes.yieldKtTnt.toFixed(3)} kt`} TNT · CERN MAKE TIME ≈ ${s.amRes.cernYearsToProduce.toExponential(1)} yr`
+            : s.activeTab === 'matrioshka'
+            ? `TOTAL CARNOT η = ${(s.matRes.totalCarnotEff * 100).toFixed(2)}% · K = ${s.matRes.kardashevIndex.toFixed(2)} · PEAK = 10^${s.matRes.totalLog10OpsPerSec.toFixed(1)} OPS/s`
+            : s.activeTab === 'kugelblitz'
+            ? `r_s = ${s.kbRes.schwarzschildRadiusM.toExponential(2)} m · T_H = ${s.kbRes.hawkingTempK.toExponential(2)} K · P_H = ${s.kbRes.luminosityW.toExponential(2)} W`
             : `DRIVE: ${s.starRes.driveName} · TIME SAVED = ${s.starRes.timeDilationSavedPct.toFixed(2)}% · KE = ${s.starRes.kineticEnergyPj.toFixed(1)} PJ`;
         ctx.fillText(bot, 18, stripTop + 17);
       }
@@ -973,6 +1143,96 @@ export function FutureTechLab() {
               </div>
             </>
           )}
+
+          {activeTab === 'antimatter' && (
+            <>
+              <h3 className="text-sm font-display font-black text-[#FF0055]">Antimatter Energy &amp; Trap Reality</h3>
+              <p className="text-[11px] font-sans text-text-secondary">
+                Educational mass-energy equivalence calculator (<code className="text-cern-cyan">E = 2mc²</code>). Explains why real CERN AD/ELENA yields make antimatter weapons physically impractical today.
+              </p>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-text-muted">Antimatter Mass</span>
+                  <span className="text-[#FFE600] font-bold">
+                    {amLogGrams >= 0 ? `${Math.pow(10, amLogGrams).toFixed(amLogGrams < 1 ? 2 : 0)} g` : `${(Math.pow(10, amLogGrams) * 1e6).toExponential(1)} µg`}
+                  </span>
+                </div>
+                <input type="range" min={-9} max={3} step={0.25} value={amLogGrams} onChange={(e) => setAmLogGrams(Number(e.target.value))} className="w-full cursor-pointer accent-[#FF0055]" />
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {([
+                  ['proton-antiproton', 'p + p̄ (Pion+γ)'],
+                  ['electron-positron', 'e⁻ + e⁺ (511 keV γ)'],
+                ] as const).map(([id, lbl]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setAmSpecies(id)}
+                    className={`p-2 border-2 border-black font-bold cursor-pointer ${amSpecies === id ? 'bg-[#FF0055] text-white' : 'bg-canvas-sub text-text-secondary hover:text-white'}`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setAmPulseSeq((n) => n + 1)}
+                className="w-full py-2.5 bg-[#FFE600] hover:bg-amber-300 text-black font-mono font-black uppercase border-2 border-black shadow-[3px_3px_0px_#000] cursor-pointer"
+              >
+                Trigger Controlled Annihilation Flash
+              </button>
+              <div className="p-3 bg-canvas-sub border-2 border-black space-y-1">
+                <div>Yield: <strong className="text-[#FFE600]">{amRes.yieldMtTnt >= 1 ? `${amRes.yieldMtTnt.toFixed(2)} Mt TNT` : `${amRes.yieldKtTnt.toExponential(2)} kt TNT`}</strong></div>
+                <div>Prompt γ / Pion Split: <strong className="text-cern-cyan">{Math.round(amRes.promptGammaFraction * 100)}% γ / {Math.round(amRes.pionNeutrinoFraction * 100)}% π±</strong></div>
+                <div>CERN Make Time: <strong className="text-red-400">{amRes.cernYearsToProduce >= 1e6 ? `${(amRes.cernYearsToProduce / 1e6).toFixed(1)}M yrs` : `${amRes.cernYearsToProduce.toExponential(1)} yrs`}</strong></div>
+                <div>Blast Scale (5 psi est.): <strong className="text-white">{amRes.sedovBlastRadiusKm.toFixed(2)} km</strong></div>
+              </div>
+            </>
+          )}
+
+          {activeTab === 'matrioshka' && (
+            <>
+              <h3 className="text-sm font-display font-black text-[#FFE600]">Matrioshka Brain (Landauer Limit)</h3>
+              <label className="block space-y-1">
+                <div className="flex justify-between"><span className="text-text-muted">Nested Shells</span><span className="text-cern-cyan font-bold">{matShells}</span></div>
+                <input type="range" min={1} max={6} step={1} value={matShells} onChange={(e) => setMatShells(Number(e.target.value))} className="w-full cursor-pointer" />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between"><span className="text-text-muted">Inner Shell Temp</span><span className="text-[#FFE600] font-bold">{matInnerK} K</span></div>
+                <input type="range" min={600} max={3600} step={50} value={matInnerK} onChange={(e) => setMatInnerK(Number(e.target.value))} className="w-full cursor-pointer" />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between"><span className="text-text-muted">Outer Radiator Temp</span><span className="text-purple-400 font-bold">{matOuterK} K</span></div>
+                <input type="range" min={3} max={120} step={1} value={matOuterK} onChange={(e) => setMatOuterK(Number(e.target.value))} className="w-full cursor-pointer" />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between"><span className="text-text-muted">Host Star Luminosity</span><span className="text-white font-bold">{matStarLum.toFixed(1)} L☉</span></div>
+                <input type="range" min={0.2} max={10} step={0.2} value={matStarLum} onChange={(e) => setMatStarLum(Number(e.target.value))} className="w-full cursor-pointer" />
+              </label>
+              <div className="p-3 bg-canvas-sub border-2 border-black space-y-1">
+                <div>Carnot Cascade η: <strong className="text-emerald-400">{(matRes.totalCarnotEff * 100).toFixed(2)}%</strong></div>
+                <div>Max Ops/Sec: <strong className="text-cern-cyan">10^{matRes.totalLog10OpsPerSec.toFixed(1)}</strong></div>
+                <div>Kardashev Scale: <strong className="text-[#FFE600]">{matRes.kardashevIndex.toFixed(2)}</strong></div>
+              </div>
+            </>
+          )}
+
+          {activeTab === 'kugelblitz' && (
+            <>
+              <h3 className="text-sm font-display font-black text-[#FFE600]">Kugelblitz Micro Black Hole Core</h3>
+              <label className="block space-y-1">
+                <div className="flex justify-between"><span className="text-text-muted">BH Mass (log₁₀ kg)</span><span className="text-cern-cyan font-bold">10^{kbMassLog10.toFixed(1)} kg</span></div>
+                <input type="range" min={5} max={14} step={0.1} value={kbMassLog10} onChange={(e) => setKbMassLog10(Number(e.target.value))} className="w-full cursor-pointer accent-[#FF0055]" />
+              </label>
+              <div className="p-3 bg-canvas-sub border-2 border-black space-y-1">
+                <div>Regime: <strong className="text-[#FFE600]">{kbRes.regime}</strong></div>
+                <div>Event Horizon r_s: <strong className="text-white">{kbRes.schwarzschildRadiusM.toExponential(2)} m</strong></div>
+                <div>Hawking Temp T_H: <strong className="text-cern-cyan">{kbRes.hawkingTempK.toExponential(2)} K</strong></div>
+                <div>Power Output P_H: <strong className="text-emerald-400">{kbRes.luminosityW.toExponential(2)} W</strong></div>
+                <div>Evaporation Time: <strong className="text-amber-300">{kbRes.evaporationYears.toExponential(2)} yr</strong></div>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Right 3D WebGL + 2D HiDPI Physics Canvas */}
@@ -989,10 +1249,17 @@ export function FutureTechLab() {
               rpm={rpm}
               lengthRatio={lengthM / Math.max(1, radiusM)}
               structurallySafe={habRes.structurallySafe}
+              passivelySpinStable={habRes.passivelySpinStable}
               openAirRetained={habRes.openAirRetained}
               dysonCoveragePct={dysonCovPct}
               dysonOrbitAu={dysonOrbitAu}
               elevatorFeasible={elevRes.feasible}
+              accelG={mdAccelG}
+              cruiseBetaC={starRes.cruiseBetaC}
+              antimatterPulseSeq={amPulseSeq}
+              antimatterYieldKt={amRes.yieldKtTnt}
+              matrioshkaShells={matShells}
+              kugelblitzTempLog10={Math.log10(Math.max(1, kbRes.hawkingTempK))}
             />
           </div>
 

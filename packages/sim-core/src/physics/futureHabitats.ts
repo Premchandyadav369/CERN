@@ -520,3 +520,199 @@ export function calculateInterstellarMission(params: InterstellarParams): Inters
     effectiveIspSec,
   };
 }
+
+// =========================================================================
+// 6. Antimatter Mass-Energy Equivalence & Trap Reality Lab
+// =========================================================================
+export type AntimatterSpeciesId = 'electron-positron' | 'proton-antiproton';
+
+export interface AntimatterYieldParams {
+  antimatterGrams: number; // grams of antimatter (equal mass of matter annihilates!)
+  species: AntimatterSpeciesId;
+  trapEfficiencyLog10?: number; // collider energy->antimatter conversion (default -10)
+}
+
+export interface AntimatterYieldResult {
+  totalMassAnnihilatedG: number;
+  energyJoules: number;
+  yieldKtTnt: number;
+  yieldMtTnt: number;
+  promptGammaFraction: number;
+  pionNeutrinoFraction: number;
+  equivalentHiroshimas: number;
+  equivalentTsarBombas: number;
+  cernYearsToProduce: number; // at ~10 ng/year peak AD/ELENA scale
+  colliderEnergyYearsWorld: number; // global electricity output (~29,000 TWh/yr ≈ 1.044e20 J/yr)
+  sedovBlastRadiusKm: number; // illustrative 5-psi overpressure scale R ≈ 0.35 * Y_kt^(1/3)
+  regimeLabel: string;
+}
+
+const TNT_J_PER_KT = 4.184e12;
+const WORLD_ELEC_J_PER_YR = 1.044e20;
+const CERN_GRAMS_PER_YEAR = 1e-8; // ~10 nanograms/yr optimistic bound
+
+export function calculateAntimatterYield(params: AntimatterYieldParams): AntimatterYieldResult {
+  const mAntiG = Math.max(1e-12, params.antimatterGrams);
+  const totalMassAnnihilatedG = 2 * mAntiG;
+  const totalMassKg = totalMassAnnihilatedG / 1000;
+  const energyJoules = totalMassKg * C_LIGHT * C_LIGHT;
+  const yieldKtTnt = energyJoules / TNT_J_PER_KT;
+  const yieldMtTnt = yieldKtTnt / 1000;
+
+  const isLepton = params.species === 'electron-positron';
+  // e+e- -> 2 × 511 keV gamma rays (100% EM); p-pbar -> ~5 pions (38% neutral gamma, ~62% charged/neutrino losses)
+  const promptGammaFraction = isLepton ? 1.0 : 0.38;
+  const pionNeutrinoFraction = isLepton ? 0.0 : 0.62;
+
+  const equivalentHiroshimas = yieldKtTnt / 15;
+  const equivalentTsarBombas = yieldMtTnt / 50;
+  const cernYearsToProduce = mAntiG / CERN_GRAMS_PER_YEAR;
+  const eff = Math.pow(10, Math.min(-4, Math.max(-12, params.trapEfficiencyLog10 ?? -10)));
+  const productionJ = energyJoules / eff;
+  const colliderEnergyYearsWorld = productionJ / WORLD_ELEC_J_PER_YR;
+
+  // Classic cube-root blast scaling (order-of-magnitude educational metric)
+  const sedovBlastRadiusKm = 0.35 * Math.pow(Math.max(1e-9, yieldKtTnt), 1 / 3);
+
+  let regimeLabel = 'Micro-Trap Pulse (Safe Lab Scale)';
+  if (yieldMtTnt >= 100) regimeLabel = 'Extinction-Class Hypothetical Energy';
+  else if (yieldMtTnt >= 1) regimeLabel = 'Thermonuclear-Scale Energy (Mt TNT)';
+  else if (yieldKtTnt >= 1) regimeLabel = 'City-Scale Equivalent (kt TNT)';
+  else if (energyJoules >= 1e9) regimeLabel = 'Industrial Megajoule Burst';
+
+  return {
+    totalMassAnnihilatedG,
+    energyJoules,
+    yieldKtTnt,
+    yieldMtTnt,
+    promptGammaFraction,
+    pionNeutrinoFraction,
+    equivalentHiroshimas,
+    equivalentTsarBombas,
+    cernYearsToProduce,
+    colliderEnergyYearsWorld,
+    sedovBlastRadiusKm,
+    regimeLabel,
+  };
+}
+
+// =========================================================================
+// 7. Matrioshka Brain (Nested Dyson Compute Shells & Landauer Limit)
+// =========================================================================
+export interface MatrioshkaParams {
+  shellCount: number; // 1..6 nested concentric shells
+  innerTempK: number; // e.g. 2200 K
+  outerTempK: number; // e.g. 10 K (approaching CMB 2.725 K)
+  starLuminositySolar: number;
+}
+
+export interface MatrioshkaShellInfo {
+  index: number;
+  hotTempK: number;
+  coldTempK: number;
+  carnotEff: number;
+  powerW: number;
+  landauerJPerBit: number;
+  log10OpsPerSec: number;
+}
+
+export interface MatrioshkaResult {
+  shells: MatrioshkaShellInfo[];
+  totalCarnotEff: number;
+  totalComputePowerW: number;
+  totalLog10OpsPerSec: number;
+  kardashevIndex: number;
+}
+
+export function calculateMatrioshkaBrain(params: MatrioshkaParams): MatrioshkaResult {
+  const n = Math.max(1, Math.min(6, Math.round(params.shellCount)));
+  const tHot = Math.max(200, params.innerTempK);
+  const tCold = Math.max(2.73, Math.min(tHot * 0.5, params.outerTempK));
+  const starW = Math.max(0.1, params.starLuminositySolar) * L_SUN_W;
+  const kB = 1.380649e-23;
+  const ln2 = Math.LN2;
+
+  const ratio = Math.pow(tCold / tHot, 1 / n);
+  const shells: MatrioshkaShellInfo[] = [];
+  let remainingW = starW;
+  let totalComputePowerW = 0;
+  let maxLogOps = 0;
+  let totalOpsScaled = 0; // normalized relative to 10^40 for safe summation
+
+  for (let i = 0; i < n; i++) {
+    const th = tHot * Math.pow(ratio, i);
+    const tc = th * ratio;
+    const carnotEff = Math.max(0, 1 - tc / th);
+    const powerW = remainingW * carnotEff;
+    remainingW -= powerW;
+    const landauerJPerBit = kB * tc * ln2;
+    const log10Ops = Math.log10(Math.max(1, powerW)) - Math.log10(Math.max(1e-30, landauerJPerBit));
+    if (log10Ops > maxLogOps) maxLogOps = log10Ops;
+    shells.push({
+      index: i + 1,
+      hotTempK: th,
+      coldTempK: tc,
+      carnotEff,
+      powerW,
+      landauerJPerBit,
+      log10OpsPerSec: log10Ops,
+    });
+    totalComputePowerW += powerW;
+  }
+
+  for (const sh of shells) {
+    totalOpsScaled += Math.pow(10, sh.log10OpsPerSec - maxLogOps);
+  }
+  const totalLog10OpsPerSec = maxLogOps + Math.log10(Math.max(1, totalOpsScaled));
+  const totalCarnotEff = totalComputePowerW / starW;
+  const kardashevIndex = (Math.log10(Math.max(1e6, totalComputePowerW)) - 6) / 10;
+
+  return {
+    shells,
+    totalCarnotEff,
+    totalComputePowerW,
+    totalLog10OpsPerSec,
+    kardashevIndex,
+  };
+}
+
+// =========================================================================
+// 8. Kugelblitz Micro Black Hole Power Core (Hawking Radiation)
+// =========================================================================
+export interface KugelblitzResult {
+  massKg: number;
+  schwarzschildRadiusM: number;
+  hawkingTempK: number;
+  luminosityW: number;
+  evaporationYears: number;
+  regime: 'DORMANT (COLD)' | 'STARSHIP CORE (GW–TW)' | 'EXTREME (PW+)' | 'TERMINAL FLASH!';
+}
+
+export function calculateKugelblitzCore(massKgLog10: number): KugelblitzResult {
+  const G = 6.6743e-11;
+  const hbar = 1.054571817e-34;
+  const kB = 1.380649e-23;
+
+  const logM = Math.max(4, Math.min(18, massKgLog10));
+  const massKg = Math.pow(10, logM);
+  const schwarzschildRadiusM = (2 * G * massKg) / (C_LIGHT * C_LIGHT);
+  const hawkingTempK = (hbar * Math.pow(C_LIGHT, 3)) / (8 * Math.PI * G * massKg * kB);
+  const luminosityW = (hbar * Math.pow(C_LIGHT, 6)) / (15360 * Math.PI * G * G * massKg * massKg);
+  const evapSec = (5120 * Math.PI * G * G * Math.pow(massKg, 3)) / (hbar * Math.pow(C_LIGHT, 4));
+  const evaporationYears = evapSec / (365.25 * 86400);
+
+  let regime: KugelblitzResult['regime'] = 'DORMANT (COLD)';
+  if (evaporationYears < 0.1 || luminosityW > 1e20) regime = 'TERMINAL FLASH!';
+  else if (luminosityW > 1e15) regime = 'EXTREME (PW+)';
+  else if (luminosityW >= 1e9) regime = 'STARSHIP CORE (GW–TW)';
+
+  return {
+    massKg,
+    schwarzschildRadiusM,
+    hawkingTempK,
+    luminosityW,
+    evaporationYears,
+    regime,
+  };
+}
+

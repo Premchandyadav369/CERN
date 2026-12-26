@@ -138,9 +138,12 @@ import {
   calculateReactionKinetics,
 } from '../src/physics/chemistry.js';
 import {
+  calculateAntimatterYield,
   calculateDysonSwarm,
   calculateInterstellarMission,
+  calculateKugelblitzCore,
   calculateMassDriver,
+  calculateMatrioshkaBrain,
   calculateRotatingHabitat,
   calculateSpaceElevatorTether,
   HABITAT_PRESETS,
@@ -1215,6 +1218,38 @@ describe('Physics Validation Suite', () => {
       expect(am.cruiseBetaC).toBeLessThan(1.0);
       expect(am.shipProperTimeYears).toBeLessThan(am.earthTimeYears);
       expect(am.lorentzGamma).toBeGreaterThan(1.1);
+    });
+
+    it('computes exact E = 2mc² yield for 1 g antimatter + 1 g matter and CERN production timescale', () => {
+      const am = calculateAntimatterYield({ antimatterGrams: 1.0, species: 'proton-antiproton' });
+      expect(am.totalMassAnnihilatedG).toBeCloseTo(2.0, 5);
+      expect(am.yieldKtTnt).toBeCloseTo(42.96, 1);
+      expect(am.cernYearsToProduce).toBeGreaterThan(1e7);
+      expect(am.promptGammaFraction).toBeLessThan(1.0);
+
+      const ee = calculateAntimatterYield({ antimatterGrams: 0.001, species: 'electron-positron' });
+      expect(ee.promptGammaFraction).toBe(1.0);
+      expect(ee.yieldKtTnt).toBeCloseTo(0.04296, 4);
+    });
+
+    it('computes cascaded Carnot efficiency & Landauer compute bounds for a Matrioshka Brain', () => {
+      const mb = calculateMatrioshkaBrain({
+        shellCount: 4,
+        innerTempK: 2000,
+        outerTempK: 10,
+        starLuminositySolar: 1.0,
+      });
+      expect(mb.shells.length).toBe(4);
+      expect(mb.totalCarnotEff).toBeCloseTo(1 - 10 / 2000, 3);
+      expect(mb.totalLog10OpsPerSec).toBeGreaterThan(45);
+    });
+
+    it('scales Kugelblitz Hawking radiation luminosity as M^-2 and lifetime as M^3', () => {
+      const light = calculateKugelblitzCore(8); // 10^8 kg -> ~3.5e16 W
+      const heavy = calculateKugelblitzCore(10); // 10^10 kg -> 10000x dimmer
+      expect(light.luminosityW / heavy.luminosityW).toBeCloseTo(10000, 0);
+      expect(heavy.evaporationYears / light.evaporationYears).toBeCloseTo(1e6, 0);
+      expect(light.regime).toBe('EXTREME (PW+)');
     });
   });
 });

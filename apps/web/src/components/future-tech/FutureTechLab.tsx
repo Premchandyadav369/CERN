@@ -25,6 +25,16 @@ import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { FutureTabId, renderFutureTechFrame } from './futureTechRenderer2D';
+import { FutureHabitat3DClean } from './FutureHabitat3DClean';
+
+type VisualStyleId = 'kurzgesagt' | 'blueprint' | 'minimalist' | 'vox';
+
+const STYLE_OPTIONS: { id: VisualStyleId; label: string; filter: string }[] = [
+  { id: 'kurzgesagt', label: 'Kurzgesagt', filter: 'none' },
+  { id: 'blueprint', label: 'Blueprint', filter: 'saturate(1.2) contrast(1.12) hue-rotate(-8deg)' },
+  { id: 'minimalist', label: 'Minimalist', filter: 'grayscale(0.92) contrast(1.24) brightness(1.06)' },
+  { id: 'vox', label: 'Vox Editorial', filter: 'sepia(0.32) contrast(1.08) saturate(0.9)' },
+];
 import {
   Orbit,
   Rocket,
@@ -145,6 +155,8 @@ const FORMULAS_LEDGER = [
 export function FutureTechLab() {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const [activeTab, setActiveTab] = useState<FutureTabId>('habitats');
+  const [visualStyle, setVisualStyle] = useState<VisualStyleId>('kurzgesagt');
+  const [habitatViewMode, setHabitatViewMode] = useState<'2d' | '3d'>('2d');
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
 
   // Habitat State
@@ -382,9 +394,30 @@ export function FutureTechLab() {
       cancelAnimationFrame(raf);
       stopVis();
     };
-  }, [reduceMotion]);
+  }, [reduceMotion, activeTab, habitatViewMode]);
 
   const stageMeta = STAGE_TITLES[activeTab];
+  const activeStyle = STYLE_OPTIONS.find((st) => st.id === visualStyle) ?? STYLE_OPTIONS[0];
+  const show3DHabitat = activeTab === 'habitats' && habitatViewMode === '3d';
+
+  const applyWhatIf = (kind: 'high-rpm' | 'steel-elev' | 'massive-am' | 'tiny-kb') => {
+    if (kind === 'high-rpm') {
+      setActiveTab('habitats');
+      setPresetId('oneill');
+      setRpm(4.2);
+      setHullThicknessM(0.85);
+    } else if (kind === 'steel-elev') {
+      setActiveTab('elevator');
+      setElevMat('steel');
+    } else if (kind === 'massive-am') {
+      setActiveTab('antimatter');
+      setAmLogGrams(2.5);
+      pulseAgeRef.current = 0;
+    } else {
+      setActiveTab('kugelblitz');
+      setKbMassLog10(6.2);
+    }
+  };
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-7">
@@ -877,21 +910,96 @@ export function FutureTechLab() {
           )}
         </div>
 
-        {/* Right Hero 2D Flat-Vector Illustration Stage */}
+        {/* Right Hero Stage (2D Vector for all tabs, optional clean 3D ONLY for Rotating Habitats) */}
         <div className="xl:col-span-8 p-4 bg-canvas-surface border border-white/10 rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.45)] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <div>
               <h2 className="text-sm font-display font-bold text-white">{stageMeta.title}</h2>
               <p className="text-[11px] font-mono text-text-muted">{stageMeta.subtitle}</p>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono text-cyan-300">
-              60 FPS HiDPI 2D Vector
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* 2D / 3D Switch ONLY for Rotating Habitats */}
+              {activeTab === 'habitats' && (
+                <div className="flex items-center rounded-lg overflow-hidden border border-white/15 bg-slate-950">
+                  {(['2d', '3d'] as const).map((vm) => (
+                    <button
+                      key={vm}
+                      type="button"
+                      onClick={() => setHabitatViewMode(vm)}
+                      className={`px-2.5 py-1 text-[10px] font-mono font-bold uppercase cursor-pointer transition-colors ${
+                        habitatViewMode === vm ? 'bg-cyan-400 text-slate-950' : 'text-text-secondary hover:text-white'
+                      }`}
+                    >
+                      {vm}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {/* Visual Animation Style Switcher */}
+              <div className="flex items-center rounded-lg overflow-hidden border border-white/15 bg-slate-950">
+                {STYLE_OPTIONS.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setVisualStyle(st.id)}
+                    className={`px-2 py-1 text-[10px] font-mono font-bold cursor-pointer transition-colors ${
+                      visualStyle === st.id ? 'bg-[#FDE047] text-slate-950' : 'text-text-secondary hover:text-white'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-          <canvas
-            ref={canvasRef}
-            className="w-full h-[500px] rounded-lg border border-white/10 bg-[#040814] block"
-          />
+
+          <div className="relative rounded-lg overflow-hidden" style={{ filter: activeStyle.filter }}>
+            {show3DHabitat ? (
+              <FutureHabitat3DClean
+                presetId={presetId}
+                rpm={rpm}
+                lengthRatio={lengthM / Math.max(1, radiusM)}
+                structurallySafe={habRes.structurallySafe}
+                passivelySpinStable={habRes.passivelySpinStable}
+                openAirRetained={habRes.openAirRetained}
+              />
+            ) : (
+              <canvas
+                ref={canvasRef}
+                className="w-full h-[500px] rounded-lg border border-white/10 bg-[#040814] block"
+              />
+            )}
+            {visualStyle === 'blueprint' && (
+              <div
+                className="pointer-events-none absolute inset-0 opacity-20"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, #38bdf8 1px, transparent 1px), linear-gradient(to bottom, #38bdf8 1px, transparent 1px)',
+                  backgroundSize: '32px 32px',
+                }}
+              />
+            )}
+            {visualStyle === 'vox' && (
+              <div className="pointer-events-none absolute inset-0 border-4 border-amber-200/35 rounded-lg" />
+            )}
+          </div>
+
+          {/* One-Click "What If?" Physics Experiments */}
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10.5px] font-mono">
+            <span className="text-amber-300 font-bold uppercase mr-1">What If?:</span>
+            <button type="button" onClick={() => applyWhatIf('high-rpm')} className="px-2 py-1 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-text-secondary hover:text-white cursor-pointer">
+              O&apos;Neill at 4.2 RPM?
+            </button>
+            <button type="button" onClick={() => applyWhatIf('steel-elev')} className="px-2 py-1 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-text-secondary hover:text-white cursor-pointer">
+              Steel Space Elevator?
+            </button>
+            <button type="button" onClick={() => applyWhatIf('massive-am')} className="px-2 py-1 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-text-secondary hover:text-white cursor-pointer">
+              316 g Antimatter Pulse?
+            </button>
+            <button type="button" onClick={() => applyWhatIf('tiny-kb')} className="px-2 py-1 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-text-secondary hover:text-white cursor-pointer">
+              10⁶ kg Evaporating BH?
+            </button>
+          </div>
         </div>
       </div>
 

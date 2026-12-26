@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
+import { CernHistoryVoxTimeline } from '@/components/research/CernHistoryVoxTimeline';
 import { ScienceLiteratureBridge } from '@/components/knowledge/ScienceLiteratureBridge';
 
 type ResearchCategory =
@@ -342,6 +343,9 @@ export default function ResearchHubPage() {
         whatToTry="Filter by research frontier below to launch matching simulators, or scroll down to query live arXiv hep-ex / physics.acc-ph preprints sorted up to today."
         citationLabel="CERN Programme & 2026 Strategy"
       />
+
+      {/* Vox Paper-Collage CERN History Archive (1954 → 2026+) */}
+      <CernHistoryVoxTimeline />
 
       {/* Active Frontiers Filter & Grid */}
       <section className="space-y-4">

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import acceleratorsData from '../../../../../content/accelerators.json';
 import { LhcSimulator } from '@/components/simulations/LhcSimulator';
+import { LhcMapRouteCanvas } from '@/components/accelerators/LhcMapRouteCanvas';
 import { BeamOpticsSandbox } from '@/components/simulations/BeamOpticsSandbox';
 import { PartonPdfExplorer } from '@/components/simulations/PartonPdfExplorer';
 import { Eli5Card } from '@/components/ui/Eli5Card';
@@ -47,6 +48,11 @@ export default function AcceleratorsPage() {
         doi="10.5170/CERN-2004-003-V-1"
         citationLabel="LHC Design Report Vol. 1: Accelerator Physics & Beam Optics"
       />
+
+      {/* Self-Drawing Interactive Geneva Map Route Explainer */}
+      <section className="space-y-3">
+        <LhcMapRouteCanvas />
+      </section>
 
       {/* LHC Simulator Section */}
       <section className="space-y-3">

@@ -121,6 +121,7 @@ export const ChemistrySuiteLab: React.FC = () => {
   const [acidVolMl, setAcidVolMl] = useState<number>(25);
   const [acidMol, setAcidMol] = useState<number>(0.15);
   const [baseAddedMl, setBaseAddedMl] = useState<number>(12.5);
+  const [chemStyle, setChemStyle] = useState<'dark' | 'blueprint' | 'vox'>('dark');
   const baseMol = 0.15;
 
   const titration = useMemo(
@@ -1704,10 +1705,37 @@ export const ChemistrySuiteLab: React.FC = () => {
               <span className="font-bold text-cern-cyan">
                 {CHEM_TABS.find((t) => t.id === subTab)?.label.toUpperCase()}
               </span>
-              <span className="text-text-muted">HiDPI 60 FPS Interactive Viewport</span>
+              <div className="flex items-center gap-1 rounded-lg overflow-hidden border border-white/15 bg-slate-950">
+                {([
+                  ['dark', 'Lab'],
+                  ['blueprint', 'Blueprint'],
+                  ['vox', 'Vox'],
+                ] as const).map(([id, lbl]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setChemStyle(id)}
+                    className={`px-2 py-0.5 text-[10px] font-bold cursor-pointer transition-colors ${
+                      chemStyle === id ? 'bg-cyan-400 text-slate-950' : 'text-text-secondary hover:text-white'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="relative w-full h-[380px] bg-[#05080F] border-2 border-black overflow-hidden">
+            <div
+              className="relative w-full h-[380px] bg-[#05080F] rounded-lg border border-white/15 overflow-hidden shadow-[0_8px_28px_rgba(0,0,0,0.45)]"
+              style={{
+                filter:
+                  chemStyle === 'blueprint'
+                    ? 'saturate(1.2) contrast(1.12) hue-rotate(-10deg)'
+                    : chemStyle === 'vox'
+                    ? 'sepia(0.32) contrast(1.08) saturate(0.9)'
+                    : 'none',
+              }}
+            >
               <canvas
                 ref={canvasRef}
                 onPointerDown={handlePointerDown}
@@ -1717,6 +1745,65 @@ export const ChemistrySuiteLab: React.FC = () => {
                 className="w-full h-full block cursor-crosshair touch-none"
                 aria-label="Interactive chemistry simulation canvas"
               />
+              {chemStyle === 'blueprint' && (
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-20"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(to right, #38bdf8 1px, transparent 1px), linear-gradient(to bottom, #38bdf8 1px, transparent 1px)',
+                    backgroundSize: '28px 28px',
+                  }}
+                />
+              )}
+            </div>
+
+            {/* One-Click "What If?" Chemistry Experiments */}
+            <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono">
+              <span className="text-amber-300 font-bold uppercase mr-1">What If?:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubTab('acids-bases');
+                  setAnalyte('acetic');
+                  setBaseAddedMl(Number(acidVolMl.toFixed(1)));
+                }}
+                className="px-2 py-1 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-text-secondary hover:text-white cursor-pointer transition-colors"
+              >
+                Equivalence Flash?
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubTab('kinetics-arrhenius');
+                  setTempK(880);
+                  setCatPct(70);
+                }}
+                className="px-2 py-1 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-text-secondary hover:text-white cursor-pointer transition-colors"
+              >
+                880 K + 70% Catalyst?
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubTab('gas-laws');
+                  setGasVolumeL(0.6);
+                  setGasTempK(280);
+                }}
+                className="px-2 py-1 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-text-secondary hover:text-white cursor-pointer transition-colors"
+              >
+                Crush Gas to 0.6 L?
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubTab('electrochemistry-redox');
+                  setLeftCell('li');
+                  setRightCell('au');
+                }}
+                className="px-2 py-1 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-text-secondary hover:text-white cursor-pointer transition-colors"
+              >
+                Max Li / Au Battery?
+              </button>
             </div>
 
             {/* Per-sub-tab Dynamic Metric Cards */}

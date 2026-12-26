@@ -76,7 +76,7 @@ const NAV_GROUPS: NavGroup[] = [
     matches: ['/simulations', '/future-tech', '/ai-lab', '/computing'],
     subLinks: [
       { href: '/simulations', label: '39 Interactive Physics & Chem Hubs' },
-      { href: '/future-tech', label: 'Future Space Habitats & Megastructures (3D)' },
+      { href: '/future-tech', label: 'Future Space Habitats & Megastructures (2D)' },
       { href: '/simulations?module=chemistry-lab', label: 'Chemistry Suite (Acids, VSEPR, Redox)' },
       { href: '/simulations?module=planetary-survival', label: 'Planet Suit Survival & ISRU (H₂O/O₂/H₂)' },
       { href: '/simulations?module=physics-playground', label: 'Interactive Playground (6 Toys)' },

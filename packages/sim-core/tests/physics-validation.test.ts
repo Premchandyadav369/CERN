@@ -156,12 +156,18 @@ import {
   calculateWlcgGrid,
 } from '../src/physics/cernPartners.js';
 import {
+  calculateAbiogenesis,
   calculateBaryogenesis,
   calculateDarkCosmos,
+  calculateHierarchyVacuum,
   calculateInfoParadox,
+  calculateNavierStokesCascade,
   calculateQcdMassGap,
   calculateQuantumGravityProbe,
+  calculateQuantumMeasurement,
+  calculateRiemannPrimes,
   calculateRoomTempSupercondFusion,
+  calculateStrongCpAxion,
 } from '../src/physics/unsolvedFrontiers.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
@@ -1369,6 +1375,56 @@ describe('Physics Validation Suite', () => {
       expect(rt.cryoPowerSavedMw).toBeGreaterThan(40);
       expect(rt.fusionPowerBoostVsIter).toBeGreaterThan(70);
       expect(iter.cryoPowerSavedMw).toBe(0);
+    });
+
+    it('solves Strong CP nEDM constraint & maps Peccei-Quinn f_a to μeV axion haloscope frequency', () => {
+      const naive = calculateStrongCpAxion({ thetaQcdLog10: -2, pqScaleLog10Gev: 12, magneticFieldT: 8 });
+      const relaxed = calculateStrongCpAxion({ thetaQcdLog10: -11, pqScaleLog10Gev: 12, magneticFieldT: 14 });
+      expect(naive.edmWithinLimit).toBe(false);
+      expect(relaxed.edmWithinLimit).toBe(true);
+      expect(relaxed.axionMassUev).toBeCloseTo(5.7, 1);
+      expect(relaxed.scanSensitivityBoost).toBeGreaterThan(naive.scanSensitivityBoost);
+    });
+
+    it('captures coherent fringes at UHV vs environmental decoherence & GRW macroscopic collapse', () => {
+      const uhv = calculateQuantumMeasurement({ envCouplingLog10: -2, slitSeparationNm: 80, massLog10Amu: 2, objectiveCollapseEnabled: false });
+      const grw = calculateQuantumMeasurement({ envCouplingLog10: -2, slitSeparationNm: 80, massLog10Amu: 12, objectiveCollapseEnabled: true });
+      expect(uhv.fringeVisibility).toBeGreaterThan(0.95);
+      expect(grw.fringeVisibility).toBeLessThan(0.1);
+      expect(grw.regime).toBe('GRW OBJECTIVE COLLAPSE');
+    });
+
+    it('evaluates electroweak Higgs vacuum metastability vs TeV SUSY stabilization', () => {
+      const sm = calculateHierarchyVacuum({ topMassGev: 172.69, higgsMassGev: 125.25, susyScaleTev: 50 });
+      const susy = calculateHierarchyVacuum({ topMassGev: 172.69, higgsMassGev: 125.25, susyScaleTev: 2.0 });
+      expect(sm.vacuumVerdict).toBe('METASTABLE (LONGER THAN UNIVERSE AGE)');
+      expect(susy.vacuumVerdict).toBe('ABSOLUTE STABILITY');
+      expect(susy.fineTuningDigits).toBeLessThan(sm.fineTuningDigits);
+    });
+
+    it('models Riemann zeta prime error oscillations on Re(s)=1/2 vs off-line blowup', () => {
+      const rh = calculateRiemannPrimes({ maxX: 600, numZeros: 15, offLinePerturb: 0 });
+      const broken = calculateRiemannPrimes({ maxX: 600, numZeros: 15, offLinePerturb: 0.35 });
+      expect(rh.status).toBe('RH HOLDS: O(√x log x) ERROR BOUND');
+      expect(broken.status).toBe('COUNTEREXAMPLE: WILD PRIME ERROR BLOWUP!');
+      expect(broken.maxObservedDeviation).toBeGreaterThan(rh.maxObservedDeviation * 3);
+    });
+
+    it('computes Kolmogorov -5/3 turbulence cutoff and inviscid blowup enstrophy risk', () => {
+      const smooth = calculateNavierStokesCascade({ reynoldsLog10: 4.5, vortexStretchingBoost: 1.0, viscosityRegularized: true });
+      const blowup = calculateNavierStokesCascade({ reynoldsLog10: 6.5, vortexStretchingBoost: 2.4, viscosityRegularized: false });
+      expect(smooth.status).toBe('SMOOTH VISCOUS CASCADE (-5/3)');
+      expect(blowup.status).toBe('FINITE-TIME BLOWUP SINGULARITY RISK!');
+      expect(blowup.peakEnstrophyGrowth).toBeGreaterThan(smooth.peakEnstrophyGrowth * 10);
+    });
+
+    it('enforces Eigen error threshold and shows catalyst rescue for long prebiotic RNA genomes', () => {
+      const catastrophe = calculateAbiogenesis({ genomeLengthBases: 140, copyFidelityPct: 97.0, catalystBoost: 1.0 });
+      const viable = calculateAbiogenesis({ genomeLengthBases: 140, copyFidelityPct: 99.2, catalystBoost: 8.0 });
+      expect(catastrophe.selfReplicationViable).toBe(false);
+      expect(catastrophe.status).toBe('ERROR CATASTROPHE (SEQUENCE MELTS)');
+      expect(viable.selfReplicationViable).toBe(true);
+      expect(viable.status).toBe('STABLE DARWINIAN PROTOCELLS!');
     });
   });
 });

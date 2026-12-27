@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Unsolved Science Problems & Future Breakthroughs | PARTON',
+  title: '12 Unsolved Science Problems & Future Breakthroughs | PARTON',
   description:
-    'Interactive simulations of the 6 biggest unsolved mysteries in physics (Quantum Gravity, Dark Matter/Energy, Baryogenesis, Black Hole Information Paradox, Yang-Mills Mass Gap, Room-Temp Superconductors & Fusion) and what changes if humanity solves them.',
+    'Interactive simulations of 12 biggest unsolved mysteries across physics, Millennium math, and astrobiology: Quantum Gravity, Dark Matter/Energy, Strong CP Axions, Higgs Vacuum Hierarchy, Quantum Measurement, Baryogenesis, Page Curve, Yang-Mills, Riemann Hypothesis, Navier-Stokes, Abiogenesis & Room-Temp Superconductors.',
 };
 
 export default function FrontiersLayout({ children }: { children: React.ReactNode }) {

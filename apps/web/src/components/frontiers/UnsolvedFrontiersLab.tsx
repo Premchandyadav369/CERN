@@ -3,12 +3,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  calculateAbiogenesis,
   calculateBaryogenesis,
   calculateDarkCosmos,
+  calculateHierarchyVacuum,
   calculateInfoParadox,
+  calculateNavierStokesCascade,
   calculateQcdMassGap,
   calculateQuantumGravityProbe,
+  calculateQuantumMeasurement,
+  calculateRiemannPrimes,
   calculateRoomTempSupercondFusion,
+  calculateStrongCpAxion,
   UnsolvedProblemId,
 } from '@cern-x/sim-core';
 import { useGlobalStore } from '@/lib/store';
@@ -17,98 +23,27 @@ import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { renderUnsolvedFrontierFrame } from './unsolvedFrontiersRenderer2D';
-import {
-  Atom,
-  Flame,
-  Orbit,
-  Pause,
-  Play,
-  Radio,
-  Sparkles,
-  Zap,
-  ArrowRight,
-  Lightbulb,
-} from 'lucide-react';
-
-const PROBLEMS: {
-  id: UnsolvedProblemId;
-  label: string;
-  era: string;
-  icon: React.ReactNode;
-  mystery: string;
-  cernLink: string;
-  breakthroughFuture: string;
-  tex: string;
-}[] = [
-  {
-    id: 'quantum-gravity',
-    label: 'Quantum Gravity & Planck Scale',
-    era: 'Open Since 1915',
-    icon: <Orbit className="w-3.5 h-3.5" />,
-    mystery: 'General Relativity describes smooth spacetime while QFT describes discrete fields. Above 10¹⁹ GeV (Planck scale), probing smaller distances forms black holes.',
-    cernLink: 'LHC searches for extra dimensions (ADD/RS gravitons) & quantum BH signatures.',
-    breakthroughFuture: 'Unlocking quantum gravity clarifies Big Bang initial conditions, spacetime entanglement, and ultimate limits of precision interferometry.',
-    tex: '\\ell_P = \\sqrt{\\frac{\\hbar G}{c^3}} \\approx 1.62\\times 10^{-35}\\text{ m}, \\qquad \\lambda = \\frac{\\hbar c}{E}',
-  },
-  {
-    id: 'dark-cosmos',
-    label: 'Dark Matter & Dark Energy (95%)',
-    era: 'Vera Rubin 1970 / 1998',
-    icon: <Sparkles className="w-3.5 h-3.5" />,
-    mystery: 'Visible stars cannot explain flat outer galaxy rotation curves (27% Dark Matter), and dark energy (68%) accelerates cosmic expansion 10¹²⁰× weaker than naive QFT estimates.',
-    cernLink: 'ATLAS/CMS mono-jet searches + SHiP/FASER dark-sector & CAST/IAXO axion probes.',
-    breakthroughFuture: 'Discovering dark-sector couplings opens sterile-sector astronomy and explains why vacuum energy is non-zero yet tiny.',
-    tex: 'v_{\\text{tot}}(r) = \\sqrt{v_{\\text{vis}}^2(r) + v_{\\text{DM}}^2(r)}, \\qquad P = w\\,\\rho c^2',
-  },
-  {
-    id: 'baryogenesis',
-    label: 'Matter–Antimatter Asymmetry',
-    era: 'Sakharov 1967',
-    icon: <Radio className="w-3.5 h-3.5" />,
-    mystery: 'Standard Model CP violation is ~10⁹× too weak to explain why 1 proton per ~1.6 billion photons survived Big Bang pair annihilation to form galaxies and us.',
-    cernLink: 'LHCb flavor CP tests, ALPHA-g / BASE antimatter symmetry & Fermilab/CERN DUNE leptogenesis.',
-    breakthroughFuture: 'Pinpointing BSM CP violation & first-order electroweak phase transitions solves the origin of cosmic matter.',
-    tex: '\\eta_B = \\frac{n_B - n_{\\bar{B}}}{n_\\gamma} \\approx 6.1\\times 10^{-10}',
-  },
-  {
-    id: 'info-paradox',
-    label: 'Black Hole Information Paradox',
-    era: 'Hawking 1975 / Page 1993',
-    icon: <Atom className="w-3.5 h-3.5" />,
-    mystery: 'Naive thermal Hawking evaporation destroys quantum phase memory, violating unitarity—unless non-perturbative Quantum Extremal Islands bend entropy back down along the Page Curve.',
-    cernLink: 'Guides AdS/CFT quantum error-correction research & CERN QTI holographic circuits.',
-    breakthroughFuture: 'Proves spacetime geometry itself emerges as a quantum error-correcting tensor network.',
-    tex: 'S_{\\text{rad}}(t) = \\min\\!\\big(S_{\\text{Hawking}}(t),\\;S_{\\text{BH}}(t)\\big)',
-  },
-  {
-    id: 'qcd-mass-gap',
-    label: 'Yang–Mills Mass Gap & Confinement',
-    era: '$1M Clay Millennium Problem',
-    icon: <Flame className="w-3.5 h-3.5" />,
-    mystery: 'Gluons have zero bare mass, yet ~99% of your body mass comes dynamically from strong gluon flux tubes that snap into mesons when stretched past ~1.25 fm.',
-    cernLink: 'ALICE heavy-ion O–O & Pb–Pb QGP melting + LHCb tetraquark/pentaquark spectroscopy.',
-    breakthroughFuture: 'An analytical proof + fault-tolerant lattice quantum simulators will compute nuclear & neutron-star physics from pure first principles.',
-    tex: 'V_{\\text{Cornell}}(r) = -\\frac{4}{3}\\frac{\\alpha_s \\hbar c}{r} + \\sigma r, \\qquad \\sigma \\approx 0.90\\text{ GeV/fm}',
-  },
-  {
-    id: 'room-temp-sc-fusion',
-    label: 'Room-Temp Superconductors & Fusion',
-    era: 'BCS 1957 → Present',
-    icon: <Zap className="w-3.5 h-3.5" />,
-    mystery: 'High-Tc superconductors lack a universal predictive ambient-pressure design law. Solving this unlocks 20+ T magnets and lossless grids without liquid helium.',
-    cernLink: 'CERN TE-MSC Nb₃Sn & 20 T REBCO HTS dipole R&D directly feeds compact fusion tokamaks.',
-    breakthroughFuture: 'Doubling tokamak B-fields multiplies fusion power density by B⁴ (~16×), shrinking net-gain reactors by >8× with zero cryo overhead.',
-    tex: 'P_{\\text{fus}} \\propto \\beta^2 B^4, \\qquad V_{\\text{tokamak}} \\propto \\left(\\frac{1}{B}\\right)^3',
-  },
-];
+import { FRONTIER_CATEGORIES, FRONTIER_PROBLEMS, type FrontierCategory } from './frontiersCatalog';
+import { FrontierExtendedControls } from './FrontierExtendedControls';
+import { ArrowRight, Lightbulb, Pause, Play, RotateCcw, Sparkles } from 'lucide-react';
 
 export function UnsolvedFrontiersLab() {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
+  const [category, setCategory] = useState<FrontierCategory>('all');
   const [problem, setProblem] = useState<UnsolvedProblemId>('quantum-gravity');
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [styleMode, setStyleMode] = useState<'kurzgesagt' | 'blueprint' | 'minimalist'>('kurzgesagt');
+  const topWorkbenchRef = useRef<HTMLDivElement | null>(null);
 
-  // Interactive sliders across all 6 problems
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const req = (params.get('problem') || params.get('sub')) as UnsolvedProblemId | null;
+    if (req && FRONTIER_PROBLEMS.some((p) => p.id === req)) {
+      setProblem(req);
+    }
+  }, []);
+
+  // State for Problems #1-#6
   const [probeEnergyLog10Gev, setProbeEnergyLog10Gev] = useState<number>(4.0);
   const [extraDimsN, setExtraDimsN] = useState<0 | 2 | 4 | 6>(0);
   const [unifiedBreakthrough, setUnifiedBreakthrough] = useState<boolean>(false);
@@ -129,103 +64,196 @@ export function UnsolvedFrontiersLab() {
   const [scFieldT, setScFieldT] = useState<number>(12.0);
   const [scPlasmaKev, setScPlasmaKev] = useState<number>(16.0);
 
-  const qgRes = useMemo(
-    () => calculateQuantumGravityProbe({ probeEnergyLog10Gev, extraDimsN, unifiedBreakthrough }),
-    [probeEnergyLog10Gev, extraDimsN, unifiedBreakthrough]
-  );
-  const dmRes = useMemo(
-    () => calculateDarkCosmos({ visibleMass1e10Solar: 6.0, haloStrength, darkEnergyW }),
-    [haloStrength, darkEnergyW]
-  );
-  const baryoRes = useMemo(
-    () => calculateBaryogenesis({ cpBoostLog10, ewptStrength }),
-    [cpBoostLog10, ewptStrength]
-  );
-  const infoRes = useMemo(
-    () => calculateInfoParadox({ evapFrac, unitaryPageCurve }),
-    [evapFrac, unitaryPageCurve]
-  );
-  const qcdRes = useMemo(
-    () => calculateQcdMassGap({ quarkSeparationFm: quarkSepFm, temperatureMev: qcdTempMev }),
-    [quarkSepFm, qcdTempMev]
-  );
-  const scRes = useMemo(
-    () => calculateRoomTempSupercondFusion({ criticalTempK: scTcK, magnetFieldT: scFieldT, plasmaTempKev: scPlasmaKev }),
-    [scTcK, scFieldT, scPlasmaKev]
-  );
+  // State for Problems #7-#12
+  const [thetaQcdLog10, setThetaQcdLog10] = useState<number>(-2.0);
+  const [pqScaleLog10Gev, setPqScaleLog10Gev] = useState<number>(12.0);
+  const [axionFieldT, setAxionFieldT] = useState<number>(8.0);
+
+  const [envCouplingLog10, setEnvCouplingLog10] = useState<number>(1.0);
+  const [slitSeparationNm, setSlitSeparationNm] = useState<number>(140);
+  const [massLog10Amu, setMassLog10Amu] = useState<number>(3.0);
+  const [objectiveCollapseEnabled, setObjectiveCollapseEnabled] = useState<boolean>(false);
+
+  const [topMassGev, setTopMassGev] = useState<number>(172.7);
+  const [higgsMassGev, setHiggsMassGev] = useState<number>(125.25);
+  const [susyScaleTev, setSusyScaleTev] = useState<number>(50);
+
+  const [riemannMaxX, setRiemannMaxX] = useState<number>(600);
+  const [riemannZeros, setRiemannZeros] = useState<number>(14);
+  const [riemannOffLine, setRiemannOffLine] = useState<number>(0.0);
+
+  const [reynoldsLog10, setReynoldsLog10] = useState<number>(5.0);
+  const [vortexStretch, setVortexStretch] = useState<number>(1.2);
+  const [viscosityRegularized, setViscosityRegularized] = useState<boolean>(true);
+
+  const [genomeLen, setGenomeLen] = useState<number>(120);
+  const [copyFidelityPct, setCopyFidelityPct] = useState<number>(97.4);
+  const [catalystBoost, setCatalystBoost] = useState<number>(2.5);
+
+  // Physics Kernel Computations
+  const qgRes = useMemo(() => calculateQuantumGravityProbe({ probeEnergyLog10Gev, extraDimsN, unifiedBreakthrough }), [probeEnergyLog10Gev, extraDimsN, unifiedBreakthrough]);
+  const dmRes = useMemo(() => calculateDarkCosmos({ visibleMass1e10Solar: 6.0, haloStrength, darkEnergyW }), [haloStrength, darkEnergyW]);
+  const baryoRes = useMemo(() => calculateBaryogenesis({ cpBoostLog10, ewptStrength }), [cpBoostLog10, ewptStrength]);
+  const infoRes = useMemo(() => calculateInfoParadox({ evapFrac, unitaryPageCurve }), [evapFrac, unitaryPageCurve]);
+  const qcdRes = useMemo(() => calculateQcdMassGap({ quarkSeparationFm: quarkSepFm, temperatureMev: qcdTempMev }), [quarkSepFm, qcdTempMev]);
+  const scRes = useMemo(() => calculateRoomTempSupercondFusion({ criticalTempK: scTcK, magnetFieldT: scFieldT, plasmaTempKev: scPlasmaKev }), [scTcK, scFieldT, scPlasmaKev]);
+
+  const axionRes = useMemo(() => calculateStrongCpAxion({ thetaQcdLog10, pqScaleLog10Gev, magneticFieldT: axionFieldT }), [thetaQcdLog10, pqScaleLog10Gev, axionFieldT]);
+  const measRes = useMemo(() => calculateQuantumMeasurement({ envCouplingLog10, slitSeparationNm, massLog10Amu, objectiveCollapseEnabled }), [envCouplingLog10, slitSeparationNm, massLog10Amu, objectiveCollapseEnabled]);
+  const vacRes = useMemo(() => calculateHierarchyVacuum({ topMassGev, higgsMassGev, susyScaleTev }), [topMassGev, higgsMassGev, susyScaleTev]);
+  const riemannRes = useMemo(() => calculateRiemannPrimes({ maxX: riemannMaxX, numZeros: riemannZeros, offLinePerturb: riemannOffLine }), [riemannMaxX, riemannZeros, riemannOffLine]);
+  const nsRes = useMemo(() => calculateNavierStokesCascade({ reynoldsLog10, vortexStretchingBoost: vortexStretch, viscosityRegularized }), [reynoldsLog10, vortexStretch, viscosityRegularized]);
+  const abioRes = useMemo(() => calculateAbiogenesis({ genomeLengthBases: genomeLen, copyFidelityPct, catalystBoost }), [genomeLen, copyFidelityPct, catalystBoost]);
 
   const simulateBreakthrough = () => {
-    if (problem === 'quantum-gravity') {
-      setProbeEnergyLog10Gev(19.2);
-      setUnifiedBreakthrough(true);
-    } else if (problem === 'dark-cosmos') {
-      setHaloStrength(1.5);
-      setDarkEnergyW(-1.0);
-    } else if (problem === 'baryogenesis') {
-      setCpBoostLog10(9.7);
-      setEwptStrength(1.4);
-    } else if (problem === 'info-paradox') {
-      setUnitaryPageCurve(true);
-      setEvapFrac(0.92);
-    } else if (problem === 'qcd-mass-gap') {
-      setQuarkSepFm(1.5);
-      setQcdTempMev(45);
-    } else {
-      setScTcK(295);
-      setScFieldT(22.0);
-      setScPlasmaKev(16.0);
+    switch (problem) {
+      case 'quantum-gravity':
+        setProbeEnergyLog10Gev(19.2);
+        setUnifiedBreakthrough(true);
+        break;
+      case 'dark-cosmos':
+        setHaloStrength(1.5);
+        setDarkEnergyW(-1.0);
+        break;
+      case 'baryogenesis':
+        setCpBoostLog10(9.7);
+        setEwptStrength(1.4);
+        break;
+      case 'info-paradox':
+        setUnitaryPageCurve(true);
+        setEvapFrac(0.92);
+        break;
+      case 'qcd-mass-gap':
+        setQuarkSepFm(1.5);
+        setQcdTempMev(45);
+        break;
+      case 'room-temp-sc-fusion':
+        setScTcK(295);
+        setScFieldT(22.0);
+        setScPlasmaKev(16.0);
+        break;
+      case 'strong-cp-axion':
+        setThetaQcdLog10(-11.0);
+        setPqScaleLog10Gev(11.8);
+        setAxionFieldT(18.0);
+        break;
+      case 'measurement-collapse':
+        setEnvCouplingLog10(-2.0);
+        setObjectiveCollapseEnabled(false);
+        setMassLog10Amu(2.0);
+        break;
+      case 'hierarchy-naturalness':
+        setSusyScaleTev(2.0);
+        setTopMassGev(172.7);
+        setHiggsMassGev(125.25);
+        break;
+      case 'riemann-primes':
+        setRiemannOffLine(0.0);
+        setRiemannZeros(20);
+        setRiemannMaxX(1000);
+        break;
+      case 'navier-stokes-turbulence':
+        setViscosityRegularized(true);
+        setReynoldsLog10(6.0);
+        setVortexStretch(1.1);
+        break;
+      case 'abiogenesis-rna':
+        setCopyFidelityPct(99.2);
+        setCatalystBoost(8.5);
+        setGenomeLen(160);
+        break;
+    }
+  };
+
+  const resetBaseline = () => {
+    switch (problem) {
+      case 'quantum-gravity':
+        setProbeEnergyLog10Gev(4.0);
+        setExtraDimsN(0);
+        setUnifiedBreakthrough(false);
+        break;
+      case 'dark-cosmos':
+        setHaloStrength(0.0);
+        setDarkEnergyW(-1.2);
+        break;
+      case 'baryogenesis':
+        setCpBoostLog10(0.0);
+        setEwptStrength(0.3);
+        break;
+      case 'info-paradox':
+        setUnitaryPageCurve(false);
+        setEvapFrac(0.85);
+        break;
+      case 'qcd-mass-gap':
+        setQuarkSepFm(0.6);
+        setQcdTempMev(45);
+        break;
+      case 'room-temp-sc-fusion':
+        setScTcK(9.2);
+        setScFieldT(5.3);
+        setScPlasmaKev(16.0);
+        break;
+      case 'strong-cp-axion':
+        setThetaQcdLog10(-2.0);
+        setAxionFieldT(8.0);
+        break;
+      case 'measurement-collapse':
+        setEnvCouplingLog10(3.0);
+        setObjectiveCollapseEnabled(true);
+        setMassLog10Amu(8.0);
+        break;
+      case 'hierarchy-naturalness':
+        setSusyScaleTev(50);
+        setTopMassGev(172.7);
+        setHiggsMassGev(125.25);
+        break;
+      case 'riemann-primes':
+        setRiemannOffLine(0.3);
+        setRiemannZeros(12);
+        break;
+      case 'navier-stokes-turbulence':
+        setViscosityRegularized(false);
+        setVortexStretch(2.4);
+        break;
+      case 'abiogenesis-rna':
+        setCopyFidelityPct(96.6);
+        setCatalystBoost(1.0);
+        setGenomeLen(160);
+        break;
     }
   };
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const timeRef = useRef<number>(0);
   const liveRef = useRef({
-    problem,
-    isPlaying,
-    reduceMotion,
-    probeEnergyLog10Gev,
-    extraDimsN,
-    unifiedBreakthrough,
-    qgRes,
-    haloStrength,
-    darkEnergyW,
-    dmRes,
-    cpBoostLog10,
-    ewptStrength,
-    baryoRes,
-    evapFrac,
-    unitaryPageCurve,
-    infoRes,
-    quarkSepFm,
-    qcdTempMev,
-    qcdRes,
-    scTcK,
-    scFieldT,
-    scRes,
+    problem, isPlaying, reduceMotion,
+    probeEnergyLog10Gev, extraDimsN, unifiedBreakthrough, qgRes,
+    haloStrength, darkEnergyW, dmRes,
+    cpBoostLog10, ewptStrength, baryoRes,
+    evapFrac, unitaryPageCurve, infoRes,
+    quarkSepFm, qcdTempMev, qcdRes,
+    scTcK, scFieldT, scRes,
+    thetaQcdLog10, pqScaleLog10Gev, axionFieldT, axionRes,
+    envCouplingLog10, slitSeparationNm, massLog10Amu, objectiveCollapseEnabled, measRes,
+    topMassGev, higgsMassGev, susyScaleTev, vacRes,
+    riemannMaxX, riemannZeros, riemannOffLine, riemannRes,
+    reynoldsLog10, vortexStretch, viscosityRegularized, nsRes,
+    genomeLen, copyFidelityPct, catalystBoost, abioRes,
   });
   liveRef.current = {
-    problem,
-    isPlaying,
-    reduceMotion,
-    probeEnergyLog10Gev,
-    extraDimsN,
-    unifiedBreakthrough,
-    qgRes,
-    haloStrength,
-    darkEnergyW,
-    dmRes,
-    cpBoostLog10,
-    ewptStrength,
-    baryoRes,
-    evapFrac,
-    unitaryPageCurve,
-    infoRes,
-    quarkSepFm,
-    qcdTempMev,
-    qcdRes,
-    scTcK,
-    scFieldT,
-    scRes,
+    problem, isPlaying, reduceMotion,
+    probeEnergyLog10Gev, extraDimsN, unifiedBreakthrough, qgRes,
+    haloStrength, darkEnergyW, dmRes,
+    cpBoostLog10, ewptStrength, baryoRes,
+    evapFrac, unitaryPageCurve, infoRes,
+    quarkSepFm, qcdTempMev, qcdRes,
+    scTcK, scFieldT, scRes,
+    thetaQcdLog10, pqScaleLog10Gev, axionFieldT, axionRes,
+    envCouplingLog10, slitSeparationNm, massLog10Amu, objectiveCollapseEnabled, measRes,
+    topMassGev, higgsMassGev, susyScaleTev, vacRes,
+    riemannMaxX, riemannZeros, riemannOffLine, riemannRes,
+    reynoldsLog10, vortexStretch, viscosityRegularized, nsRes,
+    genomeLen, copyFidelityPct, catalystBoost, abioRes,
   };
 
   useEffect(() => {
@@ -260,7 +288,16 @@ export function UnsolvedFrontiersLab() {
     };
   }, [reduceMotion]);
 
-  const activeMeta = PROBLEMS.find((p) => p.id === problem) ?? PROBLEMS[0];
+  const activeMeta = FRONTIER_PROBLEMS.find((p) => p.id === problem) ?? FRONTIER_PROBLEMS[0];
+  const filteredProblems = useMemo(
+    () => (category === 'all' ? FRONTIER_PROBLEMS : FRONTIER_PROBLEMS.filter((p) => p.category === category)),
+    [category]
+  );
+
+  const selectProblemAndFocus = (id: UnsolvedProblemId) => {
+    setProblem(id);
+    topWorkbenchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-7">
@@ -268,11 +305,11 @@ export function UnsolvedFrontiersLab() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-1 bg-[#FDE047] text-black font-mono font-black text-[11px] rounded-md uppercase">
-              UNSOLVED SCIENCE &amp; FUTURE BREAKTHROUGHS
+              12 UNSOLVED SCIENCE PROBLEMS &amp; BREAKTHROUGHS
             </span>
             <FidelityBadge type="ANALYTIC" />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setIsPlaying((p) => !p)}
@@ -293,15 +330,33 @@ export function UnsolvedFrontiersLab() {
         <h1 className="text-3xl lg:text-4xl font-display font-black text-white tracking-tight">
           Unsolved Science Problems &amp; Future Breakthrough Simulators
         </h1>
-        <p className="text-sm text-text-secondary max-w-3xl leading-relaxed font-sans">
-          Explore the six biggest open mysteries in modern physics — from the Planck scale and the $1M Yang–Mills Mass Gap
-          to Dark Matter, Baryogenesis, the Black Hole Information Paradox, and Room-Temperature Superconductors — and simulate
-          what physically transforms if humanity solves them.
+        <p className="text-sm text-text-secondary max-w-4xl leading-relaxed font-sans">
+          Twelve deep open mysteries spanning CERN colliders, $1M Clay Millennium Problems, cosmic dark sectors, quantum
+          foundations, and the origin of life. Adjust live equations, flip between unsolved roadblocks and solved
+          breakthroughs, and explore what civilizational capabilities unlock once humanity cracks them.
         </p>
+
+        {/* Domain Filter Pills */}
+        <div className="flex flex-wrap gap-2 pt-1">
+          {FRONTIER_CATEGORIES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setCategory(c.id)}
+              className={`px-3 py-1.5 rounded-full font-mono text-[11px] font-bold border cursor-pointer transition-colors ${
+                category === c.id
+                  ? 'bg-[#FDE047] text-slate-950 border-amber-300'
+                  : 'bg-white/5 text-text-secondary border-white/10 hover:text-white'
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
       </section>
 
       <Eli5Card
-        title={`Unsolved Mystery: ${activeMeta.label}`}
+        title={`Unsolved Mystery (${activeMeta.badge}): ${activeMeta.label}`}
         analogy={activeMeta.mystery}
         keyPoints={[
           `CERN & Global Connection: ${activeMeta.cernLink}`,
@@ -309,9 +364,9 @@ export function UnsolvedFrontiersLab() {
         ]}
       />
 
-      {/* Problem Selector */}
-      <div className="flex flex-wrap gap-2">
-        {PROBLEMS.map((p) => {
+      {/* Problem Selector Tabs */}
+      <div ref={topWorkbenchRef} className="flex flex-wrap gap-2">
+        {filteredProblems.map((p) => {
           const active = problem === p.id;
           return (
             <button
@@ -324,8 +379,8 @@ export function UnsolvedFrontiersLab() {
                   : 'bg-canvas-surface text-text-secondary border-white/10 hover:text-white'
               }`}
             >
-              {p.icon}
-              <span>{p.label}</span>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{p.shortLabel}</span>
             </button>
           );
         })}
@@ -335,16 +390,27 @@ export function UnsolvedFrontiersLab() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Controls & Live Breakthrough Button */}
         <div className="xl:col-span-4 p-5 bg-canvas-surface border border-white/10 rounded-xl space-y-4 font-mono text-xs">
-          <div className="flex items-center justify-between border-b border-white/10 pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
             <span className="font-bold text-[#FDE047] uppercase">{activeMeta.era}</span>
-            <button
-              type="button"
-              onClick={simulateBreakthrough}
-              className="px-2.5 py-1 rounded bg-[#FDE047] hover:bg-amber-300 text-black font-black text-[10px] uppercase flex items-center gap-1 cursor-pointer"
-            >
-              <Lightbulb className="w-3 h-3" />
-              <span>Simulate Breakthrough</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={resetBaseline}
+                title="Reset to Present Unsolved Roadblock"
+                className="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-white font-bold text-[10px] uppercase flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Roadblock</span>
+              </button>
+              <button
+                type="button"
+                onClick={simulateBreakthrough}
+                className="px-2.5 py-1 rounded bg-[#FDE047] hover:bg-amber-300 text-black font-black text-[10px] uppercase flex items-center gap-1 cursor-pointer"
+              >
+                <Lightbulb className="w-3 h-3" />
+                <span>Simulate Breakthrough</span>
+              </button>
+            </div>
           </div>
 
           {problem === 'quantum-gravity' && (
@@ -353,15 +419,12 @@ export function UnsolvedFrontiersLab() {
                 <div className="flex justify-between"><span>Probe Energy (log₁₀ GeV)</span><strong className="text-cyan-300">10^{probeEnergyLog10Gev.toFixed(1)} GeV</strong></div>
                 <input type="range" min={2} max={19.5} step={0.25} value={probeEnergyLog10Gev} onChange={(e) => setProbeEnergyLog10Gev(Number(e.target.value))} className="w-full cursor-pointer accent-cyan-400" />
               </label>
-              <div className="space-y-1">
-                <span className="text-text-muted block">Extra Spatial Dimensions (ADD)</span>
-                <div className="grid grid-cols-4 gap-1">
-                  {([0, 2, 4, 6] as const).map((n) => (
-                    <button key={n} type="button" onClick={() => setExtraDimsN(n)} className={`py-1.5 rounded border cursor-pointer font-bold ${extraDimsN === n ? 'bg-cyan-400 text-slate-950 border-cyan-300' : 'bg-white/5 text-text-secondary border-white/10'}`}>
-                      n={n}
-                    </button>
-                  ))}
-                </div>
+              <div className="grid grid-cols-4 gap-1">
+                {([0, 2, 4, 6] as const).map((n) => (
+                  <button key={n} type="button" onClick={() => setExtraDimsN(n)} className={`py-1.5 rounded border cursor-pointer font-bold ${extraDimsN === n ? 'bg-cyan-400 text-slate-950 border-cyan-300' : 'bg-white/5 text-text-secondary border-white/10'}`}>
+                    n={n}
+                  </button>
+                ))}
               </div>
               <button type="button" onClick={() => setUnifiedBreakthrough((u) => !u)} className={`w-full py-2 rounded-lg border font-bold cursor-pointer ${unifiedBreakthrough ? 'bg-emerald-400 text-black border-emerald-300' : 'bg-white/5 text-white border-white/15'}`}>
                 {unifiedBreakthrough ? 'Unified Quantum Gravity: ON' : 'Hypothetical QG Theory: OFF'}
@@ -381,8 +444,7 @@ export function UnsolvedFrontiersLab() {
                 <input type="range" min={-1.35} max={-0.6} step={0.02} value={darkEnergyW} onChange={(e) => setDarkEnergyW(Number(e.target.value))} className="w-full cursor-pointer accent-cyan-400" />
               </label>
               <div className="p-3 bg-white/5 rounded-lg border border-white/10 space-y-1">
-                <div>Outer Visible v: <strong className="text-amber-300">{Math.round(dmRes.outerVisibleKmS)} km/s</strong></div>
-                <div>Outer Observed v: <strong className="text-cyan-300">{Math.round(dmRes.outerTotalKmS)} km/s</strong></div>
+                <div>Outer Visible / Obs: <strong className="text-cyan-300">{Math.round(dmRes.outerVisibleKmS)} → {Math.round(dmRes.outerTotalKmS)} km/s</strong></div>
                 <div>Cosmic Fate: <strong className="text-emerald-400">{dmRes.cosmicFate}</strong></div>
               </div>
             </>
@@ -437,8 +499,7 @@ export function UnsolvedFrontiersLab() {
                 <input type="range" min={20} max={230} step={5} value={qcdTempMev} onChange={(e) => setQcdTempMev(Number(e.target.value))} className="w-full cursor-pointer accent-rose-400" />
               </label>
               <div className="p-3 bg-white/5 rounded-lg border border-white/10 space-y-1">
-                <div>Cornell Potential: <strong className="text-[#FDE047]">{qcdRes.cornellPotentialGev.toFixed(2)} GeV</strong></div>
-                <div>String Tension: <strong className="text-cyan-300">{qcdRes.stringTensionGevFm.toFixed(2)} GeV/fm</strong></div>
+                <div>Cornell V(r): <strong className="text-[#FDE047]">{qcdRes.cornellPotentialGev.toFixed(2)} GeV</strong></div>
                 <div>Regime: <strong className="text-emerald-400">{qcdRes.qgpDeconfined ? 'DECONFINED QGP' : qcdRes.stringBroken ? 'MESON STRING SNAP' : 'CONFINED'}</strong></div>
               </div>
             </>
@@ -460,10 +521,39 @@ export function UnsolvedFrontiersLab() {
               </label>
               <div className="p-3 bg-white/5 rounded-lg border border-white/10 space-y-1">
                 <div>Power Boost (B⁴): <strong className="text-emerald-400">{scRes.fusionPowerBoostVsIter.toFixed(1)}× ITER</strong></div>
-                <div>Volume Shrink: <strong className="text-cyan-300">{scRes.tokamakVolumeShrinkFactor.toFixed(1)}× smaller</strong></div>
                 <div>Cryo Saved: <strong className="text-[#FDE047]">{scRes.cryoPowerSavedMw.toFixed(0)} MW</strong></div>
               </div>
             </>
+          )}
+
+          {(problem === 'strong-cp-axion' ||
+            problem === 'measurement-collapse' ||
+            problem === 'hierarchy-naturalness' ||
+            problem === 'riemann-primes' ||
+            problem === 'navier-stokes-turbulence' ||
+            problem === 'abiogenesis-rna') && (
+            <FrontierExtendedControls
+              problem={problem}
+              thetaQcdLog10={thetaQcdLog10} setThetaQcdLog10={setThetaQcdLog10}
+              pqScaleLog10Gev={pqScaleLog10Gev} setPqScaleLog10Gev={setPqScaleLog10Gev}
+              axionFieldT={axionFieldT} setAxionFieldT={setAxionFieldT} axionRes={axionRes}
+              envCouplingLog10={envCouplingLog10} setEnvCouplingLog10={setEnvCouplingLog10}
+              slitSeparationNm={slitSeparationNm} setSlitSeparationNm={setSlitSeparationNm}
+              massLog10Amu={massLog10Amu} setMassLog10Amu={setMassLog10Amu}
+              objectiveCollapseEnabled={objectiveCollapseEnabled} setObjectiveCollapseEnabled={setObjectiveCollapseEnabled} measRes={measRes}
+              topMassGev={topMassGev} setTopMassGev={setTopMassGev}
+              higgsMassGev={higgsMassGev} setHiggsMassGev={setHiggsMassGev}
+              susyScaleTev={susyScaleTev} setSusyScaleTev={setSusyScaleTev} vacRes={vacRes}
+              riemannMaxX={riemannMaxX} setRiemannMaxX={setRiemannMaxX}
+              riemannZeros={riemannZeros} setRiemannZeros={setRiemannZeros}
+              riemannOffLine={riemannOffLine} setRiemannOffLine={setRiemannOffLine} riemannRes={riemannRes}
+              reynoldsLog10={reynoldsLog10} setReynoldsLog10={setReynoldsLog10}
+              vortexStretch={vortexStretch} setVortexStretch={setVortexStretch}
+              viscosityRegularized={viscosityRegularized} setViscosityRegularized={setViscosityRegularized} nsRes={nsRes}
+              genomeLen={genomeLen} setGenomeLen={setGenomeLen}
+              copyFidelityPct={copyFidelityPct} setCopyFidelityPct={setCopyFidelityPct}
+              catalystBoost={catalystBoost} setCatalystBoost={setCatalystBoost} abioRes={abioRes}
+            />
           )}
 
           <div className="p-3 bg-slate-950/90 border border-white/5 rounded-lg overflow-x-auto">
@@ -507,8 +597,60 @@ export function UnsolvedFrontiersLab() {
           >
             <canvas ref={canvasRef} className="w-full h-[440px] rounded-lg border border-white/10 bg-[#040814] block" />
           </div>
+
+          {/* What Unlocks If Solved? 3-Card Breakthrough Breakdown */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-400/25 space-y-1">
+              <div className="text-[10px] font-mono font-black uppercase text-rose-300">1 · Today&apos;s Open Wall</div>
+              <p className="text-xs font-sans text-text-secondary leading-relaxed">{activeMeta.openWall}</p>
+            </div>
+            <div className="p-3 rounded-lg bg-amber-400/10 border border-amber-300/25 space-y-1">
+              <div className="text-[10px] font-mono font-black uppercase text-[#FDE047]">2 · Breakthrough Key</div>
+              <p className="text-xs font-sans text-text-secondary leading-relaxed">{activeMeta.breakthroughDiscovery}</p>
+            </div>
+            <div className="p-3 rounded-lg bg-emerald-400/10 border border-emerald-300/25 space-y-1">
+              <div className="text-[10px] font-mono font-black uppercase text-emerald-300">3 · Future Tech Unlocked</div>
+              <p className="text-xs font-sans text-text-secondary leading-relaxed">{activeMeta.downstreamTech}</p>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* All 12 Unsolved Frontiers Grand Index */}
+      <section className="space-y-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-display font-black text-white">
+            All 12 Unsolved Science Mysteries — Quick Launcher
+          </h2>
+          <span className="text-xs font-mono text-text-muted">Click any card to load its interactive simulator</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          {FRONTIER_PROBLEMS.map((item) => {
+            const active = item.id === problem;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => selectProblemAndFocus(item.id)}
+                className={`text-left p-4 rounded-xl border transition-all cursor-pointer space-y-2 ${
+                  active
+                    ? 'bg-cyan-500/15 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.18)]'
+                    : 'bg-canvas-surface border-white/10 hover:border-white/25'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-mono font-bold text-[#FDE047]">
+                    {item.badge}
+                  </span>
+                  <span className="text-[10px] font-mono text-text-muted">{item.era}</span>
+                </div>
+                <div className="text-sm font-display font-bold text-white leading-snug">{item.label}</div>
+                <p className="text-[11px] font-sans text-text-secondary line-clamp-2">{item.downstreamTech}</p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

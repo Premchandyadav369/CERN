@@ -11,7 +11,17 @@ import {
   UnsolvedProblemId,
 } from './frontiersTypes';
 
-export interface UnsolvedRenderState {
+import {
+  drawAbiogenesis,
+  drawHierarchyVacuum,
+  drawNavierStokesCascade,
+  drawQuantumMeasurement,
+  drawRiemannPrimes,
+  drawStrongCpAxion,
+  type ExtendedFrontiersRenderState,
+} from './unsolvedFrontiersExtendedRenderer2D';
+
+export interface UnsolvedRenderState extends ExtendedFrontiersRenderState {
   problem: UnsolvedProblemId;
   t: number;
   probeEnergyLog10Gev: number;
@@ -547,6 +557,24 @@ export function renderUnsolvedFrontierFrame(ctx: CanvasRenderingContext2D, w: nu
       break;
     case 'room-temp-sc-fusion':
       drawRoomTempScFusion(ctx, w, h, s);
+      break;
+    case 'strong-cp-axion':
+      drawStrongCpAxion(ctx, w, h, s);
+      break;
+    case 'measurement-collapse':
+      drawQuantumMeasurement(ctx, w, h, s);
+      break;
+    case 'hierarchy-naturalness':
+      drawHierarchyVacuum(ctx, w, h, s);
+      break;
+    case 'riemann-primes':
+      drawRiemannPrimes(ctx, w, h, s);
+      break;
+    case 'navier-stokes-turbulence':
+      drawNavierStokesCascade(ctx, w, h, s);
+      break;
+    case 'abiogenesis-rna':
+      drawAbiogenesis(ctx, w, h, s);
       break;
   }
 }

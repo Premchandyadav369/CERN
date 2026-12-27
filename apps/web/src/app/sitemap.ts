@@ -37,6 +37,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     'neutrinos',
     'antimatter',
     'cern-frontiers',
+    'cern-partners',
     'quantum-nuclear',
     'space-missions',
     'planetary-survival',

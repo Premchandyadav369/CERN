@@ -148,6 +148,13 @@ import {
   calculateSpaceElevatorTether,
   HABITAT_PRESETS,
 } from '../src/physics/futureHabitats.js';
+import {
+  calculateBl4sBeamline,
+  calculateDesyLuxeQed,
+  calculateFermilabDune,
+  calculateSesameSynchrotron,
+  calculateWlcgGrid,
+} from '../src/physics/cernPartners.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
 describe('Physics Validation Suite', () => {
@@ -1250,6 +1257,63 @@ describe('Physics Validation Suite', () => {
       expect(light.luminosityW / heavy.luminosityW).toBeCloseTo(10000, 0);
       expect(heavy.evaporationYears / light.evaporationYears).toBeCloseTo(1e6, 0);
       expect(light.regime).toBe('EXTREME (PW+)');
+    });
+  });
+
+  describe('CERN Partner Organizations & Global Competitions', () => {
+    it('computes Highland scattering, Cherenkov threshold & dipole bend for BL4S T9 beams', () => {
+      const slowProton = calculateBl4sBeamline({
+        momentumGevC: 6.0,
+        species: 'proton',
+        targetMaterial: 'copper',
+        targetThicknessMm: 10,
+        dipoleFieldT: 1.2,
+        detectorRig: 'silicon-scint',
+      });
+      const fastPion = calculateBl4sBeamline({
+        momentumGevC: 6.0,
+        species: 'pion',
+        targetMaterial: 'copper',
+        targetThicknessMm: 10,
+        dipoleFieldT: 1.2,
+        detectorRig: 'cherenkov-mwpc',
+      });
+      expect(slowProton.cherenkovEmitsN2).toBe(false);
+      expect(fastPion.cherenkovEmitsN2).toBe(true);
+      expect(fastPion.dipoleDeflectionCmAtDet).toBeCloseTo(35.97, 0);
+    });
+
+    it('computes hard X-ray undulator wavelength & critical energy for SESAME 2.5 GeV ring', () => {
+      const sesame = calculateSesameSynchrotron({
+        beamEnergyGev: 2.5,
+        beamCurrentMa: 300,
+        undulatorK: 1.2,
+        undulatorPeriodMm: 22,
+      });
+      expect(sesame.criticalPhotonKev).toBeCloseTo(6.05, 1);
+      expect(sesame.undulatorE1Kev).toBeCloseTo(1.57, 1);
+      expect(sesame.radiatedPowerKw).toBeGreaterThan(150);
+    });
+
+    it('reaches non-perturbative strong-field QED onset on DESY LUXE at high laser intensity', () => {
+      const low = calculateDesyLuxeQed({ electronEnergyGev: 14, laserPowerTw: 20, spotWaistUm: 5 });
+      const high = calculateDesyLuxeQed({ electronEnergyGev: 17.5, laserPowerTw: 350, spotWaistUm: 2 });
+      expect(high.chiElectron).toBeGreaterThan(low.chiElectron * 5);
+      expect(high.pairYieldPerBunch).toBeGreaterThan(low.pairYieldPerBunch);
+    });
+
+    it('models CP violation asymmetry & ProtoDUNE electron drift time for Fermilab DUNE', () => {
+      const maxCp = calculateFermilabDune({ deltaCpDeg: -90, beamPowerMw: 1.2, driftFieldVcm: 500, antiMode: false });
+      const zeroCp = calculateFermilabDune({ deltaCpDeg: 0, beamPowerMw: 1.2, driftFieldVcm: 500, antiMode: false });
+      expect(Math.abs(maxCp.cpAsymmetryPct)).toBeGreaterThan(Math.abs(zeroCp.cpAsymmetryPct));
+      expect(maxCp.maxDriftMs).toBeCloseTo(2.15, 0);
+    });
+
+    it('scales WLCG global storage & network saturation with HL-LHC pileup and HLT rate', () => {
+      const nominal = calculateWlcgGrid({ pileupMu: 60, hltRateKhz: 2.0, linkBandwidthGbps: 400, cacheHitPct: 80 });
+      const hl = calculateWlcgGrid({ pileupMu: 200, hltRateKhz: 7.5, linkBandwidthGbps: 400, cacheHitPct: 80 });
+      expect(hl.annualStoragePb).toBeGreaterThan(nominal.annualStoragePb * 5);
+      expect(hl.networkSaturationPct).toBeGreaterThan(nominal.networkSaturationPct);
     });
   });
 });

@@ -169,6 +169,16 @@ import {
   calculateRoomTempSupercondFusion,
   calculateStrongCpAxion,
 } from '../src/physics/unsolvedFrontiers.js';
+import {
+  calculateCharmRadTest,
+  calculateCryoQuantumStack,
+  calculateCustomDetectorDesign,
+  calculateCutFlowSignificance,
+  calculateFlashRadiotherapy,
+  calculateGravitationalWaveDet,
+  calculateTofPetMri,
+  evaluateLhcFaultDrill,
+} from '../src/physics/appliedAndQuantumTech.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
 describe('Physics Validation Suite', () => {
@@ -1425,6 +1435,58 @@ describe('Physics Validation Suite', () => {
       expect(catastrophe.status).toBe('ERROR CATASTROPHE (SEQUENCE MELTS)');
       expect(viable.selfReplicationViable).toBe(true);
       expect(viable.status).toBe('STABLE DARWINIAN PROTOCELLS!');
+    });
+  });
+
+  describe('Applied CERN Spin-Offs, Cut-Flow, Detector Designer & Cryo-Quantum', () => {
+    it('computes realistic Higgs cut-flow significance and BDT improvement', () => {
+      const loose = calculateCutFlowSignificance({ ptCutGev: 6, maxAbsEta: 2.5, isoMaxRel: 0.45, massHalfWindowGev: 14 });
+      const optimal = calculateCutFlowSignificance({ ptCutGev: 22, maxAbsEta: 2.4, isoMaxRel: 0.12, massHalfWindowGev: 3.0 });
+      expect(optimal.asimovZ0).toBeGreaterThan(loose.asimovZ0);
+      expect(optimal.bdtAsimovZ0).toBeGreaterThan(optimal.asimovZ0);
+    });
+
+    it('models custom layered detector X0, lambda_I containment, and B-field momentum resolution', () => {
+      const lowB = calculateCustomDetectorDesign({ tracker: 'gaseous-tpc', ecal: 'lar-accordion', hcal: 'steel-tile', solenoidFieldT: 1.0, muonLayers: 2 });
+      const cmsClass = calculateCustomDetectorDesign({ tracker: 'all-silicon-hl', ecal: 'pbwo4-crystal', hcal: 'brass-scint', solenoidFieldT: 4.0, muonLayers: 5 });
+      expect(cmsClass.momentumResPctAt100Gev).toBeLessThan(lowB.momentumResPctAt100Gev * 0.25);
+      expect(cmsClass.emContainmentPct).toBeGreaterThan(99);
+      expect(cmsClass.muonIdEfficiencyPct).toBeGreaterThan(lowB.muonIdEfficiencyPct);
+    });
+
+    it('evaluates LHC quench emergency recovery vs critical hot-spot risk', () => {
+      const dumped = evaluateLhcFaultDrill('quench-s34', 'energy-extraction-dump', 2.0);
+      const ignored = evaluateLhcFaultDrill('quench-s34', 'none', 8.0);
+      expect(dumped.verdict).toBe('SAFE BEAM DUMP EXECUTED!');
+      expect(ignored.verdict).toBe('CRITICAL MAGNET QUENCH RISK!');
+    });
+
+    it('captures >40 Gy/s FLASH radiotherapy sparing, 100ps ToF-PET SNR, and CHARM TMR mitigation', () => {
+      const conv = calculateFlashRadiotherapy({ doseGy: 20, doseRateGyS: 0.5, tissueDepthMm: 60 });
+      const flash = calculateFlashRadiotherapy({ doseGy: 20, doseRateGyS: 80, tissueDepthMm: 60 });
+      expect(flash.isFlashRegime).toBe(true);
+      expect(flash.healthyComplicationPct).toBeLessThan(conv.healthyComplicationPct);
+
+      const pet = calculateTofPetMri(100, 80);
+      expect(pet.spatialLocalizationMm).toBeCloseTo(15.0, 1);
+      expect(pet.effectiveSensitivityBoost).toBeGreaterThan(40);
+
+      const noTmr = calculateCharmRadTest(7.0, 2, false);
+      const withTmr = calculateCharmRadTest(7.0, 10, true);
+      expect(withTmr.tmrFailureRatePerDay).toBeLessThan(noTmr.tmrFailureRatePerDay);
+    });
+
+    it('suppresses Surface Code logical error exponentially below 1% threshold and models LIGO vs LISA bands', () => {
+      const d3 = calculateCryoQuantumStack({ physicalQubits: 200, gateErrorPct: 0.2, surfaceCodeDistD: 3, coolingPowerMxcUw: 1000 });
+      const d9 = calculateCryoQuantumStack({ physicalQubits: 200, gateErrorPct: 0.2, surfaceCodeDistD: 9, coolingPowerMxcUw: 1000 });
+      expect(d3.belowThreshold).toBe(true);
+      expect(d9.logicalErrorRate).toBeLessThan(d3.logicalErrorRate * 1e-2);
+
+      const gwLigo = calculateGravitationalWaveDet({ observatory: 'ligo', m1Solar: 36, m2Solar: 29, distanceMpc: 410 });
+      const gwLisa = calculateGravitationalWaveDet({ observatory: 'lisa', m1Solar: 1e6, m2Solar: 8e5, distanceMpc: 3000 });
+      expect(gwLigo.inBand).toBe(true);
+      expect(gwLisa.inBand).toBe(true);
+      expect(gwLisa.iscoFreqHz).toBeLessThan(0.01);
     });
   });
 });

@@ -9,6 +9,7 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { Detector3DEventCanvas } from '@/components/detectors/Detector3DEventCanvas';
 import { DetectorLego3DCanvas } from '@/components/detectors/DetectorLego3DCanvas';
+import { LayeredDetectorDesigner } from '@/components/detectors/LayeredDetectorDesigner';
 import { Layers, Eye, EyeOff, Info, Disc, Zap, Activity, Box } from 'lucide-react';
 
 interface SubsystemToggle {
@@ -507,6 +508,8 @@ export const DetectorTwin: React.FC = () => {
         </div>
       </div>
     </div>
+
+    <LayeredDetectorDesigner />
     </div>
   );
 };

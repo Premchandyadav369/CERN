@@ -6,6 +6,7 @@ import atlasEventsData from '../../../../../data/real_events/sample_atlas_events
 import cmsEventsData from '../../../../../data/real_events/sample_cms_events.json';
 import { HepdataOverlay } from '@/components/open-data/HepdataOverlay';
 import { DimuonSpectrumExplorer } from '@/components/open-data/DimuonSpectrumExplorer';
+import { CutFlowSandbox } from '@/components/open-data/CutFlowSandbox';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import { Value } from '@/components/provenance/Value';
@@ -361,6 +362,9 @@ export default function OpenDataPage() {
           </div>
         </div>
       </section>
+
+      {/* Interactive S/sqrt(B) Cut-Flow Optimizer */}
+      <CutFlowSandbox />
 
       {/* Live CERN Open Data Portal Records Bridge */}
       <section className="p-5 bg-canvas-sub border-3 border-black shadow-[6px_6px_0px_#000] space-y-4">

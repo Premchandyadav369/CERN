@@ -40,6 +40,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     'cern-frontiers',
     'cern-partners',
     'unsolved-frontiers',
+    'applied-frontier',
     'quantum-nuclear',
     'space-missions',
     'planetary-survival',

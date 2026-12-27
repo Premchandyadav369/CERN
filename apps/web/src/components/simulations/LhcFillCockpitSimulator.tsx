@@ -6,6 +6,7 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
+import { LhcFaultDrillPanel } from '@/components/simulations/LhcFaultDrillPanel';
 import { useGlobalStore } from '@/lib/store';
 import { Play, Pause, ShieldAlert, Zap, Activity } from 'lucide-react';
 
@@ -308,6 +309,8 @@ export const LhcFillCockpitSimulator: React.FC = () => {
               <text x="475" y="212" fill="#94A3B8" fontSize="10" fontFamily="monospace">12h (Dump)</text>
             </svg>
           </div>
+
+          <LhcFaultDrillPanel onEmergencyDump={triggerEmergencyDump} />
         </div>
       </div>
     </div>

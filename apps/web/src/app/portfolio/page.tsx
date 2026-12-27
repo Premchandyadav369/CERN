@@ -24,6 +24,7 @@ import {
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
+import { RecruiterGuidedTour } from '@/components/portfolio/RecruiterGuidedTour';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -666,6 +667,10 @@ export default function PortfolioDossierPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="space-y-4">
+        <RecruiterGuidedTour />
       </section>
 
       {/* Section 3: Polyglot Code & Engineering Craft Proof */}

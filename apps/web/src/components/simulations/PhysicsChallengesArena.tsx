@@ -20,6 +20,7 @@ import {
 } from '@cern-x/sim-core';
 import { useGlobalStore } from '@/lib/store';
 import { MathFormula } from '@/components/ui/MathFormula';
+import { MasteryTracksBanner } from '@/components/learn/MasteryTracksBanner';
 import { playDiscoveryChime, playTemPadClick } from '@/lib/sonifier';
 import {
   Target,
@@ -730,7 +731,7 @@ export const PhysicsChallengesArena: React.FC = () => {
                   href={ch.simHref}
                   className="text-cern-cyan hover:underline font-bold flex items-center gap-1"
                 >
-                  <span>Full Lab</span>
+                  <span>{!ch.ready && !claimed ? 'Need Help? Test Formula in Lab' : 'Full Lab'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
 
@@ -765,6 +766,8 @@ export const PhysicsChallengesArena: React.FC = () => {
           );
         })}
       </div>
+
+      <MasteryTracksBanner />
     </div>
   );
 };

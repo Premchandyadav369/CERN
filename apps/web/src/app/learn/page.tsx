@@ -10,6 +10,7 @@ import { PeriodicTableLab } from '@/components/simulations/PeriodicTableLab';
 import { CreateNewElementLab } from '@/components/simulations/CreateNewElementLab';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { SiteOrchestratorStrip } from '@/components/navigation/SiteOrchestratorStrip';
+import { MasteryTracksBanner } from '@/components/learn/MasteryTracksBanner';
 import { BookOpen, Atom, Calendar, FileText, Calculator, Layers, Sparkles } from 'lucide-react';
 
 type LearnTab = 'formulas' | 'periodic' | 'create' | 'glossary' | 'particles' | 'timeline' | 'literature';
@@ -62,6 +63,9 @@ export default function LearnPage() {
         whatToTry="Try interactive E=mc² and Rigidity sliders in Key Formulas, synthesize a heavy nucleus in Create New Element, or browse the 1954–2030 Timeline!"
         citationLabel="PDG 2024, CERN Document Server & IUPAC/Nubase2020"
       />
+
+      {/* Structured Mastery Tracks & Completion Certificate */}
+      <MasteryTracksBanner />
 
       {/* Mode Navigation Tabs */}
       <div className="flex items-center justify-between border-b-2 border-black pb-4 flex-wrap gap-3">

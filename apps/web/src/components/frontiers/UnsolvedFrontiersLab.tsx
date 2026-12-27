@@ -22,6 +22,7 @@ import { observeOffscreenVisibility, setupHiDpiCanvas } from '@/lib/cernVisuals'
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
+import { LabExportBar } from '@/components/ui/LabExportBar';
 import { renderUnsolvedFrontierFrame } from './unsolvedFrontiersRenderer2D';
 import { FRONTIER_CATEGORIES, FRONTIER_PROBLEMS, type FrontierCategory } from './frontiersCatalog';
 import { FrontierExtendedControls } from './FrontierExtendedControls';
@@ -33,6 +34,7 @@ export function UnsolvedFrontiersLab() {
   const [problem, setProblem] = useState<UnsolvedProblemId>('quantum-gravity');
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [styleMode, setStyleMode] = useState<'kurzgesagt' | 'blueprint' | 'minimalist'>('kurzgesagt');
+  const [pinnedA, setPinnedA] = useState<{ problemId: UnsolvedProblemId; label: string; headline: string } | null>(null);
   const topWorkbenchRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -289,6 +291,23 @@ export function UnsolvedFrontiersLab() {
   }, [reduceMotion]);
 
   const activeMeta = FRONTIER_PROBLEMS.find((p) => p.id === problem) ?? FRONTIER_PROBLEMS[0];
+  const currentHeadline = useMemo(() => {
+    switch (problem) {
+      case 'quantum-gravity': return `E = 10^${probeEnergyLog10Gev.toFixed(1)} GeV · ${qgRes.microBhCreated ? 'Micro-BH Horizon' : `Foam ${qgRes.foamDistortionPct.toFixed(0)}%`}`;
+      case 'dark-cosmos': return `v_obs = ${Math.round(dmRes.outerTotalKmS)} km/s · w=${darkEnergyW.toFixed(2)} (${dmRes.cosmicFate})`;
+      case 'baryogenesis': return `η_B = ${baryoRes.etaB.toExponential(2)} (${baryoRes.status})`;
+      case 'info-paradox': return `Info Recovered = ${infoRes.informationRecoveredPct}% · S=${infoRes.activeRadiationEntropy.toFixed(2)}`;
+      case 'qcd-mass-gap': return `V(r) = ${qcdRes.cornellPotentialGev.toFixed(2)} GeV · ${qcdRes.qgpDeconfined ? 'QGP' : qcdRes.stringBroken ? 'String Break' : 'Confined'}`;
+      case 'room-temp-sc-fusion': return `Tc=${scTcK} K · ${scRes.fusionPowerBoostVsIter.toFixed(1)}× P_fus · Saved ${scRes.cryoPowerSavedMw.toFixed(0)} MW`;
+      case 'strong-cp-axion': return `|d_n|=${axionRes.neutronEdmECm.toExponential(1)} · m_a=${axionRes.axionMassUev.toFixed(1)} μeV`;
+      case 'measurement-collapse': return `Visibility ${(measRes.fringeVisibility * 100).toFixed(0)}% (${measRes.regime})`;
+      case 'hierarchy-naturalness': return `${vacRes.vacuumVerdict} · 10^${vacRes.fineTuningDigits.toFixed(0)} tuning`;
+      case 'riemann-primes': return `Ratio=${riemannRes.boundRatioVsRh.toFixed(2)}× (${riemannRes.status})`;
+      case 'navier-stokes-turbulence': return `Re=10^${reynoldsLog10.toFixed(1)} · Enstrophy ${nsRes.peakEnstrophyGrowth.toFixed(0)}×`;
+      case 'abiogenesis-rna': return `L=${genomeLen} / L_max=${Math.round(abioRes.errorThresholdMaxLength)} (${abioRes.status})`;
+    }
+  }, [problem, probeEnergyLog10Gev, qgRes, dmRes, darkEnergyW, baryoRes, infoRes, qcdRes, scTcK, scRes, axionRes, measRes, vacRes, riemannRes, reynoldsLog10, nsRes, genomeLen, abioRes]);
+
   const filteredProblems = useMemo(
     () => (category === 'all' ? FRONTIER_PROBLEMS : FRONTIER_PROBLEMS.filter((p) => p.category === category)),
     [category]
@@ -310,6 +329,16 @@ export function UnsolvedFrontiersLab() {
             <FidelityBadge type="ANALYTIC" />
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <LabExportBar title={`Unsolved Frontier (${activeMeta.shortLabel})`} shareQuery={{ problem }} />
+            <button
+              type="button"
+              onClick={() => setPinnedA(pinnedA?.problemId === problem ? null : { problemId: problem, label: activeMeta.shortLabel, headline: currentHeadline })}
+              className={`px-3 py-1.5 font-mono text-xs font-bold rounded-lg border cursor-pointer ${
+                pinnedA?.problemId === problem ? 'bg-emerald-400 text-slate-950 border-emerald-300' : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
+              }`}
+            >
+              {pinnedA?.problemId === problem ? 'Unpin Snapshot A' : 'Pin Compare A'}
+            </button>
             <button
               type="button"
               onClick={() => setIsPlaying((p) => !p)}
@@ -599,6 +628,19 @@ export function UnsolvedFrontiersLab() {
           </div>
 
           {/* What Unlocks If Solved? 3-Card Breakthrough Breakdown */}
+          {pinnedA && pinnedA.problemId === problem && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 rounded-lg bg-cyan-500/10 border border-cyan-400/35 font-mono text-xs">
+              <div>
+                <div className="text-[10px] font-black text-amber-300 uppercase">PINNED BASELINE (A)</div>
+                <div className="text-white mt-0.5">{pinnedA.headline}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-black text-emerald-300 uppercase">ACTIVE LIVE STATE (B)</div>
+                <div className="text-white mt-0.5">{currentHeadline}</div>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
             <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-400/25 space-y-1">
               <div className="text-[10px] font-mono font-black uppercase text-rose-300">1 · Today&apos;s Open Wall</div>

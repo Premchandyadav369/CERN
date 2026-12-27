@@ -155,6 +155,14 @@ import {
   calculateSesameSynchrotron,
   calculateWlcgGrid,
 } from '../src/physics/cernPartners.js';
+import {
+  calculateBaryogenesis,
+  calculateDarkCosmos,
+  calculateInfoParadox,
+  calculateQcdMassGap,
+  calculateQuantumGravityProbe,
+  calculateRoomTempSupercondFusion,
+} from '../src/physics/unsolvedFrontiers.js';
 import { SeededRNG } from '../src/rng/prng.js';
 
 describe('Physics Validation Suite', () => {
@@ -1314,6 +1322,53 @@ describe('Physics Validation Suite', () => {
       const hl = calculateWlcgGrid({ pileupMu: 200, hltRateKhz: 7.5, linkBandwidthGbps: 400, cacheHitPct: 80 });
       expect(hl.annualStoragePb).toBeGreaterThan(nominal.annualStoragePb * 5);
       expect(hl.networkSaturationPct).toBeGreaterThan(nominal.networkSaturationPct);
+    });
+  });
+
+  describe('Unsolved Science Problems & Future Breakthroughs', () => {
+    it('crosses Planck micro-BH formation threshold near 1.22e19 GeV in 4D Quantum Gravity', () => {
+      const lhc = calculateQuantumGravityProbe({ probeEnergyLog10Gev: 4, extraDimsN: 0, unifiedBreakthrough: false });
+      const planck = calculateQuantumGravityProbe({ probeEnergyLog10Gev: 19.2, extraDimsN: 0, unifiedBreakthrough: false });
+      expect(lhc.microBhCreated).toBe(false);
+      expect(planck.microBhCreated).toBe(true);
+    });
+
+    it('reproduces flat outer galaxy rotation curves with DM halo vs Keplerian dropoff without DM', () => {
+      const noDm = calculateDarkCosmos({ visibleMass1e10Solar: 6, haloStrength: 0, darkEnergyW: -1.0 });
+      const withDm = calculateDarkCosmos({ visibleMass1e10Solar: 6, haloStrength: 1.4, darkEnergyW: -1.0 });
+      expect(withDm.outerTotalKmS).toBeGreaterThan(noDm.outerVisibleKmS * 1.4);
+      expect(withDm.flatnessRatio).toBeGreaterThan(0.8);
+    });
+
+    it('separates pure SM baryogenesis deficit from BSM CP-boosted observed baryon-to-photon ratio', () => {
+      const sm = calculateBaryogenesis({ cpBoostLog10: 0, ewptStrength: 0.3 });
+      const bsm = calculateBaryogenesis({ cpBoostLog10: 9.7, ewptStrength: 1.0 });
+      expect(sm.status).toBe('ANNIHILATED (RADIATION ONLY)');
+      expect(bsm.status).toBe('OBSERVED UNIVERSE MATCH!');
+    });
+
+    it('contrasts monotonic Hawking entropy rise vs unitary Page Curve returning to zero', () => {
+      const hawk = calculateInfoParadox({ evapFrac: 0.99, unitaryPageCurve: false });
+      const page = calculateInfoParadox({ evapFrac: 0.99, unitaryPageCurve: true });
+      expect(hawk.activeRadiationEntropy).toBeGreaterThan(0.95);
+      expect(page.activeRadiationEntropy).toBeLessThan(0.05);
+      expect(page.informationRecoveredPct).toBeGreaterThan(95);
+    });
+
+    it('triggers QCD flux-tube string breaking near >1.25 fm and deconfinement at T >= 155 MeV', () => {
+      const stretched = calculateQcdMassGap({ quarkSeparationFm: 1.45, temperatureMev: 50 });
+      const qgp = calculateQcdMassGap({ quarkSeparationFm: 1.45, temperatureMev: 175 });
+      expect(stretched.stringBroken).toBe(true);
+      expect(qgp.qgpDeconfined).toBe(true);
+    });
+
+    it('models B^4 fusion power boost and full cryo elimination for room-temperature superconductors', () => {
+      const iter = calculateRoomTempSupercondFusion({ criticalTempK: 9.2, magnetFieldT: 5.3, plasmaTempKev: 16 });
+      const rt = calculateRoomTempSupercondFusion({ criticalTempK: 295, magnetFieldT: 16.0, plasmaTempKev: 16 });
+      expect(rt.ambientBreakthrough).toBe(true);
+      expect(rt.cryoPowerSavedMw).toBeGreaterThan(40);
+      expect(rt.fusionPowerBoostVsIter).toBeGreaterThan(70);
+      expect(iter.cryoPowerSavedMw).toBe(0);
     });
   });
 });

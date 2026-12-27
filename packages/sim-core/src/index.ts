@@ -17,4 +17,5 @@ export * from './physics/planetarySurvival.js';
 export * from './physics/chemistry.js';
 export * from './physics/futureHabitats.js';
 export * from './physics/cernPartners.js';
+export * from './physics/unsolvedFrontiers.js';
 export * from './rng/prng.js';

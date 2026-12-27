@@ -99,18 +99,19 @@ const PlaygroundSandboxLab = dynamic(() => import('@/components/simulations/Play
 const CollisionEventPlayer = dynamic(() => import('@/components/simulations/CollisionEventPlayer').then((m) => m.CollisionEventPlayer), { loading: SimLoading });
 const PhysicsChallengesArena = dynamic(() => import('@/components/simulations/PhysicsChallengesArena').then((m) => m.PhysicsChallengesArena), { loading: SimLoading });
 const CernPartnersLab = dynamic(() => import('@/components/simulations/CernPartnersLab').then((m) => m.CernPartnersLab), { loading: SimLoading });
+const UnsolvedFrontiersLab = dynamic(() => import('@/components/frontiers/UnsolvedFrontiersLab').then((m) => m.UnsolvedFrontiersLab), { loading: SimLoading });
 const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/ScienceLiteratureBridge').then((m) => m.ScienceLiteratureBridge), { loading: SimLoading });
 
 type SimCategory = 'all' | 'rockets' | 'space' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (40)' },
+  { id: 'all', label: 'All Labs (41)' },
   { id: 'rockets', label: 'Rockets, Propellants & Aero (1)' },
   { id: 'space', label: 'Solar System & Deep Space (4)' },
   { id: 'marvel', label: 'Stark & MCU Hubs (2)' },
   { id: 'colliders', label: 'Colliders & Optics (9)' },
   { id: 'detectors', label: 'Chemistry, Elements & Detectors (11)' },
-  { id: 'quantum', label: 'Quantum & Neutrinos (5)' },
+  { id: 'quantum', label: 'Quantum & Neutrinos (6)' },
   { id: 'data', label: 'Trigger, Medical & AI (8)' },
 ];
 
@@ -174,6 +175,7 @@ function SimulationsContent() {
     { id: 'cern-frontiers', category: 'colliders' as SimCategory, label: 'CERN Frontiers (FASER/SHiP/g-2)', icon: Radio, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'cern-partners', category: 'colliders' as SimCategory, label: 'CERN Partners, BL4S & Competitions', icon: ShieldCheck, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'quantum-nuclear', category: 'quantum' as SimCategory, label: 'Quantum, ITER Fusion & PET', icon: Atom, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
+    { id: 'unsolved-frontiers', category: 'quantum' as SimCategory, label: 'Unsolved Science & Breakthroughs', icon: Sparkles, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'waves-earth', category: 'data' as SimCategory, label: 'Fourier, Chaos & Earth CFD', icon: Waves, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'physics-playground', category: 'data' as SimCategory, label: 'Interactive Physics Playground (6 Toys)', icon: Sparkles, color: 'text-[#00FF66]', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'event-player', category: 'data' as SimCategory, label: 'Run 3 / HL-LHC Event Player', icon: Play, color: 'text-[#00FF66]', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
@@ -439,6 +441,7 @@ function SimulationsContent() {
           {activeTab === 'rocket-aero' && <RocketAeroLab />}
           {activeTab === 'cern-frontiers' && <CernFrontiersLab />}
           {activeTab === 'cern-partners' && <CernPartnersLab />}
+          {activeTab === 'unsolved-frontiers' && <UnsolvedFrontiersLab />}
           {activeTab === 'quantum-nuclear' && <QuantumNuclearLab />}
           {activeTab === 'space-missions' && <SpaceMissionsLab />}
           {activeTab === 'planetary-survival' && <PlanetarySurvivalLab />}

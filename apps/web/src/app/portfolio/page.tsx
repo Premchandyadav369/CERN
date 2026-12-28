@@ -99,7 +99,7 @@ const ALIGNMENTS: AlignmentCard[] = [
     engineeringProblem:
       'Scientific web platforms often hardcode toy numbers inside UI files, breaking reproducibility and decoupling educational visuals from verifiable code.',
     implementedSolution:
-      'Decoupled 16 pure TypeScript physics & chemistry modules (@cern-x/sim-core) gated by 47 Vitest unit assertions, Zod manifest provenance validation, strict tsc checks, 114-route probes, and browser TriggerMind ML.',
+      'Decoupled 19 pure TypeScript physics & chemistry modules (@cern-x/sim-core) gated by 78 Vitest unit assertions, Zod manifest provenance validation, strict tsc checks, 137-route probes, and browser TriggerMind ML.',
     simPath: '/ai-lab',
     simLabel: 'Open TriggerMind ML & Copilot',
   },
@@ -381,7 +381,7 @@ export default function PortfolioDossierPage() {
   };
 
   const copyReviewerSummary = () => {
-    const text = `PARTON (CERN-X) — Interactive Particle Physics, Accelerator & Space Digital Twin\nRepo: https://github.com/Premchandyadav369/CERN\nStack: Next.js 14.2, React 18, TypeScript 5.6, Three.js 0.169, D3 7.9, KaTeX, Zustand, Vitest\nKernel: 16 pure @cern-x/sim-core physics & chemistry modules + C++17 HLS/RK4 + Python RGE/PMNS\nLive Verification: ${benchmarkSuite.passedCount}/${benchmarkSuite.rows.length} browser physics benchmarks PASSED (${clientEvalMs ?? '0.10'} ms) · 47/47 Vitest CI unit assertions · 114 verified routes.`;
+    const text = `PARTON (CERN-X) — Interactive Particle Physics, Accelerator & Space Digital Twin\nRepo: https://github.com/Premchandyadav369/CERN\nStack: Next.js 14.2, React 18, TypeScript 5.6, Three.js 0.169, D3 7.9, KaTeX, Zustand, Vitest\nKernel: 19 pure @cern-x/sim-core physics & chemistry modules + C++17 HLS/RK4 + Python RGE/PMNS\nLive Verification: ${benchmarkSuite.passedCount}/${benchmarkSuite.rows.length} browser physics benchmarks PASSED (${clientEvalMs ?? '0.10'} ms) · 78/78 Vitest CI unit assertions · 137 verified routes.`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(text);
       setCopiedSummary(true);

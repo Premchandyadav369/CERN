@@ -1,26 +1,31 @@
 # PARTON — Open Interactive Platform to Learn Particle Physics, CERN, Quantum, Fusion & Space
 
-> Independent, free, open-source interactive STEM learning platform built on verified deterministic physics & chemistry kernels (`@cern-x/sim-core`, 47 Vitest checks) across 39 interactive simulators, 9-in-1 Chemistry Suite (titration, kinetics, 3D VSEPR, gases, Galvanic cells, Le Chatelier equilibrium, supercritical phases, flame/Beer-Lambert spectroscopy, organic functional groups), planetary suit survival & off-world H2O/O2/H2 ISRU reactors, 6 direct-manipulation playgrounds, 101 ELI5 / BSc / PhD tiers, 19 live equations, 51 glossary items, and 12 missions. (Not officially affiliated with CERN, NASA, or ITER.)
+> Independent, free, open-source interactive STEM learning platform built on verified deterministic physics & chemistry kernels (`@cern-x/sim-core`, 19 pure TypeScript modules, 78 automated Vitest unit assertions, 137 verified HTTP routes) across 42 interactive simulation hubs, 12 unsolved-science & future-breakthrough labs, 9-in-1 Chemistry Suite, planetary suit survival & off-world H2O/O2/H2 ISRU reactors, 6 direct-manipulation playgrounds, 101 ELI5 / BSc / PhD tiers, 19 live animated formulas, 51 glossary terms, and 12 missions. (Not officially affiliated with CERN, NASA, or ITER.)
 
-## Why Learners, Students & Educators Use PARTON
-- Live physics calculation inside every simulation canvas (zero pre-baked animations).
+## Why Learners, Students & Recruiters Use PARTON
+- Live analytical and numerical physics calculation inside every HiDPI canvas and WebGL 3D twin (zero pre-baked animations).
 - Built-in **ELI5 Mode** + **101 / BSc / PhD** switcher on every concept so high-schoolers, university physics majors, and researchers learn from the same instrument.
-- Interactive CERN Open Data analysis (13 TeV Higgs diphoton & Z0 dimuon peaks), 3D Three.js ATLAS & CMS detector twins, and verifiable recruiter/portfolio benchmarks.
+- Authentic CERN Open Data analysis (13 TeV Higgs diphoton & Z0 dimuon peaks), 3D Three.js ATLAS & CMS detector twins, AME2020-anchored nuclear binding energy, 15 mK Surface Code cryo-quantum stacks, and verifiable browser benchmark dossiers.
 
 ## Best Entry Points by Learning Goal
 - Homepage & Guided Proton Journey: `/`
-- All 39 Interactive Physics & Chemistry Hubs: `/simulations`
-- 9-in-1 Interactive Chemistry Suite (Acids/pH Titration, Catalysts, 3D VSEPR, Real Gases, Galvanic Nernst Battery, Le Chatelier Equilibrium, Supercritical Phase Diagrams, Flame/Beer-Lambert Spectroscopy, Organic Groups): `/simulations?module=chemistry-lab`
+- All 42 Interactive Physics, Chemistry & Space Hubs: `/simulations`
+- 12 Unsolved Science Problems & Future Breakthroughs (Quantum Gravity, Dark Cosmos, Strong CP Axions, Higgs Vacuum Hierarchy, Measurement Collapse, Baryogenesis, Page Curve, Yang–Mills, Riemann Primes, Navier–Stokes, Abiogenesis, Room-Temp Superconductors): `/frontiers`
+- Future Space Habitats, Megastructures & Propulsion (O'Neill Cylinder, Stanford Torus, Kalpana One, Bishop Ring, Space Elevator, EM Mass Driver, Dyson Swarm, Interstellar Drives): `/future-tech`
+- Applied CERN Spin-Offs (FLASH Radiotherapy, ToF-PET, CHARM Space Rad, 15 mK Cryo-Quantum Stack, LIGO/LISA/ET): `/simulations?module=applied-frontier`
+- CERN Partner Labs & Competitions (BL4S, SESAME, DESY LUXE, Fermilab DUNE, WLCG Grid): `/simulations?module=cern-partners`
+- 9-in-1 Interactive Chemistry Suite (Acids/pH Titration, Kinetics, 3D VSEPR, Real Gases, Galvanic Nernst Battery, Le Chatelier Equilibrium, Supercritical Phase Diagrams, Flame/Beer-Lambert Spectroscopy, Organic Groups): `/simulations?module=chemistry-lab`
 - Planetary Survival Hours (Suit vs No Suit) & Off-World H2O / O2 / H2 / CH4 ISRU Chemical Factory: `/simulations?module=planetary-survival`
 - Direct-Manipulation Physics Playground (Cyclotron, N-Body Golf, 2D Ripple Tank, Coulomb Charge Painter, Cosmic Muon Relativity, Betatron Focusing): `/simulations?module=physics-playground`
-- Plain-English Glossary (51 terms) + 19 Animated Formulas: `/learn`
-- Quantitative Challenges, 150s Timed Mission Exam & Operator Certificate: `/simulations?module=mission-exam` (or `/challenges`)
+- Plain-English Glossary (51 terms) + 19 Animated Formulas + Mastery Tracks: `/learn`
+- Quantitative Challenges, 150s Timed Mission Exam & Operator Certificate: `/challenges` (or `/simulations?module=mission-exam`)
 - CERN Accelerator Chain (Linac4 -> PSB -> PS -> SPS -> LHC -> FCC) & Parton PDFs: `/accelerators`
-- 3D ATLAS & CMS Detector Digital Twins: `/detectors`
+- 3D ATLAS & CMS Detector Digital Twins & Material Lattices: `/detectors`
+- 1.9 K Superfluid Cryogenics, 16 T Nb3Sn Magnets & RF Cavity Twin: `/engineering`
 - CERN Frontiers (FASER, SND@LHC, SHiP, NA62, CLOUD, Linac4, 362 MJ Dump, Muon g-2, Anti-kT): `/simulations?module=cern-frontiers`
 - Run 3 (13.6 TeV) to HL-LHC (14 TeV) Live Collision Event Player: `/simulations?module=event-player`
-- Quantum Mechanics (Double-Slit Eraser, 2-Qubit CNOT Bell Bloch Sphere, ITER D-T Fusion, BEC, PET): `/simulations?module=quantum-nuclear`
+- Quantum Mechanics & Nuclear Physics (Double-Slit Eraser, 2-Qubit CNOT Bell Bloch Sphere, ITER D-T Fusion, AME2020 Binding Energy & Stellar Nucleosynthesis, BEC, PET): `/simulations?module=quantum-nuclear`
 - Spaceflight & Astrophysics (NASA JPL Solar System, Mars Porkchop C3, Artemis Moon, JWST Sunshield, Starship Catch): `/simulations?module=space-missions` and `/simulations?module=rocket-aero&sub=landing`
 - Chaos & Fluid Dynamics (Twin RK4 Double Pendulum, Lorenz Butterfly, Earth S-Wave Shadow, NACA Airfoil Stall Polar): `/simulations?module=waves-earth`
-- Live CERN Benchmarks & Engineering Dossier: `/portfolio`
-- Scientific Provenance & Verification Policy: `/about` and `/methodology`
+- Live CERN Benchmarks, Resume Dossier & Verification Evidence: `/portfolio`
+- Scientific Provenance, Methodology & Verification Policy: `/about` and `/methodology`

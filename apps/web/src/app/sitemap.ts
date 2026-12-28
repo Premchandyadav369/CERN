@@ -29,6 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const featuredSimModules = [
     'lhc',
+    'lhc-fill',
     'collision-director',
     'feynman',
     'cloud-chamber',
@@ -37,11 +38,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
     'discovery',
     'neutrinos',
     'antimatter',
+    'bragg-peak',
+    'dark-matter',
+    'alice',
+    'isolde',
+    'rich-medipix',
+    'periodic-table',
+    'create-element',
     'cern-frontiers',
     'cern-partners',
     'unsolved-frontiers',
     'applied-frontier',
+    'applied-frontier&sub=cryo-quantum',
+    'applied-frontier&sub=flash-therapy',
     'quantum-nuclear',
+    'quantum-nuclear&sub=binding-stellar',
     'space-missions',
     'planetary-survival',
     'chemistry-lab',
@@ -51,6 +62,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     'mission-exam',
     'solar-system',
     'rocket-aero',
+    'rocket-aero&sub=landing',
     'universe-laws',
   ];
 

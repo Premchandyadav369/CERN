@@ -445,7 +445,7 @@ export default function MethodologyPage() {
             <CheckCircle2 className="w-4 h-4" /> UNIT TEST SUITE
           </div>
           <p className="text-text-secondary">
-            47+ analytical, stoichiometric &amp; statistical unit tests in vitest execute continuously on @cern-x/sim-core across 16 pure TypeScript modules.
+            78+ analytical, stoichiometric &amp; statistical unit tests in vitest execute continuously on @cern-x/sim-core across 19 pure TypeScript modules.
           </p>
         </SpotlightMotionCard>
         <SpotlightMotionCard className="gsap-stagger-item p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#00E5FF] space-y-1">

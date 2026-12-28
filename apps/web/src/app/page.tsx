@@ -1,4 +1,5 @@
 import React from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { buildRouteMetadata, DEFAULT_DESCRIPTION, DEFAULT_TITLE } from '@/lib/seo';
 
@@ -9,17 +10,24 @@ export const metadata = buildRouteMetadata({
   absoluteTitle: true,
 });
 import { HeroBeamTunnel } from '@/components/home/HeroBeamTunnel';
-import { HomeLivePhysicsBench } from '@/components/home/HomeLivePhysicsBench';
 import { SiteOrchestratorStrip } from '@/components/navigation/SiteOrchestratorStrip';
-import { ProtonJourneyStepper } from '@/components/home/ProtonJourneyStepper';
-import { RingMap } from '@/components/home/RingMap';
-import { PipelineView } from '@/components/pipeline/PipelineView';
 import { Value } from '@/components/provenance/Value';
 import { InlineMathText } from '@/components/ui/MathFormula';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import { BeginnerWelcomeCard } from '@/components/ui/BeginnerWelcomeCard';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { NumberTicker, GsapStaggerSection, SpotlightMotionCard } from '@/components/motion/CernMotionPrimitives';
+
+const SectionLoader = () => (
+  <div className="w-full h-56 bg-canvas-sub border-2 border-black shadow-[4px_4px_0px_#000] flex items-center justify-center font-mono text-xs text-cern-cyan">
+    LOADING INTERACTIVE MODULE...
+  </div>
+);
+
+const HomeLivePhysicsBench = dynamic(() => import('@/components/home/HomeLivePhysicsBench').then((m) => m.HomeLivePhysicsBench), { loading: SectionLoader });
+const ProtonJourneyStepper = dynamic(() => import('@/components/home/ProtonJourneyStepper').then((m) => m.ProtonJourneyStepper), { loading: SectionLoader });
+const RingMap = dynamic(() => import('@/components/home/RingMap').then((m) => m.RingMap), { loading: SectionLoader });
+const PipelineView = dynamic(() => import('@/components/pipeline/PipelineView').then((m) => m.PipelineView), { loading: SectionLoader });
 import {
   Compass,
   Cpu,

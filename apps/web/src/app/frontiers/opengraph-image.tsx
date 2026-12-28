@@ -38,7 +38,7 @@ export default function Image() {
           </div>
         </div>
         <div style={{ fontSize: 20, color: '#34D399', fontWeight: 700 }}>
-          @cern-x/sim-core · Pure TypeScript Analytical Kernels · Interactive 2D Kurzgesagt Renderers
+          @cern-x/sim-core · Pure TypeScript Analytical Kernels · CERN Control-Room CAD Renderers
         </div>
       </div>
     ),

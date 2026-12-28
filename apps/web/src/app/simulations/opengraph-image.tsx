@@ -38,7 +38,7 @@ export default function Image() {
           </div>
         </div>
         <div style={{ fontSize: 20, color: '#34D399', fontWeight: 700 }}>
-          Zero Mock Numbers · Verified by 77+ Automated Physics Unit Assertions
+          Zero Mock Numbers · Verified by 78 Automated Physics Unit Assertions &amp; 137 Healthy Routes
         </div>
       </div>
     ),

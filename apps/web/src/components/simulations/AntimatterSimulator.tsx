@@ -284,7 +284,7 @@ export function AntimatterSimulator() {
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // Gravity Arrow
+          // Gravity Arrow + Magnetic Balance Bias Gauge
           const gX = Math.max(26, cx - chamberW / 2 - 28);
           ctx.fillStyle = '#00FF66';
           ctx.strokeStyle = '#00FF66';
@@ -305,6 +305,19 @@ export function AntimatterSimulator() {
             ctx.moveTo(gX, h / 2 - 24);
             ctx.lineTo(gX + 3, h / 2 - 18);
           }
+          ctx.stroke();
+
+          // Magnetic Balance Gradient Tag (right of trap)
+          const biasNorm = Math.max(-1, Math.min(1, deltaB_uT / 600));
+          const bX = Math.min(w - 28, cx + chamberW / 2 + 26);
+          ctx.fillStyle = '#FFE600';
+          ctx.font = 'bold 9px monospace';
+          ctx.fillText(`ΔB ${deltaB_uT > 0 ? '+' : ''}${deltaB_uT.toFixed(0)} μT`, bX, h / 2 - 24);
+          ctx.strokeStyle = '#FFE600';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(bX, h / 2 + 16);
+          ctx.lineTo(bX, h / 2 + 16 - biasNorm * 28);
           ctx.stroke();
 
           // 4. Trapped Antihydrogen Cloud (if not fully released)

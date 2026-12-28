@@ -18,10 +18,11 @@ const LANDMARKS: LandmarkComparison[] = [
 
 export const ColliderScaleOverlay: React.FC = () => {
   const [selectedLandmarkId, setSelectedLandmarkId] = useState<string>('manhattan');
+  const [zoomMode, setZoomMode] = useState<'fcc' | 'lhc'>('fcc');
   const lm = LANDMARKS.find((l) => l.id === selectedLandmarkId) || LANDMARKS[1];
 
-  // SVG viewport: 34 km across -> diameter scale
-  const scalePxPerKm = 7.6;
+  // SVG viewport: 34 km across in FCC view, or ~11 km across in LHC 3x Zoom
+  const scalePxPerKm = zoomMode === 'fcc' ? 7.6 : 21.5;
 
   return (
     <section className="p-6 bg-canvas-surface border-3 border-black shadow-[6px_6px_0px_#000] space-y-4">
@@ -36,11 +37,18 @@ export const ColliderScaleOverlay: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
+          <button
+            type="button"
+            onClick={() => setZoomMode((z) => (z === 'fcc' ? 'lhc' : 'fcc'))}
+            className="px-2.5 py-1 border-2 border-black font-bold uppercase bg-cern-cyan text-black cursor-pointer"
+          >
+            {zoomMode === 'fcc' ? 'Zoom 3× Into LHC/SPS/PS' : 'Zoom Out to 91km FCC'}
+          </button>
           {LANDMARKS.map((l) => (
             <button
               key={l.id}
               onClick={() => setSelectedLandmarkId(l.id)}
-              className={`px-2.5 py-1 border-2 border-black font-bold uppercase ${
+              className={`px-2.5 py-1 border-2 border-black font-bold uppercase cursor-pointer ${
                 selectedLandmarkId === l.id ? 'bg-[#FFE600] text-black' : 'bg-canvas-sub text-text-secondary hover:text-white'
               }`}
             >
@@ -53,25 +61,48 @@ export const ColliderScaleOverlay: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
         <div className="lg:col-span-7 bg-[#050811] border-2 border-black p-3 flex items-center justify-center w-full">
           <svg viewBox="0 0 320 240" className="w-full max-w-md min-h-[220px] h-56 block">
+            {/* Background Cad Grid */}
+            <defs>
+              <pattern id="footprint-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(0,229,255,0.08)" strokeWidth="0.7" />
+              </pattern>
+            </defs>
+            <rect width="320" height="240" fill="url(#footprint-grid)" />
+
             {/* FCC 90.7 km (d = 28.87 km) */}
-            <circle cx="160" cy="120" r={(28.87 / 2) * scalePxPerKm} fill="rgba(255,0,85,0.06)" stroke="#FF0055" strokeWidth="2.5" strokeDasharray="5 3" />
+            <circle cx="160" cy="116" r={(28.87 / 2) * scalePxPerKm} fill="rgba(255,0,85,0.06)" stroke="#FF0055" strokeWidth="2.4" strokeDasharray="5 3">
+              <animate attributeName="stroke-dashoffset" from="0" to="-16" dur="1.4s" repeatCount="indefinite" />
+            </circle>
             {/* LHC 26.7 km (d = 8.49 km) */}
-            <circle cx="160" cy="120" r={(8.49 / 2) * scalePxPerKm} fill="rgba(0,229,255,0.12)" stroke="#00E5FF" strokeWidth="2.5" />
+            <circle cx="160" cy="116" r={(8.49 / 2) * scalePxPerKm} fill="rgba(0,229,255,0.12)" stroke="#00E5FF" strokeWidth="2.5" />
+            {/* Circulating proton bunch marker on LHC */}
+            <circle r="3.4" fill="#FFE600">
+              <animateMotion
+                dur="2.4s"
+                repeatCount="indefinite"
+                path={`M ${160 + (8.49 / 2) * scalePxPerKm} 116 A ${(8.49 / 2) * scalePxPerKm} ${(8.49 / 2) * scalePxPerKm} 0 1 1 ${160 + (8.49 / 2) * scalePxPerKm - 0.01} 116 Z`}
+              />
+            </circle>
             {/* SPS 6.9 km (d = 2.20 km) */}
-            <circle cx="122" cy="134" r={(2.2 / 2) * scalePxPerKm} fill="rgba(76,125,255,0.25)" stroke="#4C7DFF" strokeWidth="2" />
-            {/* PS 628 m (d = 0.20 km) visible dot */}
-            <circle cx="110" cy="142" r="2.2" fill="#00FF66" />
+            <circle cx={zoomMode === 'fcc' ? 122 : 66} cy={zoomMode === 'fcc' ? 130 : 148} r={(2.2 / 2) * scalePxPerKm} fill="rgba(76,125,255,0.28)" stroke="#4C7DFF" strokeWidth="2" />
+            {/* PS 628 m (d = 0.20 km) */}
+            <circle cx={zoomMode === 'fcc' ? 110 : 34} cy={zoomMode === 'fcc' ? 138 : 168} r={Math.max(2.2, (0.2 / 2) * scalePxPerKm)} fill="#00FF66" />
+
+            {/* Ring Labels */}
+            <text x="160" y="16" fill="#FF0055" fontSize="8.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
+              {zoomMode === 'fcc' ? 'FCC 90.7 km (Ø 28.87 km)' : '3× ZOOM INTO LHC CORE (Ø 8.49 km)'}
+            </text>
 
             {/* Selected City Reference Bar */}
             <line
-              x1={160 - (lm.lengthKm / 2) * scalePxPerKm}
+              x1={Math.max(12, 160 - (lm.lengthKm / 2) * scalePxPerKm)}
               y1="226"
-              x2={160 + (lm.lengthKm / 2) * scalePxPerKm}
+              x2={Math.min(308, 160 + (lm.lengthKm / 2) * scalePxPerKm)}
               y2="226"
               stroke="#FFE600"
               strokeWidth="4"
             />
-            <text x="160" y="218" fill="#FFE600" fontSize="9" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
+            <text x="160" y="216" fill="#FFE600" fontSize="9" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
               {lm.label}
             </text>
           </svg>

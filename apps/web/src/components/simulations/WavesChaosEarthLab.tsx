@@ -196,6 +196,15 @@ export const WavesChaosEarthLab: React.FC = () => {
           y: cy + 36 - val * 86,
         }));
         drawPhosphorCurve(ctx, momPts, '#FF0055', 2.0);
+        // Live Heisenberg Delta-X & Delta-P uncertainty brackets
+        const dxHalf = Math.max(12, Math.min(72, spatialWidth * 48));
+        ctx.strokeStyle = 'rgba(0, 255, 102, 0.7)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5 - dxHalf, cy + 56);
+        ctx.lineTo(w * 0.5 + dxHalf, cy + 56);
+        ctx.stroke();
+        drawCanvasTag(ctx, w * 0.5, cy + 72, `Δx = ${spatialWidth.toFixed(2)}`, '#00FF66', 'center');
         drawCanvasTag(ctx, w * 0.5, 24, 'SPACE ψ(x) vs MOMENTUM ϕ(p)', '#00E5FF', 'center');
         drawCanvasTag(ctx, w * 0.84, cy - 62, `Δp = ${wp.deltaPRatio.toFixed(2)}`, '#FF0055', 'center');
       } else if (subTab === 'chaos-lorenz') {
@@ -291,8 +300,16 @@ export const WavesChaosEarthLab: React.FC = () => {
           drawPhosphorCurve(ctx, [{ x: cx, y: cy - rEarth }, hitsCore ? { x: cx, y: cy - rOuterCore } : { x: fx, y: fy }], hitsCore ? 'rgba(239, 68, 68, 0.28)' : 'rgba(56, 189, 248, 0.28)', 1.0);
         }
 
-        // Quake Epicenter at top (0 deg) + Active Station
+        // Quake Epicenter at top (0 deg) + Expanding Seismic Wavefront Ripples + Active Station
         const epX = cx, epY = cy - rEarth;
+        for (let wr = 0; wr < 3; wr++) {
+          const waveR = 14 + ((t * 36 + wr * 55) % (rEarth * 1.8));
+          ctx.strokeStyle = seismicWave === 'S' ? 'rgba(251, 146, 60, 0.28)' : 'rgba(0, 229, 255, 0.28)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(epX, epY, waveR, 0.2, Math.PI - 0.2);
+          ctx.stroke();
+        }
         const radStat = ((angularDeg - 90) * Math.PI) / 180;
         const stX = cx + Math.cos(radStat) * rEarth, stY = cy + Math.sin(radStat) * rEarth;
         drawAdditiveGlowDot(ctx, epX, epY, 12, '255, 230, 0', 0.95);

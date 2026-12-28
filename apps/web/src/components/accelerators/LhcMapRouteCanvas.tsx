@@ -262,13 +262,44 @@ export const LhcMapRouteCanvas: React.FC = () => {
           ctx.textAlign = 'left';
 
           // Map Scale & Header Tag
-          ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
-          ctx.fillRect(14, h - 42, 270, 28);
-          ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
-          ctx.strokeRect(14, h - 42, 270, 28);
-          ctx.fillStyle = '#22D3EE';
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
+          ctx.fillRect(14, h - 42, 290, 28);
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+          ctx.strokeRect(14, h - 42, 290, 28);
+          ctx.fillStyle = '#00E5FF';
           ctx.font = '700 10px ui-monospace, monospace';
-          ctx.fillText('ROUTE: LINAC4 → PSB → PS → SPS → LHC', 24, h - 24);
+          ctx.fillText('CHAIN: LINAC4 → PSB → PS → SPS → LHC', 24, h - 24);
+
+          // Subterranean -100 m Depth Cross-Section Telemetry Inset (Bottom-Right)
+          const dx = w - 236, dy = h - 78, dw = 222, dh = 64;
+          ctx.fillStyle = 'rgba(5, 8, 15, 0.9)';
+          ctx.fillRect(dx, dy, dw, dh);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.strokeRect(dx, dy, dw, dh);
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '700 9px ui-monospace, monospace';
+          ctx.fillText('STRATA PROFILE · DEPTH -100 m', dx + 8, dy + 14);
+          // Surface line + Molasse bedrock + LHC tunnel tube
+          ctx.strokeStyle = '#34D399';
+          ctx.beginPath();
+          ctx.moveTo(dx + 8, dy + 26);
+          ctx.lineTo(dx + dw - 8, dy + 24);
+          ctx.stroke();
+          ctx.strokeStyle = '#00E5FF';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(dx + 14, dy + 50);
+          ctx.lineTo(dx + dw - 14, dy + 47);
+          ctx.stroke();
+          ctx.lineWidth = 1.5;
+          ctx.fillStyle = '#FFE600';
+          [dx + 46, dx + 112, dx + 174].forEach((sx) => {
+            ctx.beginPath();
+            ctx.moveTo(sx, dy + 25);
+            ctx.lineTo(sx, dy + 48);
+            ctx.stroke();
+            ctx.fillRect(sx - 3, dy + 45, 6, 6);
+          });
         }
       }
       raf = requestAnimationFrame(render);
@@ -279,6 +310,24 @@ export const LhcMapRouteCanvas: React.FC = () => {
       stopVis();
     };
   }, [replaySeed]);
+
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const rx = (e.clientX - rect.left) / rect.width;
+    const ry = (e.clientY - rect.top) / rect.height;
+    let bestId: string | null = null;
+    let bestDist = 0.08;
+    for (const st of STATIONS) {
+      const d = Math.hypot(rx - st.rx, ry - st.ry);
+      if (d < bestDist) {
+        bestDist = d;
+        bestId = st.id;
+      }
+    }
+    if (bestId) setSelectedId(bestId);
+  };
 
   const active = STATIONS.find((s) => s.id === selectedId) ?? STATIONS[4];
 
@@ -306,7 +355,12 @@ export const LhcMapRouteCanvas: React.FC = () => {
         </button>
       </div>
 
-      <canvas ref={canvasRef} className="w-full h-[360px] rounded-lg border border-white/10 block" />
+      <canvas
+        ref={canvasRef}
+        onClick={handleCanvasClick}
+        title="Click any station marker on the map to inspect its energy and tunnel depth"
+        className="w-full h-[360px] rounded-lg border border-white/10 block cursor-pointer"
+      />
 
       <div className="flex flex-wrap gap-1.5">
         {STATIONS.map((st) => (

@@ -602,12 +602,12 @@ export const PeriodicTableLab: React.FC = () => {
                 onClick={() => setSelectedZ(el.z)}
                 style={{ gridColumn: el.col, gridRow: el.row }}
                 title={`${el.z} ${el.name} (${el.sym})`}
-                className={`relative p-1 border text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between min-h-[46px] ${
+                className={`relative p-1 border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[46px] ${
                   active
-                    ? 'bg-cern-cyan text-black border-black ring-2 ring-white z-10'
+                    ? 'bg-cern-cyan text-black border-black ring-2 ring-white z-10 scale-105 shadow-[3px_3px_0px_#000]'
                     : visible
-                    ? `${originStyle.bg} ${originStyle.border} text-white`
-                    : 'bg-canvas/40 border-white/10 text-text-muted opacity-30'
+                    ? `${originStyle.bg} ${originStyle.border} text-white hover:scale-105`
+                    : 'bg-canvas/30 border-white/5 text-text-muted opacity-20 scale-95'
                 }`}
               >
                 <div className="flex items-center justify-between text-[9px] font-mono leading-none tabular-nums">

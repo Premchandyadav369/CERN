@@ -93,6 +93,7 @@ const ROUTES = [
   '/simulations?module=quantum-nuclear&sub=double-slit',
   '/simulations?module=quantum-nuclear&sub=qubit-bloch',
   '/simulations?module=quantum-nuclear&sub=fission-fusion',
+  '/simulations?module=quantum-nuclear&sub=binding-stellar',
   '/simulations?module=quantum-nuclear&sub=laser-bec',
   '/simulations?module=quantum-nuclear&sub=isotopes-pet',
   '/simulations?module=space-missions',

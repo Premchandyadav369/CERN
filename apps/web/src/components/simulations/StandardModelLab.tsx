@@ -41,9 +41,17 @@ function formatMassReadable(massGev: number): string {
 
 export const StandardModelLab: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string>('higgs');
+  const [forceFilter, setForceFilter] = useState<'ALL' | 'STRONG' | 'EW' | 'MASSLESS'>('ALL');
   const eli5Mode = useGlobalStore((s) => s.eli5Mode);
   const userLevel = useGlobalStore((s) => s.userLevel);
   const showEli5 = eli5Mode || userLevel === 'BEGINNER';
+
+  const matchesForceFilter = (p: ParticleEntry) => {
+    if (forceFilter === 'ALL') return true;
+    if (forceFilter === 'STRONG') return p.family === 'QUARK' || p.id === 'gluon' || p.family === 'HADRON';
+    if (forceFilter === 'EW') return p.id === 'photon' || p.id === 'w-boson' || p.id === 'z-boson' || p.family === 'LEPTON';
+    return p.massGev === 0;
+  };
 
   const selected = particlesList.find((p) => p.id === selectedId) || particlesList[0];
 
@@ -72,13 +80,27 @@ export const StandardModelLab: React.FC = () => {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 p-5 bg-canvas-sub border-3 border-black shadow-[6px_6px_0px_0px_#000]">
         {/* LEFT: Interactive Standard Model Periodic Grid (7 cols) */}
         <div className="xl:col-span-7 space-y-5">
-          <div className="flex items-center justify-between border-b-2 border-black pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2">
             <h3 className="text-sm font-mono font-black uppercase text-white flex items-center gap-2">
               <Atom className="w-4 h-4 text-cern-cyan" /> Standard Model &amp; Hadron Periodic Matrix
             </h3>
-            <span className="text-[10px] font-mono px-2 py-0.5 bg-emerald-400 text-black font-bold border border-black">
-              PDG 2024 VERIFIED
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+              {(['ALL', 'STRONG', 'EW', 'MASSLESS'] as const).map((ff) => (
+                <button
+                  key={ff}
+                  type="button"
+                  onClick={() => setForceFilter(ff)}
+                  className={`px-2 py-0.5 border border-black font-bold cursor-pointer transition-colors ${
+                    forceFilter === ff ? 'bg-[#FFE600] text-black' : 'bg-canvas-surface text-text-secondary hover:text-white'
+                  }`}
+                >
+                  {ff}
+                </button>
+              ))}
+              <span className="px-2 py-0.5 bg-emerald-400 text-black font-bold border border-black">
+                PDG 2024
+              </span>
+            </div>
           </div>
 
           {/* Quarks + Bosons Matrix */}
@@ -92,10 +114,12 @@ export const StandardModelLab: React.FC = () => {
                   <button
                     key={p.id}
                     onClick={() => setSelectedId(p.id)}
-                    className={`p-2.5 border-2 border-black text-left font-mono transition-all ${
+                    className={`p-2.5 border-2 border-black text-left font-mono transition-all duration-200 cursor-pointer ${
                       selectedId === p.id
-                        ? 'bg-purple-600 text-white shadow-[3px_3px_0px_#00E5FF] -translate-x-0.5 -translate-y-0.5'
-                        : 'bg-canvas-surface hover:bg-canvas-raised text-white shadow-[2px_2px_0px_#000]'
+                        ? 'bg-purple-600 text-white shadow-[3px_3px_0px_#00E5FF] -translate-x-0.5 -translate-y-0.5 scale-105'
+                        : matchesForceFilter(p)
+                        ? 'bg-canvas-surface hover:bg-canvas-raised text-white shadow-[2px_2px_0px_#000]'
+                        : 'bg-canvas-surface text-text-muted opacity-25 scale-95'
                     }`}
                   >
                     <div className="flex justify-between items-baseline">
@@ -118,10 +142,12 @@ export const StandardModelLab: React.FC = () => {
                   <button
                     key={p.id}
                     onClick={() => setSelectedId(p.id)}
-                    className={`p-2.5 border-2 border-black text-left font-mono transition-all ${
+                    className={`p-2.5 border-2 border-black text-left font-mono transition-all duration-200 cursor-pointer ${
                       selectedId === p.id
-                        ? 'bg-cern-blue text-white shadow-[3px_3px_0px_#00E5FF] -translate-x-0.5 -translate-y-0.5'
-                        : 'bg-canvas-surface hover:bg-canvas-raised text-white shadow-[2px_2px_0px_#000]'
+                        ? 'bg-cern-blue text-white shadow-[3px_3px_0px_#00E5FF] -translate-x-0.5 -translate-y-0.5 scale-105'
+                        : matchesForceFilter(p)
+                        ? 'bg-canvas-surface hover:bg-canvas-raised text-white shadow-[2px_2px_0px_#000]'
+                        : 'bg-canvas-surface text-text-muted opacity-25 scale-95'
                     }`}
                   >
                     <div className="flex justify-between items-baseline">

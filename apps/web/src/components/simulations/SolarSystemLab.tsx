@@ -471,6 +471,17 @@ export const SolarSystemLab: React.FC = () => {
             ctx.arc(px, py, pDotR, 0, Math.PI * 2);
             ctx.fill();
 
+            if (isSel) {
+              const vx = -Math.sin(ang) * 24;
+              const vy = Math.cos(ang) * 24 * 0.86;
+              ctx.strokeStyle = '#00FF66';
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(px + vx, py + vy);
+              ctx.stroke();
+            }
+
             // Smart label side & alternate stagger so inner planets never overlap at 40 AU scale
             const onRightHalf = Math.cos(ang) >= 0;
             const staggerY = st.viewScope === 'all' && bIdx < 4 ? (bIdx % 2 === 0 ? -11 : 12) : 0;

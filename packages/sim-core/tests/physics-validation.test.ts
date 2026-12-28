@@ -99,6 +99,7 @@ import {
   calculateNuclearReactorFusion,
   calculateLaserCoolingBec,
   calculateIsotopeDecayPet,
+  calculateBindingEnergyAndNucleosynthesis,
 } from '../src/physics/quantumLabs.js';
 import {
   calculatePorkchopMission,
@@ -1487,6 +1488,17 @@ describe('Physics Validation Suite', () => {
       expect(gwLigo.inBand).toBe(true);
       expect(gwLisa.inBand).toBe(true);
       expect(gwLisa.iscoFreqHz).toBeLessThan(0.01);
+    });
+
+    it('computes Bethe-Weizsacker iron peak binding energy, steady PWR k_eff, and stellar p-p fusion scaling', () => {
+      const he4 = calculateBindingEnergyAndNucleosynthesis(4, 10, 15);
+      const fe56 = calculateBindingEnergyAndNucleosynthesis(56, 8, 15);
+      const u235 = calculateBindingEnergyAndNucleosynthesis(235, 8, 25);
+      expect(fe56.bindingMeVPerNucleon).toBeGreaterThan(he4.bindingMeVPerNucleon);
+      expect(fe56.bindingMeVPerNucleon).toBeGreaterThan(u235.bindingMeVPerNucleon);
+      expect(fe56.processRegion).toBe('IRON PEAK STABILITY (A ≈ 56–62)');
+      expect(u235.reactorState).toBe('CRITICAL STEADY POWER');
+      expect(u235.stellarPpRateRel).toBeGreaterThan(fe56.stellarPpRateRel);
     });
   });
 });

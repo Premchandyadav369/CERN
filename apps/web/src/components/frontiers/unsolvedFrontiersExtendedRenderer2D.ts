@@ -1,6 +1,7 @@
 /**
- * Kurzgesagt × CERN CAD 2D Vector Renderers for Extended Unsolved Science Problems (#7-#12)
+ * PARTON Dark-Mode CERN Telemetry & Oscilloscope CAD 2D Renderers (#7-#12)
  */
+import { drawCernGridBackdrop } from '@/lib/cernVisuals';
 import type {
   AbiogenesisResult,
   HierarchyVacuumResult,
@@ -54,37 +55,40 @@ function hash(i: number, seed = 1): number {
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  const rr = Math.min(r, w / 2, h / 2);
+  const cr = Math.min(2, r, w / 2, h / 2);
   ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.moveTo(x + cr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, cr);
+  ctx.arcTo(x + w, y + h, x, y + h, cr);
+  ctx.arcTo(x, y + h, x, y, cr);
+  ctx.arcTo(x, y, x + w, y, cr);
   ctx.closePath();
 }
 
 function drawBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, tint: string) {
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#050918');
-  bg.addColorStop(1, '#0C142B');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
+  drawCernGridBackdrop(ctx, w, h, {
+    accentColor: 'rgba(0, 229, 255, 0.06)',
+    bgInner: '#091426',
+    bgOuter: '#040812',
+    gridStep: 28,
+  });
 
-  const neb = ctx.createRadialGradient(w * 0.5, h * 0.44, 18, w * 0.5, h * 0.44, Math.max(w, h) * 0.62);
+  const neb = ctx.createRadialGradient(w * 0.5, h * 0.44, 18, w * 0.5, h * 0.44, Math.max(w, h) * 0.58);
   neb.addColorStop(0, tint);
   neb.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = neb;
   ctx.fillRect(0, 0, w, h);
 
-  for (let i = 0; i < 58; i++) {
+  ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(8, 8, w - 16, h - 16);
+
+  for (let i = 0; i < 40; i++) {
     const sx = hash(i, 11) * w;
     const sy = hash(i, 23) * (h - 46);
-    const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.15 + i));
-    ctx.fillStyle = `rgba(226, 232, 240, ${tw})`;
-    ctx.beginPath();
-    ctx.arc(sx, sy, 0.7 + hash(i, 37) * 1.1, 0, Math.PI * 2);
-    ctx.fill();
+    const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.15 + i));
+    ctx.fillStyle = `rgba(0, 229, 255, ${tw * 0.45})`;
+    ctx.fillRect(sx, sy, 1.5, 1.5);
   }
 }
 
@@ -92,16 +96,15 @@ function drawPill(ctx: CanvasRenderingContext2D, x: number, y: number, txt: stri
   ctx.save();
   ctx.font = FONT_MONO;
   const tw = ctx.measureText(txt).width;
-  const bw = tw + 16;
+  const bw = tw + 14;
   const bh = 20;
   const bx = align === 'center' ? x - bw / 2 : align === 'right' ? x - bw : x;
   const by = y - bh / 2;
-  roundRect(ctx, bx, by, bw, bh, 10);
-  ctx.fillStyle = 'rgba(6, 12, 26, 0.88)';
-  ctx.fill();
+  ctx.fillStyle = 'rgba(4, 8, 18, 0.94)';
+  ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = col;
-  ctx.lineWidth = 1.25;
-  ctx.stroke();
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(bx, by, bw, bh);
   ctx.fillStyle = col;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -110,20 +113,18 @@ function drawPill(ctx: CanvasRenderingContext2D, x: number, y: number, txt: stri
 }
 
 function drawFooter(ctx: CanvasRenderingContext2D, w: number, h: number, txt: string, col: string) {
-  roundRect(ctx, 16, h - 42, w - 32, 30, 8);
-  ctx.fillStyle = 'rgba(6, 12, 26, 0.9)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-  ctx.stroke();
+  ctx.fillStyle = 'rgba(3, 6, 14, 0.95)';
+  ctx.fillRect(16, h - 42, w - 32, 28);
+  ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(16, h - 42, w - 32, 28);
   ctx.fillStyle = col;
-  ctx.beginPath();
-  ctx.arc(30, h - 27, 3.5, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillRect(26, h - 31, 6, 6);
   ctx.fillStyle = '#E2E8F0';
   ctx.font = FONT_MONO;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(txt, 42, h - 26.5);
+  ctx.fillText(txt, 40, h - 27.5);
 }
 
 // 7. STRONG CP PROBLEM & AXION HALOSCOPE

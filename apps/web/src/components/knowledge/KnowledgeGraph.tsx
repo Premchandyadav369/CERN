@@ -70,6 +70,7 @@ const RAW_EDGES: GraphEdge[] = [
 export const KnowledgeGraph: React.FC = () => {
   const [selectedNodeId, setSelectedNodeId] = useState<string>('lhc');
   const [pathTargetId, setPathTargetId] = useState<string>('medipix');
+  const [typeFilter, setTypeFilter] = useState<'ALL' | GraphNode['type']>('ALL');
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
 
   // Run deterministic D3 force layout once on mount to compute balanced graph geometry
@@ -177,8 +178,29 @@ export const KnowledgeGraph: React.FC = () => {
           </div>
         </div>
 
+        <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
+          {(['ALL', 'ACCELERATOR', 'EXPERIMENT', 'PARTICLE', 'COMPUTING', 'SPINOFF'] as const).map((tf) => (
+            <button
+              key={tf}
+              type="button"
+              onClick={() => setTypeFilter(tf)}
+              className={`px-2 py-0.5 border border-black font-bold cursor-pointer transition-colors ${
+                typeFilter === tf ? 'bg-cern-cyan text-black' : 'bg-canvas-surface text-text-secondary hover:text-white'
+              }`}
+            >
+              {tf}
+            </button>
+          ))}
+        </div>
+
         <div className="w-full h-[380px] min-h-[340px] bg-[#050811] border border-black relative overflow-hidden">
           <svg viewBox="0 0 720 400" className="w-full h-full min-h-[340px] block">
+            <defs>
+              <pattern id="kg-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(0,229,255,0.06)" strokeWidth="0.6" />
+              </pattern>
+            </defs>
+            <rect width="720" height="400" fill="url(#kg-grid)" />
             {RAW_EDGES.map((e, idx) => {
               const p1 = positions[e.source];
               const p2 = positions[e.target];
@@ -193,9 +215,12 @@ export const KnowledgeGraph: React.FC = () => {
                   x2={p2.x}
                   y2={p2.y}
                   stroke={onPath ? '#FFE600' : touchesSel ? '#00E5FF' : '#334155'}
-                  strokeWidth={onPath ? 3 : touchesSel ? 2 : 1.2}
-                  strokeOpacity={onPath ? 1 : touchesSel ? 0.85 : 0.45}
-                />
+                  strokeWidth={onPath ? 3.2 : touchesSel ? 2.1 : 1.1}
+                  strokeOpacity={onPath ? 1 : touchesSel ? 0.9 : 0.35}
+                  strokeDasharray={onPath ? '7 4' : undefined}
+                >
+                  {onPath && <animate attributeName="stroke-dashoffset" from="22" to="0" dur="1.1s" repeatCount="indefinite" />}
+                </line>
               );
             })}
 
@@ -204,13 +229,20 @@ export const KnowledgeGraph: React.FC = () => {
               if (!pos) return null;
               const isSelected = n.id === selectedNodeId;
               const inPath = shortestPath.includes(n.id);
+              const dimmed = typeFilter !== 'ALL' && n.type !== typeFilter && !isSelected && !inPath;
               const color = getNodeColor(n.type);
               return (
                 <g
                   key={n.id}
                   onClick={() => setSelectedNodeId(n.id)}
+                  style={{ opacity: dimmed ? 0.22 : 1, transition: 'opacity 200ms ease' }}
                   className="cursor-pointer group"
                 >
+                  {isSelected && (
+                    <circle cx={pos.x} cy={pos.y} r="20" fill="none" stroke="#00E5FF" strokeWidth="1.5" strokeOpacity="0.6">
+                      <animate attributeName="r" values="16;23;16" dur="1.8s" repeatCount="indefinite" />
+                    </circle>
+                  )}
                   <circle
                     cx={pos.x}
                     cy={pos.y}

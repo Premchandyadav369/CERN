@@ -1532,21 +1532,29 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         ctx.fillStyle = '#09111E';
         ctx.fillRect(16, groundY + 16, w - 32, 4);
 
-        // 3. Kinematic Trajectory Curve (Descent Deceleration Profile)
+        // 3. Kinematic Trajectory Curve (Descent Deceleration Profile reactive to Wind, Throttle & Failure)
         const easeDecel = 1 - Math.pow(1 - Math.min(1, dp / 0.94), 2.15);
-        const crashDrop = !landing.catchSuccess && dp > 0.85 ? (dp - 0.85) * 40 : 0;
+        const crashDrop = !landing.catchSuccess && dp > 0.85 ? (dp - 0.85) * 44 : 0;
         const shipCenterY = topSkyY + easeDecel * (contactBaseY - 38 - topSkyY) + crashDrop;
-        const driftScale = (landing.lateralDriftM / 3.0) * 18;
-        const shipCenterX = padX - 18 * (1 - easeDecel) + easeDecel * (landing.catchSuccess ? 0 : driftScale);
+        const windDriftPx = (landingWindMs / 25) * 26 * (1 - easeDecel * 0.4);
+        const driftScale = (landing.lateralDriftM / 3.0) * 24 + windDriftPx;
+        const shipCenterX =
+          padX -
+          22 * (1 - easeDecel) +
+          (landing.catchSuccess ? Math.sin(dp * Math.PI) * windDriftPx * 0.35 : easeDecel * driftScale);
 
-        // Starship Upper Stage 90deg -> 0deg Flip vs Vertical Booster Entry Angle
+        // Dynamic Attitude: Belly-Flop Flip + Crosswind Lean + Impact Tip-Over on Hard Crash
+        const windTiltRad = (landingWindMs / 28) * 0.14 * (1 - dp * 0.5);
         let rotRad = 0;
         if (spec.hasBellyFlopFlip) {
-          if (dp < 0.42) rotRad = Math.PI * 0.48;
-          else if (dp < 0.64) rotRad = Math.PI * 0.48 * (1 - (dp - 0.42) / 0.22);
-          else rotRad = (landing.tvcGimbalDeg * Math.PI) / 180 * (1 - dp) * 0.45;
+          if (dp < 0.42) rotRad = Math.PI * 0.48 + windTiltRad;
+          else if (dp < 0.64) rotRad = Math.PI * 0.48 * (1 - (dp - 0.42) / 0.22) + windTiltRad;
+          else rotRad = (landing.tvcGimbalDeg * Math.PI) / 180 * (1 - dp) * 0.65 + windTiltRad;
         } else {
-          rotRad = ((landing.tvcGimbalDeg * Math.PI) / 180) * (1 - Math.max(0, (dp - 0.7) / 0.3)) * 0.55;
+          rotRad = ((landing.tvcGimbalDeg * Math.PI) / 180) * (1 - Math.max(0, (dp - 0.7) / 0.3)) * 0.75 + windTiltRad;
+        }
+        if (!landing.catchSuccess && dp > 0.88) {
+          rotRad += Math.min(0.65, (dp - 0.88) * 4.5) * (landing.lateralDriftM >= 0 ? 1 : -1);
         }
 
         // Laser Altimeter Radar Cone beneath Vehicle
@@ -1634,32 +1642,55 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
           ctx.lineWidth = 1.4;
         }
 
-        // Active Propulsive Landing Burn Engine Plume (ignites at dp >= 0.40 unless fuel exhausted!)
+        // Upper RCS Cold-Gas Nitrogen Thruster Puffs fighting Crosswind Shear
+        if (dp > 0.15 && dp < 0.9 && Math.abs(landingWindMs) >= 4) {
+          const rcsSide = landingWindMs >= 0 ? 1 : -1;
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(rcsSide * (bodyW / 2), -bodyH / 2 + 12);
+          ctx.lineTo(rcsSide * (bodyW / 2 + 14 + Math.abs(landingWindMs) * 0.5 + Math.sin(t * 24) * 3), -bodyH / 2 + 9);
+          ctx.stroke();
+        }
+
+        // Active Propulsive Landing Burn Engine Plume (scales dynamically with throttle & shuts down on fuel exhaustion!)
         const fuelCutOff = landing.outcome === 'FUEL EXHAUSTED MID-AIR' && dp > 0.74;
         const engineFiring = dp >= 0.38 && dp <= 0.94 && !fuelCutOff;
         if (engineFiring) {
-          const tvcTilt = (landing.tvcGimbalDeg * Math.PI) / 180 * 0.55;
+          const tvcTilt = (landing.tvcGimbalDeg * Math.PI) / 180 * 0.72;
           ctx.save();
           ctx.translate(0, bodyH / 2);
           ctx.rotate(-tvcTilt);
-          const plumeLen = 36 + (landingThrottlePct / 100) * 34 + Math.sin(t * 28) * 5;
-          drawAdditiveGlowDot(ctx, 0, 8, 16, spec.flameRgb, 0.95);
-          for (let d = 1; d <= 4; d++) {
-            const py = (d / 4.5) * plumeLen;
-            const alpha = Math.max(0.2, 1 - d * 0.22);
-            drawAdditiveGlowDot(ctx, 0, py, 10 * alpha, spec.flameRgb, alpha);
+          const throttleNorm = Math.max(0.25, landingThrottlePct / 100);
+          const plumeLen = 28 + throttleNorm * 54 + Math.sin(t * 28) * 5;
+          drawAdditiveGlowDot(ctx, 0, 8, 12 + throttleNorm * 10, spec.flameRgb, 0.95);
+          const diamonds = Math.max(2, Math.round(2 + throttleNorm * 4));
+          for (let d = 1; d <= diamonds; d++) {
+            const py = (d / (diamonds + 0.5)) * plumeLen;
+            const alpha = Math.max(0.2, 1 - d * (0.8 / (diamonds + 1)));
+            drawAdditiveGlowDot(ctx, 0, py, (7 + throttleNorm * 6) * alpha, spec.flameRgb, alpha);
           }
           ctx.restore();
+        } else if (fuelCutOff) {
+          drawAdditiveGlowDot(ctx, 0, bodyH / 2 + 8, 12, '148, 163, 184', 0.45);
         }
         ctx.restore();
 
-        // Pad / Deck Backwash Exhaust Spray when close to deck (dp > 0.76)
+        // Pad / Deck Backwash Spray (Catch Success) OR Impact Shockwave + Debris Sparks (Crash!)
         if (dp > 0.76 && dp < 0.96 && landing.catchSuccess) {
           const sprayY = isTowerCatch ? groundY - 22 : groundY - 8;
           for (const dir of [-1, 1]) {
             const sx = padX + dir * (16 + ((dp - 0.76) * 260));
             drawAdditiveGlowDot(ctx, sx, sprayY, 12, '226, 232, 240', 0.55);
           }
+        } else if (!landing.catchSuccess && dp > 0.87) {
+          const blastProg = (dp - 0.87) / 0.13;
+          ctx.strokeStyle = `rgba(244, 63, 94, ${Math.max(0.1, 1 - blastProg)})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(shipCenterX, groundY - 4, 18 + blastProg * 68, 6 + blastProg * 18, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          drawAdditiveGlowDot(ctx, shipCenterX, groundY - 10, 26, '249, 115, 22', 0.75);
         }
 
         // Terminal Status Banner inside Sky (Touchdown Lock OR RUD Alert)

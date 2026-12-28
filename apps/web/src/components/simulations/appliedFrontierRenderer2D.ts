@@ -1,6 +1,7 @@
 /**
- * Kurzgesagt x CERN CAD 2D Renderer for Applied Spin-Offs, Cryo-Quantum & GW Lab (#42)
+ * PARTON Dark-Mode CERN Telemetry & Oscilloscope CAD 2D Renderer for Lab #42
  */
+import { drawCernGridBackdrop } from '@/lib/cernVisuals';
 import type {
   CharmRadResult,
   CryoQuantumResult,
@@ -50,41 +51,45 @@ const FONT_MONO = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
 const FONT_LABEL = '700 11px system-ui, -apple-system, sans-serif';
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  const rr = Math.min(r, w / 2, h / 2);
+  const cr = Math.min(2, r, w / 2, h / 2);
   ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.moveTo(x + cr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, cr);
+  ctx.arcTo(x + w, y + h, x, y + h, cr);
+  ctx.arcTo(x, y + h, x, y, cr);
+  ctx.arcTo(x, y, x + w, y, cr);
   ctx.closePath();
 }
 
 function drawBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, tint: string) {
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#050918');
-  bg.addColorStop(1, '#0B1328');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
+  drawCernGridBackdrop(ctx, w, h, {
+    accentColor: 'rgba(0, 229, 255, 0.06)',
+    bgInner: '#091426',
+    bgOuter: '#040812',
+    gridStep: 28,
+  });
 
-  const g = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.45, Math.max(w, h) * 0.6);
+  const g = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.45, Math.max(w, h) * 0.58);
   g.addColorStop(0, tint);
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(8, 8, w - 16, h - 16);
 }
 
 function drawPill(ctx: CanvasRenderingContext2D, x: number, y: number, txt: string, col: string) {
   ctx.save();
   ctx.font = FONT_MONO;
   const tw = ctx.measureText(txt).width;
-  const bw = tw + 16;
-  roundRect(ctx, x - bw / 2, y - 10, bw, 20, 10);
-  ctx.fillStyle = 'rgba(6, 12, 26, 0.9)';
-  ctx.fill();
+  const bw = tw + 14;
+  ctx.fillStyle = 'rgba(4, 8, 18, 0.94)';
+  ctx.fillRect(x - bw / 2, y - 10, bw, 20);
   ctx.strokeStyle = col;
-  ctx.lineWidth = 1.25;
-  ctx.stroke();
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(x - bw / 2, y - 10, bw, 20);
   ctx.fillStyle = col;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -93,20 +98,18 @@ function drawPill(ctx: CanvasRenderingContext2D, x: number, y: number, txt: stri
 }
 
 function drawFooter(ctx: CanvasRenderingContext2D, w: number, h: number, txt: string, col: string) {
-  roundRect(ctx, 16, h - 42, w - 32, 30, 8);
-  ctx.fillStyle = 'rgba(6, 12, 26, 0.9)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-  ctx.stroke();
+  ctx.fillStyle = 'rgba(3, 6, 14, 0.95)';
+  ctx.fillRect(16, h - 42, w - 32, 28);
+  ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(16, h - 42, w - 32, 28);
   ctx.fillStyle = col;
-  ctx.beginPath();
-  ctx.arc(30, h - 27, 3.5, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillRect(26, h - 31, 6, 6);
   ctx.fillStyle = '#E2E8F0';
   ctx.font = FONT_MONO;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(txt, 42, h - 26.5);
+  ctx.fillText(txt, 40, h - 27.5);
 }
 
 export function renderAppliedFrontierFrame(ctx: CanvasRenderingContext2D, w: number, h: number, s: AppliedRenderState) {

@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  calculateBindingEnergyAndNucleosynthesis,
   calculateDoubleSlitInterference,
   calculateIsotopeDecayPet,
   calculateLaserCoolingBec,
@@ -45,6 +46,7 @@ export type QuantumNuclearSubTab =
   | 'double-slit'
   | 'qubit-bloch'
   | 'fission-fusion'
+  | 'binding-stellar'
   | 'laser-bec'
   | 'isotopes-pet';
 
@@ -52,6 +54,7 @@ const Q_TABS: { id: QuantumNuclearSubTab; label: string; icon: LucideIcon }[] = 
   { id: 'double-slit', label: 'Double-Slit & Quantum Eraser', icon: Waves },
   { id: 'qubit-bloch', label: 'Qubit Bloch Sphere (QTI)', icon: Cpu },
   { id: 'fission-fusion', label: 'Fission & ITER Fusion Ignition', icon: Flame },
+  { id: 'binding-stellar', label: 'Binding Energy & Stellar Fusion', icon: Sparkles },
   { id: 'laser-bec', label: 'Laser Cooling & BEC Wave', icon: Snowflake },
   { id: 'isotopes-pet', label: 'C-14 Dating & Medical PET', icon: Radio },
 ];
@@ -103,6 +106,15 @@ export const QuantumNuclearLab: React.FC = () => {
   const [isotopeId, setIsotopeId] = useState<IsotopeId>('c14');
   const [halfLives, setHalfLives] = useState<number>(1.5);
   const [petRadiusMm, setPetRadiusMm] = useState<number>(340);
+
+  const [bindingMassA, setBindingMassA] = useState<number>(56);
+  const [bindingRodPct, setBindingRodPct] = useState<number>(8);
+  const [stellarCoreTempMk, setStellarCoreTempMk] = useState<number>(15);
+
+  const binding = useMemo(
+    () => calculateBindingEnergyAndNucleosynthesis(bindingMassA, bindingRodPct, stellarCoreTempMk),
+    [bindingMassA, bindingRodPct, stellarCoreTempMk]
+  );
 
   const slit = useMemo(
     () => calculateDoubleSlitInterference(wavelengthNm, slitSepUm, 20, whichWayPct / 100, eraserOn),
@@ -469,6 +481,49 @@ export const QuantumNuclearLab: React.FC = () => {
         drawPhosphorCurve(ctx, [{ x: xA, y: yA }, { x: xB, y: yB }], '#FFE600', 1.8);
         drawAdditiveGlowDot(ctx, vx, vy, 11, '255, 0, 85', 0.95);
         drawCanvasTag(ctx, petX, 34, 'PET 511 keV LOR · CLICK RING TO MOVE VERTEX', '#FFE600', 'center');
+      } else if (subTab === 'binding-stellar') {
+        const ax = 42, ay = 50, aw = w * 0.56, ah = h - 118;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+        ctx.strokeRect(ax, ay, aw, ah);
+        drawCanvasTag(ctx, ax + aw * 0.5, 28, 'BINDING ENERGY B/A (MeV) · FUSION vs CONTROLLED FISSION', '#00E5FF', 'center');
+
+        const feX = ax + ((56 - 2) / 236) * aw;
+        ctx.strokeStyle = 'rgba(255, 230, 0, 0.5)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(feX, ay);
+        ctx.lineTo(feX, ay + ah);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawCanvasTag(ctx, feX, ay + 14, '⁵⁶Fe PEAK (8.79 MeV)', '#FFE600', 'center');
+
+        const curvePts = binding.curvePoints.map((pt) => ({
+          x: ax + ((pt.massA - 2) / 236) * aw,
+          y: ay + ah - (pt.bindingMeVPerNucleon / 9.5) * ah,
+        }));
+        drawPhosphorCurve(ctx, curvePts, '#00E5FF', 2.6);
+
+        const selX = ax + ((binding.massNumberA - 2) / 236) * aw;
+        const selY = ay + ah - (binding.bindingMeVPerNucleon / 9.5) * ah;
+        drawAdditiveGlowDot(ctx, selX, selY, 13, '0, 255, 102', 0.95);
+        drawShadedSphere(ctx, selX, selY, 5.5, '#00FF66');
+
+        const rx = w * 0.78, ry = cy - 12;
+        if (binding.massNumberA <= 62) {
+          const coreR = 26 + Math.min(28, stellarCoreTempMk * 0.8);
+          drawAdditiveGlowDot(ctx, rx, ry, coreR * 1.6, '251, 191, 36', 0.75);
+          drawShadedSphere(ctx, rx, ry, coreR * 0.68, '#FBBF24', '#FEF08A', '#F97316');
+          drawCanvasTag(ctx, rx, ry + coreR + 14, `STELLAR T=${stellarCoreTempMk} MK`, '#FFE600', 'center');
+        } else {
+          ctx.strokeStyle = binding.reactorState === 'AUTOMATIC SCRAM TRIP' ? '#FF0055' : '#00FF66';
+          ctx.strokeRect(rx - 44, ry - 48, 88, 96);
+          const rodDrop = (bindingRodPct / 100) * 76;
+          for (let rIdx = -1; rIdx <= 1; rIdx++) {
+            ctx.fillStyle = '#94A3B8';
+            ctx.fillRect(rx + rIdx * 24 - 4, ry - 48, 8, 14 + rodDrop);
+          }
+          drawCanvasTag(ctx, rx, ry + 64, `k_eff = ${binding.reactorKeff.toFixed(3)}`, '#00FF66', 'center');
+        }
       }
 
       const stripTop = h - 46;
@@ -486,6 +541,8 @@ export const QuantumNuclearLab: React.FC = () => {
           ? `BLOCH (x=${bloch.rx.toFixed(2)}, y=${bloch.ry.toFixed(2)}, z=${bloch.rz.toFixed(2)}) · FIDELITY=${bloch.fidelityPct.toFixed(1)}% · PURITY=${bloch.purity.toFixed(2)}`
           : subTab === 'fission-fusion'
           ? `${nucMode.toUpperCase()} POWER = ${Math.round(nuc.thermalPowerMw)} MW · STATUS: ${nuc.regime}`
+          : subTab === 'binding-stellar'
+          ? `A=${binding.massNumberA} (Z=${binding.atomicNumberZ}) · B/A=${binding.bindingMeVPerNucleon.toFixed(2)} MeV · ${binding.processRegion} · k_eff=${binding.reactorKeff.toFixed(3)}`
           : subTab === 'laser-bec'
           ? `T_c = ${Math.round(bec.criticalTempNk)} nK · λ_dB = ${bec.deBroglieUm.toFixed(2)} μm · BEC FRACTION = ${bec.condensateFractionPct.toFixed(1)}%`
           : `${pet.label} · t_1/2 = ${pet.halfLifeDisplay} · AGE = ${pet.radiocarbonAgeYears.toLocaleString()} yr · PET LOR = ${pet.petLorResolutionMm.toFixed(1)} mm`;
@@ -497,7 +554,7 @@ export const QuantumNuclearLab: React.FC = () => {
       cancelAnimationFrame(raf);
       stopVis();
     };
-  }, [subTab, isPlaying, reduceMotion, slit, whichWayPct, eraserOn, bloch, gates, nucMode, nuc, bec, evapNk, pet, petSpot]);
+  }, [subTab, isPlaying, reduceMotion, slit, whichWayPct, eraserOn, bloch, gates, nucMode, nuc, bec, evapNk, pet, petSpot, binding, bindingRodPct, stellarCoreTempMk]);
 
   return (
     <div className="space-y-5">
@@ -585,6 +642,19 @@ export const QuantumNuclearLab: React.FC = () => {
             </>
           )}
 
+          {subTab === 'binding-stellar' && (
+            <>
+              <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
+                <button type="button" onClick={() => setBindingMassA(4)} className="py-1.5 px-2 border border-black bg-canvas-sub hover:bg-cern-cyan hover:text-black font-bold cursor-pointer">⁴He Fusion</button>
+                <button type="button" onClick={() => setBindingMassA(56)} className="py-1.5 px-2 border border-black bg-canvas-sub hover:bg-[#FFE600] hover:text-black font-bold cursor-pointer">⁵⁶Fe Peak</button>
+                <button type="button" onClick={() => setBindingMassA(235)} className="py-1.5 px-2 border border-black bg-canvas-sub hover:bg-emerald-400 hover:text-black font-bold cursor-pointer">²³⁵U Reactor</button>
+              </div>
+              <ThresholdSlider label="Mass Number (A Nucleons)" value={bindingMassA} min={2} max={238} step={1} unit="A" onChange={setBindingMassA} zones={[{ upTo: 55, label: 'Stellar Fusion Gain', tone: 'discovery', meaning: `B/A = ${binding.bindingMeVPerNucleon.toFixed(2)} MeV/nucleon.` }, { upTo: 65, label: 'Iron Peak Ceiling', tone: 'nominal', meaning: 'Most tightly bound nuclei.' }, { upTo: 238, label: 'Controlled Fission Slope', tone: 'caution', meaning: 'Heavy nuclei release Δmc² when split in moderated reactors.' }]} />
+              <ThresholdSlider label="PWR Control Rod Absorption" value={bindingRodPct} min={0} max={100} step={1} unit="%" onChange={setBindingRodPct} thresholdValue={8} thresholdLabel="k_eff = 1.000 Critical" zones={[{ upTo: 6, label: binding.reactorState, tone: 'critical', meaning: 'Automatic SCRAM trip active above k_eff > 1.004.' }, { upTo: 100, label: binding.reactorState, tone: 'nominal', meaning: `Steady output: ${binding.reactorPowerMw} MWth.` }]} />
+              <ThresholdSlider label="Stellar Core Temp (T₆)" value={stellarCoreTempMk} min={8} max={35} step={1} unit="MK" onChange={setStellarCoreTempMk} zones={[{ upTo: 35, label: `p-p/CNO Rate ${binding.stellarPpRateRel.toFixed(1)}×`, tone: 'discovery', meaning: `Solar core = 15 MK; luminosity ~ ${binding.stellarLuminosityRel.toFixed(1)}× L☉.` }]} />
+            </>
+          )}
+
           {subTab === 'laser-bec' && (
             <>
               <ThresholdSlider label="Rb-87 Atom Cloud Count" value={atomCountK} min={50} max={1500} step={50} unit="k atoms" onChange={setAtomCountK} zones={[{ upTo: 1500, label: 'Cloud Size', tone: 'nominal', meaning: `Critical T_c = ${Math.round(bec.criticalTempNk)} nK.` }]} />
@@ -614,6 +684,8 @@ export const QuantumNuclearLab: React.FC = () => {
                   ? '|\\psi\\rangle = \\cos(\\theta/2)|0\\rangle + e^{i\\phi}\\sin(\\theta/2)|1\\rangle'
                   : subTab === 'fission-fusion'
                   ? 'n\\,T\\,\\tau_E \\ge 3\\times 10^{21}\\text{ keV}\\cdot\\text{s}/\\text{m}^3\\quad (Q\\ge 10)'
+                  : subTab === 'binding-stellar'
+                  ? '\\frac{B(A,Z)}{A} = a_V - \\frac{a_S}{A^{1/3}} - a_C\\frac{Z(Z-1)}{A^{4/3}} - a_A\\frac{(N-Z)^2}{A^2},\\qquad \\Delta E = \\Delta m c^2'
                   : subTab === 'laser-bec'
                   ? '\\frac{N_0}{N} = 1 - \\left(\\frac{T}{T_c}\\right)^3, \\qquad k_B T_c \\approx 0.94\\,\\hbar\\bar{\\omega}N^{1/3}'
                   : 'N(t) = N_0\\,2^{-t/t_{1/2}}, \\qquad e^+ + e^- \\to 2\\gamma\\ (511\\text{ keV})'

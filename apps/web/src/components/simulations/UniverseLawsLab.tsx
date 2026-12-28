@@ -821,7 +821,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           }
         }
 
-        // 4. Photon Sphere Dashed Ring (1.5 r_s) + Deep Black Event Horizon Shadow
+        // 4. Photon Sphere Dashed Ring (1.5 r_s) + ISCO (3.0 r_s) + Event Horizon Shadow
         drawAdditiveGlowDot(ctx, cx, cy, shadowR * 1.15, '251, 191, 36', 0.28 + pulse * 0.14);
         ctx.save();
         ctx.setLineDash([4, 3]);
@@ -830,7 +830,12 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         ctx.beginPath();
         ctx.arc(cx, cy, photonR, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.strokeStyle = 'rgba(0, 255, 102, 0.45)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, rsPx * 3.0, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.restore();
+        drawCanvasTag(ctx, cx + rsPx * 3.0 + 4, cy - 22, '3.0 r_s ISCO', '#00FF66', 'left');
 
         ctx.fillStyle = '#000000';
         ctx.strokeStyle = '#FFE600';
@@ -1762,6 +1767,8 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
         ctx.ellipse(cx, cy, 78, 52, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.lineWidth = 1.5;
+        drawCanvasTag(ctx, cx + 88, cy - 12, 'CONTRACT (-)', '#00E5FF', 'left');
+        drawCanvasTag(ctx, cx - 88, cy - 12, 'EXPAND (+)', '#FF0055', 'right');
 
         // Starship sitting inside flat center (zero local G-force!)
         ctx.fillStyle = '#E2E8F0';
@@ -1882,6 +1889,13 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
           const fx = cx + Math.cos(ang) * rJit;
           const fy = cy + Math.sin(ang) * (rJit * 0.62);
           drawAdditiveGlowDot(ctx, fx, fy, kessler.kesslerRunaway ? 6 : 4, '239, 68, 68', 0.85);
+          if (kessler.kesslerRunaway && f % 9 === 0 && Math.sin(t * 7 + f) > 0.72) {
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(fx, fy, 9, 0, Math.PI * 2);
+            ctx.stroke();
+          }
         }
 
         const stripTop = h - 54;

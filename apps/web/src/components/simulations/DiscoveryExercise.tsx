@@ -23,14 +23,14 @@ export const DiscoveryExercise: React.FC = () => {
     if (!isStreaming || reduceMotion) return;
     const timer = setInterval(() => {
       setLumiFrac((prev) => {
-        const next = prev + 0.03;
+        const next = prev + 0.015;
         if (next >= 1.0) {
           setIsStreaming(false);
           return 1.0;
         }
         return next;
       });
-    }, 90);
+    }, 45);
     return () => clearInterval(timer);
   }, [isStreaming, reduceMotion]);
 
@@ -455,6 +455,25 @@ export const DiscoveryExercise: React.FC = () => {
               stroke="#FF0055"
               strokeWidth="2"
               strokeDasharray="5 3"
+            />
+
+            {/* Composite Signal + Background Gaussian Fit Curve Overlay */}
+            <path
+              d={bins
+                .map((_, idx) => {
+                  const leftBg = bins[10] || maxBin * 0.65;
+                  const bgEst = leftBg * Math.exp(-(idx - 10) / 30);
+                  const sigAmp = Math.max(0, signalCount / 4.4);
+                  const sigEst = sigAmp * Math.exp(-Math.pow((100 + idx - 125.0) / 1.8, 2) * 0.5);
+                  const totalEst = bgEst + sigEst;
+                  const x = 44 + idx * 10.8 + 4.4;
+                  const y = Math.max(22, Math.min(205, 205 - (totalEst / maxBin) * 175));
+                  return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                })
+                .join(' ')}
+              fill="none"
+              stroke="#00FF66"
+              strokeWidth="2.4"
             />
 
             {/* X-Axis */}

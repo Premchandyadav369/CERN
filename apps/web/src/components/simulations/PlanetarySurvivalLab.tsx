@@ -430,6 +430,14 @@ export const PlanetarySurvivalLab: React.FC = () => {
         drawCanvasTag(ctx, 20, 28, env.name.toUpperCase(), '#00E5FF', 'left');
         drawCanvasTag(
           ctx,
+          sceneX + sceneW - 10,
+          28,
+          `${s.ambientTempC.toFixed(0)} °C · ${s.ambientPressureBar.toFixed(2)} bar · ${s.effectiveRadiationMSvPerHr.toFixed(2)} mSv/h`,
+          suitBroken ? '#FF0055' : '#FFE600',
+          'right'
+        );
+        drawCanvasTag(
+          ctx,
           20,
           height - 52,
           `${s.ambientPressureBar.toFixed(3)} bar · ${s.ambientTempC.toFixed(0)}°C · ${s.effectiveRadiationMSvPerHr.toFixed(2)} mSv/h`,

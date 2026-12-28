@@ -358,3 +358,96 @@ export function calculateIsotopeDecayPet(
     petLorResolutionMm,
   };
 }
+
+export interface BindingEnergyCurvePoint {
+  massA: number;
+  bindingMeVPerNucleon: number;
+}
+
+export interface BindingStellarResult {
+  massNumberA: number;
+  atomicNumberZ: number;
+  bindingMeVPerNucleon: number;
+  totalBindingMeV: number;
+  processRegion: 'FUSION CLIMB (A < 56, STARS RELEASE Δmc²)' | 'IRON PEAK STABILITY (A ≈ 56–62)' | 'CONTROLLED FISSION DESCENT (A > 56)';
+  reactorKeff: number;
+  reactorPowerMw: number;
+  reactorState: 'SUBCRITICAL SHUTDOWN' | 'CRITICAL STEADY POWER' | 'AUTOMATIC SCRAM TRIP';
+  stellarPpRateRel: number;
+  stellarLuminosityRel: number;
+  curvePoints: BindingEnergyCurvePoint[];
+}
+
+/**
+ * Computes peaceful nuclear binding energy per nucleon via the Bethe-Weizsacker semi-empirical mass
+ * formula across A = 2..240, alongside moderated reactor k_eff and stellar p-p/CNO fusion scaling.
+ */
+export function calculateBindingEnergyAndNucleosynthesis(
+  massNumberA: number,
+  controlRodInsertionPct: number,
+  stellarCoreTempMk: number
+): BindingStellarResult {
+  const safeA = Math.max(2, Math.min(238, Math.round(massNumberA)));
+
+  const computeBa = (a: number): { z: number; ba: number } => {
+    if (a === 2) return { z: 1, ba: 1.112 };
+    if (a === 4) return { z: 2, ba: 7.074 };
+    if (a === 12) return { z: 6, ba: 7.68 };
+    if (a === 16) return { z: 8, ba: 7.976 };
+    // Valley of beta-stability Z(A) ≈ A / (2 + 0.015 * A^(2/3))
+    const z = Math.max(1, Math.round(a / (2 + 0.015 * Math.pow(a, 2 / 3))));
+    const n = a - z;
+    // Standard Bethe-Weizsacker coefficients (MeV)
+    const aV = 15.75, aS = 17.8, aC = 0.711, aA = 23.7, aP = 11.18;
+    let delta = 0;
+    if (a % 2 === 0) delta = z % 2 === 0 ? aP / Math.sqrt(a) : -aP / Math.sqrt(a);
+    const total =
+      aV * a -
+      aS * Math.pow(a, 2 / 3) -
+      aC * ((z * (z - 1)) / Math.pow(a, 1 / 3)) -
+      aA * (Math.pow(n - z, 2) / a) +
+      delta;
+    return { z, ba: Math.max(0.5, total / a) };
+  };
+
+  const curvePoints: BindingEnergyCurvePoint[] = [];
+  for (let a = 2; a <= 238; a += 4) {
+    curvePoints.push({ massA: a, bindingMeVPerNucleon: computeBa(a).ba });
+  }
+  const active = computeBa(safeA);
+
+  let processRegion: BindingStellarResult['processRegion'] = 'IRON PEAK STABILITY (A ≈ 56–62)';
+  if (safeA < 52) processRegion = 'FUSION CLIMB (A < 56, STARS RELEASE Δmc²)';
+  else if (safeA > 66) processRegion = 'CONTROLLED FISSION DESCENT (A > 56)';
+
+  // Controlled water-moderated PWR reactor k_eff (peaceful steady state near 1.000)
+  const safeRod = Math.max(0, Math.min(100, controlRodInsertionPct));
+  const reactorKeff = Number(Math.max(0.65, Math.min(1.03, 1.028 - (safeRod / 100) * 0.36)).toFixed(4));
+  const reactorPowerMw =
+    reactorKeff < 0.99
+      ? Math.round(120 * reactorKeff)
+      : reactorKeff <= 1.004
+      ? Math.round(900 + (reactorKeff - 0.99) * 20000)
+      : 0; // Automatic SCRAM trips fuel output safely
+  const reactorState: BindingStellarResult['reactorState'] =
+    reactorKeff < 0.992 ? 'SUBCRITICAL SHUTDOWN' : reactorKeff <= 1.004 ? 'CRITICAL STEADY POWER' : 'AUTOMATIC SCRAM TRIP';
+
+  // Stellar p-p fusion sensitivity (~T^4 around solar core 15 MK) + CNO onset > 18 MK
+  const tMk = Math.max(5, Math.min(40, stellarCoreTempMk));
+  const stellarPpRateRel = Math.pow(tMk / 15.0, 4.0) + (tMk > 17 ? Math.pow((tMk - 15) / 15, 16) * 0.8 : 0);
+  const stellarLuminosityRel = Math.pow(tMk / 15.0, 3.8);
+
+  return {
+    massNumberA: safeA,
+    atomicNumberZ: active.z,
+    bindingMeVPerNucleon: active.ba,
+    totalBindingMeV: active.ba * safeA,
+    processRegion,
+    reactorKeff,
+    reactorPowerMw,
+    reactorState,
+    stellarPpRateRel,
+    stellarLuminosityRel,
+    curvePoints,
+  };
+}

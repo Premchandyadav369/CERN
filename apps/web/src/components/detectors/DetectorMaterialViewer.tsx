@@ -503,32 +503,59 @@ export const DetectorMaterialViewer: React.FC<{ className?: string }> = ({ class
         ctx.stroke();
       });
 
-      // Render Active EM Shower particle animation
+      // Render Active EM Shower particle cascade with scintillation tracks
       if (showerParticlesRef.current.length > 0) {
         showerParticlesRef.current = showerParticlesRef.current.filter((p) => p.life > 0);
         showerParticlesRef.current.forEach((p) => {
-          p.x += (Math.random() - 0.5) * 0.03;
-          p.y += (Math.random() - 0.5) * 0.03;
-          p.z += 0.02; // penetrate deeper
-          p.life -= 0.02;
+          const prevProj = project(p.x, p.y, p.z);
+          p.x += (Math.random() - 0.5) * 0.045;
+          p.y += (Math.random() - 0.5) * 0.045;
+          p.z += 0.032; // penetrate deeper through X0 stack
+          p.life -= 0.018;
 
           const proj = project(p.x, p.y, p.z);
+          ctx.strokeStyle = p.color;
+          ctx.globalAlpha = Math.max(0.15, p.life);
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.arc(proj.screenX, proj.screenY, 3 * proj.scale * 0.005, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
+          ctx.moveTo(prevProj.screenX, prevProj.screenY);
+          ctx.lineTo(proj.screenX, proj.screenY);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(proj.screenX, proj.screenY, 3.2 * proj.scale * 0.005, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
           ctx.shadowColor = p.color;
-          ctx.shadowBlur = 8;
+          ctx.shadowBlur = 10;
           ctx.fill();
           ctx.shadowBlur = 0;
+          ctx.globalAlpha = 1;
         });
       }
+
+      // Live X0 / t_max Depth Gauge Overlay in canvas bottom-left
+      const barW = 165;
+      const tMaxX0Num = Number(showerMetrics.tMaxInX0);
+      const fillFrac = Math.min(1, tMaxX0Num / 16);
+      ctx.fillStyle = 'rgba(5, 8, 15, 0.85)';
+      ctx.fillRect(14, canvas.height - 46, barW + 24, 34);
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(14, canvas.height - 46, barW + 24, 34);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '700 9px monospace';
+      ctx.fillText(`t_max ${showerMetrics.tMaxInX0} X₀ (${showerMetrics.tMaxInCm} cm)`, 22, canvas.height - 32);
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(22, canvas.height - 24, barW, 6);
+      ctx.fillStyle = selectedMaterial === 'pbwo4' ? '#00E5FF' : selectedMaterial === 'lar' ? '#38BDF8' : '#FFE600';
+      ctx.fillRect(22, canvas.height - 24, barW * fillFrac, 6);
 
       animId = requestAnimationFrame(render);
     };
 
     animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
-  }, [latticeData, isAutoRotating, showUnitCell, zoomLevel, selectedMaterial]);
+  }, [latticeData, isAutoRotating, showUnitCell, zoomLevel, selectedMaterial, showerMetrics.tMaxInX0, showerMetrics.tMaxInCm]);
 
   // Pointer drag interactions (works for both touch and mouse)
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {

@@ -33,7 +33,7 @@ export function UnsolvedFrontiersLab() {
   const [category, setCategory] = useState<FrontierCategory>('all');
   const [problem, setProblem] = useState<UnsolvedProblemId>('quantum-gravity');
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
-  const [styleMode, setStyleMode] = useState<'kurzgesagt' | 'blueprint' | 'minimalist'>('kurzgesagt');
+  const [styleMode, setStyleMode] = useState<'telemetry' | 'blueprint' | 'monochrome'>('telemetry');
   const [pinnedA, setPinnedA] = useState<{ problemId: UnsolvedProblemId; label: string; headline: string } | null>(null);
   const topWorkbenchRef = useRef<HTMLDivElement | null>(null);
 
@@ -598,16 +598,22 @@ export function UnsolvedFrontiersLab() {
               <p className="text-[11px] font-mono text-text-muted">{activeMeta.breakthroughFuture}</p>
             </div>
             <div className="flex items-center rounded-lg overflow-hidden border border-white/15 bg-slate-950">
-              {(['kurzgesagt', 'blueprint', 'minimalist'] as const).map((st) => (
+              {(
+                [
+                  { id: 'telemetry', label: 'Telemetry CAD' },
+                  { id: 'blueprint', label: 'Blueprint' },
+                  { id: 'monochrome', label: 'Scope Mono' },
+                ] as const
+              ).map((st) => (
                 <button
-                  key={st}
+                  key={st.id}
                   type="button"
-                  onClick={() => setStyleMode(st)}
-                  className={`px-2 py-1 text-[10px] font-mono font-bold capitalize cursor-pointer ${
-                    styleMode === st ? 'bg-[#FDE047] text-slate-950' : 'text-text-secondary hover:text-white'
+                  onClick={() => setStyleMode(st.id)}
+                  className={`px-2 py-1 text-[10px] font-mono font-bold cursor-pointer ${
+                    styleMode === st.id ? 'bg-[#FDE047] text-slate-950' : 'text-text-secondary hover:text-white'
                   }`}
                 >
-                  {st}
+                  {st.label}
                 </button>
               ))}
             </div>
@@ -619,7 +625,7 @@ export function UnsolvedFrontiersLab() {
               filter:
                 styleMode === 'blueprint'
                   ? 'saturate(1.2) contrast(1.12) hue-rotate(-10deg)'
-                  : styleMode === 'minimalist'
+                  : styleMode === 'monochrome'
                   ? 'grayscale(0.92) contrast(1.22)'
                   : 'none',
             }}

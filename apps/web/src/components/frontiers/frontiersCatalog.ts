@@ -104,7 +104,7 @@ export const FRONTIER_PROBLEMS: FrontierProblemMeta[] = [
     breakthroughDiscovery: 'Axiomatic/constructive Yang–Mills proof paired with cold-atom & digital quantum lattice QCD.',
     downstreamTech: 'Exact first-principles nuclear reaction cross-sections & neutron-star equation-of-state design.',
     breakthroughFuture: 'Solves strong-force confinement mathematically from pure gauge symmetry.',
-    tex: 'V_{\\text{Cornell}}(r) = -\\frac{4}{3}\\frac{\\alpha_s \\hbar c}{r} + \\sigma r, \\qquad \\sigma \\approx 0.90\\text{ GeV/fm}',
+    tex: '\\begin{aligned} V_{\\text{Cornell}}(r) &= -\\frac{4}{3}\\frac{\\alpha_s \\hbar c}{r} + \\sigma r \\\\ \\sigma &\\approx 0.90\\text{ GeV/fm} \\end{aligned}',
   },
   {
     id: 'room-temp-sc-fusion',
@@ -136,7 +136,7 @@ export const FRONTIER_PROBLEMS: FrontierProblemMeta[] = [
     breakthroughDiscovery: 'Peccei–Quinn U(1) symmetry dynamically relaxes θ → 0 and predicts relic Cold Dark Matter axions.',
     downstreamTech: 'Quantum-limited microwave haloscopes & superconducting cavity dark-matter astronomy.',
     breakthroughFuture: 'Solves two top physics mysteries in one stroke: Strong CP naturalness and Dark Matter.',
-    tex: '|d_n| \\approx 3.6\\times 10^{-16}\\,|\\theta_{\\text{QCD}}|\\text{ e}\\cdot\\text{cm}, \\qquad m_a \\approx 5.7\\,\\mu\\text{eV}\\left(\\frac{10^{12}\\text{ GeV}}{f_a}\\right)',
+    tex: '\\begin{aligned} |d_n| &\\approx 3.6\\times 10^{-16}\\,|\\theta_{\\text{QCD}}|\\text{ e}\\cdot\\text{cm} \\\\ m_a &\\approx 5.7\\,\\mu\\text{eV}\\left(\\frac{10^{12}\\text{ GeV}}{f_a}\\right) \\end{aligned}',
   },
   {
     id: 'hierarchy-naturalness',
@@ -152,7 +152,7 @@ export const FRONTIER_PROBLEMS: FrontierProblemMeta[] = [
     breakthroughDiscovery: 'Composite Higgs, TeV SUSY top partners, or precision measurement confirming λ(μ) stability.',
     downstreamTech: 'Precision high-field SRF/Nb₃Sn magnets & femtoscale vacuum phase-transition physics.',
     breakthroughFuture: 'Determines whether our universe is permanently stable or slowly tunneling.',
-    tex: '\\Delta m_H^2 \\sim \\frac{3 y_t^2}{8\\pi^2}\\Lambda_{\\text{UV}}^2, \\qquad \\lambda(\\mu \\sim 10^{10}\\text{ GeV}) < 0\\;?',
+    tex: '\\begin{aligned} \\Delta m_H^2 &\\sim \\frac{3 y_t^2}{8\\pi^2}\\Lambda_{\\text{UV}}^2 \\\\ \\lambda(\\mu &\\sim 10^{10}\\text{ GeV}) < 0\\;? \\end{aligned}',
   },
   {
     id: 'measurement-collapse',
@@ -184,7 +184,7 @@ export const FRONTIER_PROBLEMS: FrontierProblemMeta[] = [
     breakthroughDiscovery: 'Constructing the Berry–Keating self-adjoint quantum operator whose eigenvalues are the Riemann zeros.',
     downstreamTech: 'Optimal deterministic primality & cryptographic security bounds across global computing.',
     breakthroughFuture: 'Unifies prime number theory with spectral quantum chaos.',
-    tex: '\\zeta(s)=0 \\;(0<\\text{Re}(s)<1)\\; \\stackrel{?}{\\implies}\\; \\text{Re}(s)=\\frac{1}{2}, \\qquad |\\pi(x)-\\text{Li}(x)| \\le \\frac{\\sqrt{x}\\ln x}{8\\pi}',
+    tex: '\\begin{aligned} \\zeta(s)=0 \\implies \\text{Re}(s)&=\\tfrac{1}{2} \\\\ |\\pi(x)-\\text{Li}(x)| &\\le \\frac{\\sqrt{x}\\ln x}{8\\pi} \\end{aligned}',
   },
   {
     id: 'navier-stokes-turbulence',
@@ -200,7 +200,7 @@ export const FRONTIER_PROBLEMS: FrontierProblemMeta[] = [
     breakthroughDiscovery: 'Global regularity proof OR explicit self-similar Navier–Stokes finite-time blowup profile.',
     downstreamTech: 'Zero-margin hypersonic CFD, magnetohydrodynamic fusion stabilization & hyper-accurate climate engines.',
     breakthroughFuture: 'Cracks the hardest classical partial differential equation in physics and engineering.',
-    tex: '\\partial_t \\mathbf{u} + (\\mathbf{u}\\cdot\\nabla)\\mathbf{u} = -\\nabla p + \\nu\\nabla^2\\mathbf{u}, \\qquad E(k) \\propto k^{-5/3}',
+    tex: '\\begin{aligned} \\partial_t \\mathbf{u} + (\\mathbf{u}\\cdot\\nabla)\\mathbf{u} &= -\\nabla p + \\nu\\nabla^2\\mathbf{u} \\\\ E(k) &\\propto k^{-5/3} \\end{aligned}',
   },
   {
     id: 'abiogenesis-rna',

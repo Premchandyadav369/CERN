@@ -19,6 +19,7 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
 import {
   drawAdditiveGlowDot,
+  drawAxisChartFrame,
   drawCanvasTag,
   drawCernGridBackdrop,
   drawPhosphorCurve,
@@ -426,29 +427,59 @@ export const QuantumNuclearLab: React.FC = () => {
           );
         }
       } else if (subTab === 'laser-bec') {
-        const cx = w * 0.5;
-        // 6-Beam Counter-Propagating Laser Beams converging on MOT Cloud
-        drawPhosphorCurve(ctx, [{ x: 30, y: cy }, { x: w - 30, y: cy }], '#FF0055', 1.8, 0.55);
-        drawPhosphorCurve(ctx, [{ x: cx, y: 24 }, { x: cx, y: h - 54 }], '#FF0055', 1.8, 0.55);
+        const cx = w * 0.36;
+        // 6-Beam Counter-Propagating MOT Optical Molasses + Vacuum Chamber + Collimator Lenses
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.4)';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(cx - 108, cy - 86, 216, 172);
+        drawPhosphorCurve(ctx, [{ x: 24, y: cy }, { x: cx + 126, y: cy }], '#FF0055', 2.0, 0.65);
+        drawPhosphorCurve(ctx, [{ x: cx, y: 26 }, { x: cx, y: h - 58 }], '#FF0055', 2.0, 0.65);
+        drawPhosphorCurve(ctx, [{ x: cx - 78, y: cy - 72 }, { x: cx + 78, y: cy + 72 }], '#FF0055', 1.4, 0.45);
+        drawPhosphorCurve(ctx, [{ x: cx - 78, y: cy + 72 }, { x: cx + 78, y: cy - 72 }], '#FF0055', 1.4, 0.45);
 
-        const spread = bec.isCondensed ? 14 : 68 * Math.min(1.2, evapNk / 250);
-        const atomDrawCount = Math.max(12, Math.min(60, Math.round(8 + atomCountK * 0.45)));
+        const spread = bec.isCondensed ? 12 : 62 * Math.min(1.15, evapNk / 240);
+        const atomDrawCount = Math.max(12, Math.min(54, Math.round(10 + atomCountK * 0.35)));
+        if (bec.isCondensed) {
+          drawAdditiveGlowDot(ctx, cx, cy, 34, '0, 229, 255', 0.65);
+        }
         for (let a = 0; a < atomDrawCount; a++) {
           const jitter = bec.isCondensed ? Math.sin(t * 2 + a) * 5 : Math.sin(t * 7 + a * 1.9) * spread;
-          const ax = cx + jitter * 1.4;
+          const ax = cx + jitter * 1.25;
           const ay = cy + Math.cos(t * (bec.isCondensed ? 2 : 6) + a * 1.4) * (spread * 0.72);
-          drawAdditiveGlowDot(ctx, ax, ay, bec.isCondensed ? 14 : 6, bec.isCondensed ? '0, 229, 255' : '251, 146, 60', 0.85);
+          drawAdditiveGlowDot(ctx, ax, ay, bec.isCondensed ? 12 : 6, bec.isCondensed ? '0, 229, 255' : '251, 146, 60', 0.85);
         }
         drawCanvasTag(
           ctx,
           cx,
-          26,
-          bec.isCondensed ? `BOSE-EINSTEIN CONDENSATE LOCKED (${bec.condensateFractionPct.toFixed(0)}%)` : `LASER MOLASSES (${evapNk} nK)`,
+          24,
+          bec.isCondensed ? `BEC CONDENSATE (${bec.condensateFractionPct.toFixed(0)}%)` : `OPTICAL MOLASSES (${evapNk} nK)`,
           bec.isCondensed ? '#00E5FF' : '#FBBF24',
           'center'
         );
+
+        // Right Calibrated Condensate Fraction N₀/N = 1 - (T/T_c)^3 Curve
+        const ax = w * 0.62, ay = 48, aw = w * 0.34, ah = h - 118;
+        drawAxisChartFrame(
+          ctx,
+          ax,
+          ay,
+          aw,
+          ah,
+          [{ frac: 0, label: '0' }, { frac: 0.5, label: 'T_c' }, { frac: 1, label: '2T_c' }],
+          [{ frac: 0, label: '0%' }, { frac: 0.5, label: '50%' }, { frac: 1, label: '100%' }],
+          'Temperature T / T_c',
+          'N₀/N'
+        );
+        const becPts = Array.from({ length: 36 }, (_, i) => {
+          const tr = (i / 35) * 2.0;
+          const frac = tr >= 1 ? 0 : 1 - Math.pow(tr, 3);
+          return { x: ax + (tr / 2.0) * aw, y: ay + ah - frac * ah };
+        });
+        drawPhosphorCurve(ctx, becPts, '#00E5FF', 2.2, 0.95);
+        const tRatio = Math.min(2.0, evapNk / Math.max(1, bec.criticalTempNk));
+        drawShadedSphere(ctx, ax + (tRatio / 2.0) * aw, ay + ah - (bec.condensateFractionPct / 100) * ah, 4.5, '#FFE600');
       } else if (subTab === 'isotopes-pet') {
-        // Left: Atomic Grid Decay Fraction | Right: PET 511 keV Coincidence Ring
+        // Left: Atomic Grid Decay Fraction with Shaded Nuclei + Right: Segmented PET Crystal Ring
         const cols = 8, rows = 5;
         const startX = 36, startY = 58;
         const total = cols * rows;
@@ -457,21 +488,33 @@ export const QuantumNuclearLab: React.FC = () => {
           const gx = startX + (i % cols) * 28;
           const gy = startY + Math.floor(i / cols) * 32;
           const alive = ((i * 17) % total) < aliveTarget;
-          ctx.fillStyle = alive ? '#00E5FF' : '#1E293B';
-          ctx.beginPath();
-          ctx.arc(gx, gy, 7, 0, Math.PI * 2);
-          ctx.fill();
+          if (alive) {
+            drawAdditiveGlowDot(ctx, gx, gy, 10, '0, 229, 255', 0.45);
+            drawShadedSphere(ctx, gx, gy, 6.5, '#00E5FF', '#CFFAFE', '#00E5FF');
+          } else {
+            ctx.fillStyle = '#0F172A';
+            ctx.strokeStyle = '#334155';
+            ctx.beginPath();
+            ctx.arc(gx, gy, 6.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
         }
         drawCanvasTag(ctx, startX, 34, `N(t)/N₀ = ${pet.remainingPct.toFixed(1)}% REMAINING`, '#00E5FF', 'left');
 
         const petX = w * 0.72;
-        const petRingR = Math.max(46, Math.min(104, 38 + (petRadiusMm / 520) * 62));
-        ctx.strokeStyle = '#00FF66';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(petX, cy, petRingR, 0, Math.PI * 2);
-        ctx.stroke();
-        // Back-to-back 511 keV gamma LOR coincidence lines intersecting clickable F-18 emission spot!
+        const petRingR = Math.max(46, Math.min(100, 38 + (petRadiusMm / 520) * 58));
+        for (let i = 0; i < 20; i++) {
+          const a = (i / 20) * Math.PI * 2;
+          ctx.save();
+          ctx.translate(petX + Math.cos(a) * petRingR, cy + Math.sin(a) * petRingR);
+          ctx.rotate(a);
+          ctx.fillStyle = i % 2 === 0 ? '#0F2A44' : '#0A1E32';
+          ctx.strokeStyle = '#00FF66';
+          ctx.fillRect(-5, -4, 10, 8);
+          ctx.strokeRect(-5, -4, 10, 8);
+          ctx.restore();
+        }
         const vx = petX + petSpot.dx * (w / 650);
         const vy = cy + petSpot.dy * (h / 340);
         const lorAng = t * 0.7;
@@ -479,45 +522,72 @@ export const QuantumNuclearLab: React.FC = () => {
         const xA = vx + ux * (petRingR - 6), yA = vy + uy * (petRingR - 6);
         const xB = vx - ux * (petRingR - 6), yB = vy - uy * (petRingR - 6);
         drawPhosphorCurve(ctx, [{ x: xA, y: yA }, { x: xB, y: yB }], '#FFE600', 1.8);
-        drawAdditiveGlowDot(ctx, vx, vy, 11, '255, 0, 85', 0.95);
-        drawCanvasTag(ctx, petX, 34, 'PET 511 keV LOR · CLICK RING TO MOVE VERTEX', '#FFE600', 'center');
+        drawAdditiveGlowDot(ctx, xA, yA, 9, '255, 230, 0', 0.9);
+        drawAdditiveGlowDot(ctx, xB, yB, 9, '255, 230, 0', 0.9);
+        drawAdditiveGlowDot(ctx, vx, vy, 12, '255, 0, 85', 0.95);
+        drawCanvasTag(ctx, petX, 34, 'PET 511 keV LOR · CLICK RING TO MOVE', '#FFE600', 'center');
       } else if (subTab === 'binding-stellar') {
-        const ax = 42, ay = 50, aw = w * 0.56, ah = h - 118;
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
-        ctx.strokeRect(ax, ay, aw, ah);
-        drawCanvasTag(ctx, ax + aw * 0.5, 28, 'BINDING ENERGY B/A (MeV) · FUSION vs CONTROLLED FISSION', '#00E5FF', 'center');
+        const ax = 48, ay = 48, aw = w * 0.56, ah = h - 118;
+        drawAxisChartFrame(
+          ctx,
+          ax,
+          ay,
+          aw,
+          ah,
+          [
+            { frac: 0, label: '2' },
+            { frac: 0.23, label: '56 (Fe)' },
+            { frac: 0.5, label: '120' },
+            { frac: 1, label: '238 (U)' },
+          ],
+          [
+            { frac: 0, label: '0' },
+            { frac: 0.5, label: '4.7' },
+            { frac: 1, label: '9.5' },
+          ],
+          'Mass Number A (Nucleons)',
+          'B/A (MeV)'
+        );
+        drawCanvasTag(ctx, ax + aw * 0.5, 26, 'BINDING ENERGY B/A (MeV) · FUSION vs CONTROLLED FISSION', '#00E5FF', 'center');
 
+        // Shaded Fusion Gain Region (A < 56)
         const feX = ax + ((56 - 2) / 236) * aw;
-        ctx.strokeStyle = 'rgba(255, 230, 0, 0.5)';
+        ctx.fillStyle = 'rgba(0, 229, 255, 0.08)';
+        ctx.fillRect(ax, ay, feX - ax, ah);
+        ctx.strokeStyle = 'rgba(255, 230, 0, 0.6)';
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.moveTo(feX, ay);
         ctx.lineTo(feX, ay + ah);
         ctx.stroke();
         ctx.setLineDash([]);
-        drawCanvasTag(ctx, feX, ay + 14, '⁵⁶Fe PEAK (8.79 MeV)', '#FFE600', 'center');
+        drawCanvasTag(ctx, (ax + feX) * 0.5, ay + ah - 18, 'FUSION', '#00E5FF', 'center');
+        drawCanvasTag(ctx, feX + 8, ay + ah - 18, '⁵⁶Fe PEAK (8.79 MeV)', '#FFE600', 'left');
 
         const curvePts = binding.curvePoints.map((pt) => ({
           x: ax + ((pt.massA - 2) / 236) * aw,
           y: ay + ah - (pt.bindingMeVPerNucleon / 9.5) * ah,
         }));
-        drawPhosphorCurve(ctx, curvePts, '#00E5FF', 2.6);
+        drawPhosphorCurve(ctx, curvePts, '#00E5FF', 2.5, 0.95);
 
         const selX = ax + ((binding.massNumberA - 2) / 236) * aw;
         const selY = ay + ah - (binding.bindingMeVPerNucleon / 9.5) * ah;
         drawAdditiveGlowDot(ctx, selX, selY, 13, '0, 255, 102', 0.95);
-        drawShadedSphere(ctx, selX, selY, 5.5, '#00FF66');
+        drawShadedSphere(ctx, selX, selY, 5.2, '#00FF66');
 
-        const rx = w * 0.78, ry = cy - 12;
+        const rx = w * 0.81, ry = cy - 6;
         if (binding.massNumberA <= 62) {
-          const coreR = 26 + Math.min(28, stellarCoreTempMk * 0.8);
-          drawAdditiveGlowDot(ctx, rx, ry, coreR * 1.6, '251, 191, 36', 0.75);
-          drawShadedSphere(ctx, rx, ry, coreR * 0.68, '#FBBF24', '#FEF08A', '#F97316');
+          const coreR = 24 + Math.min(26, stellarCoreTempMk * 0.72);
+          drawAdditiveGlowDot(ctx, rx, ry, coreR * 1.9, '251, 191, 36', 0.72);
+          drawShadedSphere(ctx, rx, ry, coreR * 0.72, '#FBBF24', '#FEF08A', '#F97316');
           drawCanvasTag(ctx, rx, ry + coreR + 14, `STELLAR T=${stellarCoreTempMk} MK`, '#FFE600', 'center');
         } else {
+          ctx.fillStyle = 'rgba(8, 20, 38, 0.85)';
+          ctx.fillRect(rx - 44, ry - 48, 88, 96);
           ctx.strokeStyle = binding.reactorState === 'AUTOMATIC SCRAM TRIP' ? '#FF0055' : '#00FF66';
+          ctx.lineWidth = 2;
           ctx.strokeRect(rx - 44, ry - 48, 88, 96);
-          const rodDrop = (bindingRodPct / 100) * 76;
+          const rodDrop = (bindingRodPct / 100) * 74;
           for (let rIdx = -1; rIdx <= 1; rIdx++) {
             ctx.fillStyle = '#94A3B8';
             ctx.fillRect(rx + rIdx * 24 - 4, ry - 48, 8, 14 + rodDrop);
@@ -685,7 +755,7 @@ export const QuantumNuclearLab: React.FC = () => {
                   : subTab === 'fission-fusion'
                   ? 'n\\,T\\,\\tau_E \\ge 3\\times 10^{21}\\text{ keV}\\cdot\\text{s}/\\text{m}^3\\quad (Q\\ge 10)'
                   : subTab === 'binding-stellar'
-                  ? '\\frac{B(A,Z)}{A} = a_V - \\frac{a_S}{A^{1/3}} - a_C\\frac{Z(Z-1)}{A^{4/3}} - a_A\\frac{(N-Z)^2}{A^2},\\qquad \\Delta E = \\Delta m c^2'
+                  ? '\\begin{aligned}\\frac{B(A,Z)}{A} &= a_V - \\frac{a_S}{A^{1/3}} - a_C\\frac{Z(Z-1)}{A^{4/3}} \\\\ &- a_A\\frac{(N-Z)^2}{A^2},\\quad \\Delta E = \\Delta m c^2\\end{aligned}'
                   : subTab === 'laser-bec'
                   ? '\\frac{N_0}{N} = 1 - \\left(\\frac{T}{T_c}\\right)^3, \\qquad k_B T_c \\approx 0.94\\,\\hbar\\bar{\\omega}N^{1/3}'
                   : 'N(t) = N_0\\,2^{-t/t_{1/2}}, \\qquad e^+ + e^- \\to 2\\gamma\\ (511\\text{ keV})'

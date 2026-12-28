@@ -298,7 +298,7 @@ export const HeroBeamTunnel: React.FC = () => {
         <div className="my-auto py-8 max-w-2xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-canvas-surface border-2 border-black shadow-[2px_2px_0px_#000] text-cern-cyan text-xs font-mono font-semibold">
             <Radio className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
-            <span>39 Interactive Physics &amp; Chem Hubs · 101 ELI5 → BSc → PhD · Free &amp; Open</span>
+            <span>42 Interactive Physics &amp; Chem Hubs · 101 ELI5 → BSc → PhD · Free &amp; Open</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display font-semibold tracking-tight text-white leading-[1.06]">

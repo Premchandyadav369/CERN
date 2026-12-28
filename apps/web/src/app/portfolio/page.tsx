@@ -435,15 +435,15 @@ export default function PortfolioDossierPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 font-mono text-xs tabular-nums">
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">PHYSICS KERNEL MODULES</span>
-            <span className="text-cern-cyan font-bold text-base">16 Pure TS Modules</span>
+            <span className="text-cern-cyan font-bold text-base">19 Pure TS Modules</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">CI UNIT VERIFICATION</span>
-            <span className="text-emerald-400 font-bold text-base">47 / 47 Vitest PASS</span>
+            <span className="text-emerald-400 font-bold text-base">78 / 78 Vitest PASS</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">UNIFIED SIMULATION HUBS</span>
-            <span className="text-white font-bold text-base">39 Interactive Hubs</span>
+            <span className="text-white font-bold text-base">42 Interactive Hubs</span>
           </div>
           <div className="p-3 bg-canvas-surface border-2 border-black">
             <span className="text-[10px] text-text-muted block">POLYGLOT RESEARCH KERNELS</span>
@@ -454,10 +454,10 @@ export default function PortfolioDossierPage() {
 
       <Eli5Card
         title="For Technical Reviewers: Why This Platform Separates Solvers From UI"
-        analogy="Most educational science apps hardcode visual animations separately from math, so graphs can lie when parameters change. PARTON runs one strict @cern-x/sim-core physics engine tested by 43 automated unit assertions—guaranteeing that every HiDPI canvas, KaTeX readout, and benchmark score computes identical physical truth."
+        analogy="Most educational science apps hardcode visual animations separately from math, so graphs can lie when parameters change. PARTON runs one strict @cern-x/sim-core physics engine tested by 78 automated unit assertions—guaranteeing that every HiDPI canvas, KaTeX readout, and benchmark score computes identical physical truth."
         keyPoints={[
           'Zero hardcoded fake answers: click Re-Run Live Browser Benchmarks below to execute @cern-x/sim-core directly in JS memory and verify tolerances.',
-          'Includes C++17 40 MHz FPGA Level-1 trigger emulation, Python two-loop RGE vacuum stability, Zod schema provenance, and 101-route health checks.'
+          'Includes C++17 40 MHz FPGA Level-1 trigger emulation, Python two-loop RGE vacuum stability, Zod schema provenance, and 137-route health checks.'
         ]}
         whatToTry="Click 'Re-Run Live Browser Benchmarks' below, inspect your Earned Operator Credentials, or export the signed verification JSON dossier!"
         citationLabel="Software Engineering Architecture & CERN Open Science Standards"

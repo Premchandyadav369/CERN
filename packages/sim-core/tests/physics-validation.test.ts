@@ -1493,7 +1493,16 @@ describe('Physics Validation Suite', () => {
     it('computes Bethe-Weizsacker iron peak binding energy, steady PWR k_eff, and stellar p-p fusion scaling', () => {
       const he4 = calculateBindingEnergyAndNucleosynthesis(4, 10, 15);
       const fe56 = calculateBindingEnergyAndNucleosynthesis(56, 8, 15);
+      const ni62 = calculateBindingEnergyAndNucleosynthesis(62, 8, 15);
       const u235 = calculateBindingEnergyAndNucleosynthesis(235, 8, 25);
+      expect(fe56.atomicNumberZ).toBe(26);
+      expect(fe56.nuclideLabel).toBe('⁵⁶Fe');
+      expect(fe56.bindingMeVPerNucleon).toBeCloseTo(8.79, 2);
+      expect(ni62.atomicNumberZ).toBe(28);
+      expect(ni62.nuclideLabel).toBe('⁶²Ni');
+      expect(ni62.bindingMeVPerNucleon).toBeGreaterThan(fe56.bindingMeVPerNucleon);
+      expect(u235.atomicNumberZ).toBe(92);
+      expect(u235.nuclideLabel).toBe('²³⁵U');
       expect(fe56.bindingMeVPerNucleon).toBeGreaterThan(he4.bindingMeVPerNucleon);
       expect(fe56.bindingMeVPerNucleon).toBeGreaterThan(u235.bindingMeVPerNucleon);
       expect(fe56.processRegion).toBe('IRON PEAK STABILITY (A ≈ 56–62)');

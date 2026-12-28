@@ -563,6 +563,7 @@ export const QuantumNuclearLab: React.FC = () => {
         ctx.setLineDash([]);
         drawCanvasTag(ctx, (ax + feX) * 0.5, ay + ah - 18, 'FUSION', '#00E5FF', 'center');
         drawCanvasTag(ctx, feX + 8, ay + ah - 18, '⁵⁶Fe PEAK (8.79 MeV)', '#FFE600', 'left');
+        drawCanvasTag(ctx, ax + aw - 8, ay + ah - 18, 'FISSION →', '#00FF66', 'right');
 
         const curvePts = binding.curvePoints.map((pt) => ({
           x: ax + ((pt.massA - 2) / 236) * aw,
@@ -574,6 +575,14 @@ export const QuantumNuclearLab: React.FC = () => {
         const selY = ay + ah - (binding.bindingMeVPerNucleon / 9.5) * ah;
         drawAdditiveGlowDot(ctx, selX, selY, 13, '0, 255, 102', 0.95);
         drawShadedSphere(ctx, selX, selY, 5.2, '#00FF66');
+        drawCanvasTag(
+          ctx,
+          Math.max(ax + 24, Math.min(ax + aw - 28, selX)),
+          selY < ay + 40 ? selY + 20 : selY - 14,
+          `${binding.nuclideLabel} (${binding.bindingMeVPerNucleon.toFixed(2)})`,
+          '#00FF66',
+          'center'
+        );
 
         const rx = w * 0.81, ry = cy - 6;
         if (binding.massNumberA <= 62) {
@@ -612,7 +621,7 @@ export const QuantumNuclearLab: React.FC = () => {
           : subTab === 'fission-fusion'
           ? `${nucMode.toUpperCase()} POWER = ${Math.round(nuc.thermalPowerMw)} MW · STATUS: ${nuc.regime}`
           : subTab === 'binding-stellar'
-          ? `A=${binding.massNumberA} (Z=${binding.atomicNumberZ}) · B/A=${binding.bindingMeVPerNucleon.toFixed(2)} MeV · ${binding.processRegion} · k_eff=${binding.reactorKeff.toFixed(3)}`
+          ? `${binding.nuclideLabel} (Z=${binding.atomicNumberZ}) · B/A=${binding.bindingMeVPerNucleon.toFixed(3)} MeV · ${binding.processRegion} · k_eff=${binding.reactorKeff.toFixed(3)}`
           : subTab === 'laser-bec'
           ? `T_c = ${Math.round(bec.criticalTempNk)} nK · λ_dB = ${bec.deBroglieUm.toFixed(2)} μm · BEC FRACTION = ${bec.condensateFractionPct.toFixed(1)}%`
           : `${pet.label} · t_1/2 = ${pet.halfLifeDisplay} · AGE = ${pet.radiocarbonAgeYears.toLocaleString()} yr · PET LOR = ${pet.petLorResolutionMm.toFixed(1)} mm`;

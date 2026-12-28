@@ -1,18 +1,26 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { calculateVacuumMetrics } from '@cern-x/sim-core';
 import { useGlobalStore } from '@/lib/store';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
-import { CryoMagnet3DCanvas } from '@/components/engineering/CryoMagnet3DCanvas';
-import { RfCavity3DCanvas } from '@/components/engineering/RfCavity3DCanvas';
 import { SuperfluidHeIICanvas } from '@/components/engineering/SuperfluidHeIICanvas';
 import { VacuumPipeCanvas } from '@/components/engineering/VacuumPipeCanvas';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { LabExportBar } from '@/components/ui/LabExportBar';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import { Zap, Snowflake, Wind, Activity, ShieldAlert, CheckCircle2, Box } from 'lucide-react';
+
+const Eng3DLoader = () => (
+  <div className="w-full h-64 bg-canvas-sub border-2 border-black shadow-[4px_4px_0px_#000] flex items-center justify-center font-mono text-xs text-cern-cyan">
+    INITIALIZING 3D CRYOGENIC TWIN...
+  </div>
+);
+
+const CryoMagnet3DCanvas = dynamic(() => import('@/components/engineering/CryoMagnet3DCanvas').then((m) => m.CryoMagnet3DCanvas), { ssr: false, loading: Eng3DLoader });
+const RfCavity3DCanvas = dynamic(() => import('@/components/engineering/RfCavity3DCanvas').then((m) => m.RfCavity3DCanvas), { ssr: false, loading: Eng3DLoader });
 
 export default function EngineeringPage() {
   // Module 1 & 2 shared magnet + cryogenics state

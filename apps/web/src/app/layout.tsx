@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   applicationName: SITE_SHORT_NAME,
   title: {
     default: DEFAULT_TITLE,
-    template: '%s | PARTON — Learn Physics, CERN, Quantum & Space Interactively',
+    template: '%s | PARTON',
   },
   description: DEFAULT_DESCRIPTION,
   keywords: CORE_KEYWORDS,

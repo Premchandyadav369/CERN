@@ -1,12 +1,20 @@
 'use client';
 
 import React from 'react';
-import { DetectorTwin } from '@/components/detectors/DetectorTwin';
-import { DetectorMaterialViewer } from '@/components/detectors/DetectorMaterialViewer';
+import dynamic from 'next/dynamic';
 import { InlineMathText } from '@/components/ui/MathFormula';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { Layers, ShieldCheck, Database, Info, Box } from 'lucide-react';
+
+const ViewerLoader = () => (
+  <div className="w-full h-80 bg-canvas-sub border-3 border-black shadow-[6px_6px_0px_#000] flex items-center justify-center font-mono text-xs text-cern-cyan">
+    INITIALIZING 3D DETECTOR TWIN...
+  </div>
+);
+
+const DetectorTwin = dynamic(() => import('@/components/detectors/DetectorTwin').then((m) => m.DetectorTwin), { ssr: false, loading: ViewerLoader });
+const DetectorMaterialViewer = dynamic(() => import('@/components/detectors/DetectorMaterialViewer').then((m) => m.DetectorMaterialViewer), { ssr: false, loading: ViewerLoader });
 
 export default function DetectorsPage() {
   return (

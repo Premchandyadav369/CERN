@@ -15,7 +15,7 @@ export const SITE_SHORT_NAME = 'PARTON';
 export const DEFAULT_TITLE =
   'PARTON | Best Interactive Platform to Learn Particle Physics, CERN, Quantum, Fusion & Space';
 export const DEFAULT_DESCRIPTION =
-  'Master particle physics, chemistry, CERN Large Hadron Collider engineering, 3D ATLAS & CMS detectors, quantum qubits, ITER nuclear fusion, planetary survival, off-world H2O/O2/H2 ISRU reactors, VSEPR molecules, black holes, and rockets with 39 live browser simulators, 6 playgrounds, 101 ELI5 guides, 19 animated formulas, 51 glossary cards, and timed physics exams.';
+  'Master particle physics, chemistry, CERN Large Hadron Collider engineering, 3D ATLAS & CMS detectors, quantum qubits, ITER nuclear fusion, planetary survival, off-world H2O/O2/H2 ISRU reactors, VSEPR molecules, black holes, and rockets with 42 live browser simulators, 12 unsolved-science labs, 6 playgrounds, 101 ELI5 guides, 19 animated formulas, 51 glossary cards, and timed physics exams.';
 
 export const CORE_KEYWORDS = [
   'learn particle physics online',
@@ -46,6 +46,7 @@ interface RouteMetadataInput {
   path: string;
   keywords?: string[];
   noIndex?: boolean;
+  absoluteTitle?: boolean;
 }
 
 /**
@@ -58,10 +59,11 @@ export function buildRouteMetadata({
   path,
   keywords = [],
   noIndex = false,
+  absoluteTitle = false,
 }: RouteMetadataInput): Metadata {
   const mergedKeywords = Array.from(new Set([...keywords, ...CORE_KEYWORDS.slice(0, 8)]));
   return {
-    title,
+    title: absoluteTitle ? { absolute: title } : title,
     description,
     keywords: mergedKeywords,
     alternates: {

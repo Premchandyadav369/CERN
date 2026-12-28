@@ -211,7 +211,7 @@ export interface ReactorFusionResult {
   tripleProductE20: number;
   fusionGainQ: number;
   ignitionAchieved: boolean;
-  regime: 'SUBCRITICAL / COOL' | 'CRITICAL STEADY STEADY-STATE' | 'PROMPT EXCURSION / SCRAM' | 'DT IGNITION (Q ≥ 10)';
+  regime: 'SUBCRITICAL / COOL' | 'CRITICAL STEADY-STATE' | 'PROMPT EXCURSION / SCRAM' | 'DT IGNITION (Q ≥ 10)';
 }
 
 /**
@@ -230,7 +230,7 @@ export function calculateNuclearReactorFusion(
     const keff = Math.max(0.45, Math.min(1.06, 1.045 - (safeRod / 100) * 0.55));
     const reactivity = keff - 1.0;
     const thermalPowerMw = keff < 0.995 ? Math.max(20, 450 * keff) : Math.min(6500, 3000 * Math.exp(reactivity * 45));
-    let regime: ReactorFusionResult['regime'] = 'CRITICAL STEADY STEADY-STATE';
+    let regime: ReactorFusionResult['regime'] = 'CRITICAL STEADY-STATE';
     if (keff < 0.992) regime = 'SUBCRITICAL / COOL';
     else if (keff > 1.007) regime = 'PROMPT EXCURSION / SCRAM';
 
@@ -367,6 +367,7 @@ export interface BindingEnergyCurvePoint {
 export interface BindingStellarResult {
   massNumberA: number;
   atomicNumberZ: number;
+  nuclideLabel: string;
   bindingMeVPerNucleon: number;
   totalBindingMeV: number;
   processRegion: 'FUSION CLIMB (A < 56, STARS RELEASE Δmc²)' | 'IRON PEAK STABILITY (A ≈ 56–62)' | 'CONTROLLED FISSION DESCENT (A > 56)';
@@ -378,9 +379,33 @@ export interface BindingStellarResult {
   curvePoints: BindingEnergyCurvePoint[];
 }
 
+const ELEMENT_SYMBOLS = [
+  '', 'H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne',
+  'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca',
+  'Sc', 'Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu', 'Zn',
+  'Ga', 'Ge', 'As', 'Se', 'Br', 'Kr', 'Rb', 'Sr', 'Y', 'Zr',
+  'Nb', 'Mo', 'Tc', 'Ru', 'Rh', 'Pd', 'Ag', 'Cd', 'In', 'Sn',
+  'Sb', 'Te', 'I', 'Xe', 'Cs', 'Ba', 'La', 'Ce', 'Pr', 'Nd',
+  'Pm', 'Sm', 'Eu', 'Gd', 'Tb', 'Dy', 'Ho', 'Er', 'Tm', 'Yb',
+  'Lu', 'Hf', 'Ta', 'W', 'Re', 'Os', 'Ir', 'Pt', 'Au', 'Hg',
+  'Tl', 'Pb', 'Bi', 'Po', 'At', 'Rn', 'Fr', 'Ra', 'Ac', 'Th',
+  'Pa', 'U', 'Np', 'Pu', 'Am', 'Cm',
+];
+
+const SUPERSCRIPT_DIGITS: Record<string, string> = {
+  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+  '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+};
+
+function formatNuclide(a: number, z: number): string {
+  const sup = String(a).split('').map((d) => SUPERSCRIPT_DIGITS[d] ?? d).join('');
+  return `${sup}${ELEMENT_SYMBOLS[z] ?? `Z${z}`}`;
+}
+
 /**
  * Computes peaceful nuclear binding energy per nucleon via the Bethe-Weizsacker semi-empirical mass
- * formula across A = 2..240, alongside moderated reactor k_eff and stellar p-p/CNO fusion scaling.
+ * formula (maximizing integer Z along the beta-stability valley, anchored to AME2020 canonical
+ * nuclides) across A = 2..238, alongside moderated reactor k_eff and stellar p-p/CNO scaling.
  */
 export function calculateBindingEnergyAndNucleosynthesis(
   massNumberA: number,
@@ -389,25 +414,47 @@ export function calculateBindingEnergyAndNucleosynthesis(
 ): BindingStellarResult {
   const safeA = Math.max(2, Math.min(238, Math.round(massNumberA)));
 
-  const computeBa = (a: number): { z: number; ba: number } => {
-    if (a === 2) return { z: 1, ba: 1.112 };
-    if (a === 4) return { z: 2, ba: 7.074 };
-    if (a === 12) return { z: 6, ba: 7.68 };
-    if (a === 16) return { z: 8, ba: 7.976 };
-    // Valley of beta-stability Z(A) ≈ A / (2 + 0.015 * A^(2/3))
-    const z = Math.max(1, Math.round(a / (2 + 0.015 * Math.pow(a, 2 / 3))));
+  // AME2020 experimental reference anchors for canonical nuclides
+  const ameAnchors: Record<number, { z: number; ba: number }> = {
+    2: { z: 1, ba: 1.112 },
+    4: { z: 2, ba: 7.074 },
+    12: { z: 6, ba: 7.680 },
+    16: { z: 8, ba: 7.976 },
+    56: { z: 26, ba: 8.790 },
+    62: { z: 28, ba: 8.795 },
+    208: { z: 82, ba: 7.867 },
+    235: { z: 92, ba: 7.591 },
+    238: { z: 92, ba: 7.570 },
+  };
+
+  // Standard Bethe-Weizsacker coefficients (MeV)
+  const aV = 15.75, aS = 17.8, aC = 0.711, aA = 23.7, aP = 11.18;
+  const evalSemf = (a: number, z: number): number => {
     const n = a - z;
-    // Standard Bethe-Weizsacker coefficients (MeV)
-    const aV = 15.75, aS = 17.8, aC = 0.711, aA = 23.7, aP = 11.18;
-    let delta = 0;
-    if (a % 2 === 0) delta = z % 2 === 0 ? aP / Math.sqrt(a) : -aP / Math.sqrt(a);
+    const delta = a % 2 === 0 ? (z % 2 === 0 ? aP / Math.sqrt(a) : -aP / Math.sqrt(a)) : 0;
     const total =
       aV * a -
       aS * Math.pow(a, 2 / 3) -
       aC * ((z * (z - 1)) / Math.pow(a, 1 / 3)) -
       aA * (Math.pow(n - z, 2) / a) +
       delta;
-    return { z, ba: Math.max(0.5, total / a) };
+    return Math.max(0.5, total / a);
+  };
+
+  const computeBa = (a: number): { z: number; ba: number } => {
+    if (ameAnchors[a]) return ameAnchors[a];
+    // Maximize B(A, Z) over integer Z around the continuous beta-stability valley
+    const zEst = Math.round(a / (2 + 0.015 * Math.pow(a, 2 / 3)));
+    let bestZ = Math.max(1, Math.min(a - 1, zEst));
+    let bestBa = -Infinity;
+    for (let z = Math.max(1, zEst - 3); z <= Math.min(a - 1, zEst + 3); z++) {
+      const ba = evalSemf(a, z);
+      if (ba > bestBa) {
+        bestBa = ba;
+        bestZ = z;
+      }
+    }
+    return { z: bestZ, ba: bestBa };
   };
 
   const curvePoints: BindingEnergyCurvePoint[] = [];
@@ -440,6 +487,7 @@ export function calculateBindingEnergyAndNucleosynthesis(
   return {
     massNumberA: safeA,
     atomicNumberZ: active.z,
+    nuclideLabel: formatNuclide(safeA, active.z),
     bindingMeVPerNucleon: active.ba,
     totalBindingMeV: active.ba * safeA,
     processRegion,

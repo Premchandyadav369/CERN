@@ -1,17 +1,25 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { TimelineView } from '@/components/timeline/TimelineView';
-import { ScienceLiteratureBridge } from '@/components/knowledge/ScienceLiteratureBridge';
-import { StandardModelLab } from '@/components/simulations/StandardModelLab';
-import { InteractiveFormulasLab } from '@/components/learn/InteractiveFormulasLab';
-import { GlossaryExplorer } from '@/components/learn/GlossaryExplorer';
-import { PeriodicTableLab } from '@/components/simulations/PeriodicTableLab';
-import { CreateNewElementLab } from '@/components/simulations/CreateNewElementLab';
+import dynamic from 'next/dynamic';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { SiteOrchestratorStrip } from '@/components/navigation/SiteOrchestratorStrip';
 import { MasteryTracksBanner } from '@/components/learn/MasteryTracksBanner';
 import { BookOpen, Atom, Calendar, FileText, Calculator, Layers, Sparkles } from 'lucide-react';
+
+const TabLoader = () => (
+  <div className="w-full h-64 bg-canvas-sub border-2 border-black shadow-[4px_4px_0px_#000] flex items-center justify-center font-mono text-xs text-cern-cyan">
+    LOADING MODULE...
+  </div>
+);
+
+const TimelineView = dynamic(() => import('@/components/timeline/TimelineView').then((m) => m.TimelineView), { loading: TabLoader });
+const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/ScienceLiteratureBridge').then((m) => m.ScienceLiteratureBridge), { loading: TabLoader });
+const StandardModelLab = dynamic(() => import('@/components/simulations/StandardModelLab').then((m) => m.StandardModelLab), { loading: TabLoader });
+const InteractiveFormulasLab = dynamic(() => import('@/components/learn/InteractiveFormulasLab').then((m) => m.InteractiveFormulasLab), { loading: TabLoader });
+const GlossaryExplorer = dynamic(() => import('@/components/learn/GlossaryExplorer').then((m) => m.GlossaryExplorer), { loading: TabLoader });
+const PeriodicTableLab = dynamic(() => import('@/components/simulations/PeriodicTableLab').then((m) => m.PeriodicTableLab), { loading: TabLoader });
+const CreateNewElementLab = dynamic(() => import('@/components/simulations/CreateNewElementLab').then((m) => m.CreateNewElementLab), { loading: TabLoader });
 
 type LearnTab = 'formulas' | 'periodic' | 'create' | 'glossary' | 'particles' | 'timeline' | 'literature';
 const VALID_TABS: LearnTab[] = ['formulas', 'periodic', 'create', 'glossary', 'particles', 'timeline', 'literature'];

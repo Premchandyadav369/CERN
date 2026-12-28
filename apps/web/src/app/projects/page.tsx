@@ -1,15 +1,23 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import projectsData from '../../../../../content/projects.json';
-import { CernComplex3DMap } from '@/components/projects/CernComplex3DMap';
-import { ColliderScaleOverlay } from '@/components/projects/ColliderScaleOverlay';
-import { KnowledgeGraph } from '@/components/knowledge/KnowledgeGraph';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import { SpotlightMotionCard, GsapStaggerSection } from '@/components/motion/CernMotionPrimitives';
 import { useGlobalStore } from '@/lib/store';
+
+const AtlasLoader = () => (
+  <div className="w-full h-72 bg-canvas-sub border-3 border-black shadow-[6px_6px_0px_#000] flex items-center justify-center font-mono text-xs text-cern-cyan">
+    LOADING INTERACTIVE ATLAS...
+  </div>
+);
+
+const CernComplex3DMap = dynamic(() => import('@/components/projects/CernComplex3DMap').then((m) => m.CernComplex3DMap), { ssr: false, loading: AtlasLoader });
+const ColliderScaleOverlay = dynamic(() => import('@/components/projects/ColliderScaleOverlay').then((m) => m.ColliderScaleOverlay), { loading: AtlasLoader });
+const KnowledgeGraph = dynamic(() => import('@/components/knowledge/KnowledgeGraph').then((m) => m.KnowledgeGraph), { ssr: false, loading: AtlasLoader });
 import {
   Globe,
   Search,

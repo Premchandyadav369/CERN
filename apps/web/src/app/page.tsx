@@ -6,6 +6,7 @@ export const metadata = buildRouteMetadata({
   title: DEFAULT_TITLE,
   description: DEFAULT_DESCRIPTION,
   path: '/',
+  absoluteTitle: true,
 });
 import { HeroBeamTunnel } from '@/components/home/HeroBeamTunnel';
 import { HomeLivePhysicsBench } from '@/components/home/HomeLivePhysicsBench';

@@ -1,17 +1,25 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import acceleratorsData from '../../../../../content/accelerators.json';
-import { LhcSimulator } from '@/components/simulations/LhcSimulator';
-import { LhcMapRouteCanvas } from '@/components/accelerators/LhcMapRouteCanvas';
-import { BeamOpticsSandbox } from '@/components/simulations/BeamOpticsSandbox';
-import { PartonPdfExplorer } from '@/components/simulations/PartonPdfExplorer';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import { Value } from '@/components/provenance/Value';
 import { GsapStaggerSection } from '@/components/motion/CernMotionPrimitives';
 import { Zap, Play, ArrowRight, ExternalLink, Activity, Info, Orbit, HeartPulse } from 'lucide-react';
+
+const SimPanelLoader = () => (
+  <div className="w-full h-72 bg-canvas-sub border-3 border-black shadow-[6px_6px_0px_#000] flex items-center justify-center font-mono text-xs text-cern-cyan">
+    LOADING ACCELERATOR SIMULATOR...
+  </div>
+);
+
+const LhcSimulator = dynamic(() => import('@/components/simulations/LhcSimulator').then((m) => m.LhcSimulator), { loading: SimPanelLoader });
+const LhcMapRouteCanvas = dynamic(() => import('@/components/accelerators/LhcMapRouteCanvas').then((m) => m.LhcMapRouteCanvas), { loading: SimPanelLoader });
+const BeamOpticsSandbox = dynamic(() => import('@/components/simulations/BeamOpticsSandbox').then((m) => m.BeamOpticsSandbox), { loading: SimPanelLoader });
+const PartonPdfExplorer = dynamic(() => import('@/components/simulations/PartonPdfExplorer').then((m) => m.PartonPdfExplorer), { loading: SimPanelLoader });
 
 export default function AcceleratorsPage() {
   const [selectedAcceleratorId, setSelectedAcceleratorId] = useState<string>('lhc');

@@ -102,6 +102,14 @@ import {
   calculateBindingEnergyAndNucleosynthesis,
 } from '../src/physics/quantumLabs.js';
 import {
+  calculateAvengersQuantumTunnel,
+  calculateFalconExoWings,
+  calculatePymParticles,
+  calculateStormbreakerBifrost,
+  calculateWakandaVibraniumTech,
+  calculateWarMachineArmor,
+} from '../src/physics/mcuTech.js';
+import {
   calculatePorkchopMission,
   calculateArtemisLunarMission,
   calculateOrbitalRendezvous,
@@ -1508,6 +1516,43 @@ describe('Physics Validation Suite', () => {
       expect(fe56.processRegion).toBe('IRON PEAK STABILITY (A ≈ 56–62)');
       expect(u235.reactorState).toBe('CRITICAL STEADY POWER');
       expect(u235.stellarPpRateRel).toBeGreaterThan(fe56.stellarPpRateRel);
+    });
+  });
+
+  describe('MCU & Avengers Real-Physics Analogues', () => {
+    it('scales Pym Particle density as s^-3 when mass is conserved and flags subatomic realm', () => {
+      const shrink = calculatePymParticles(-2, true, 78);
+      const giant = calculatePymParticles(1.2, false, 78);
+      expect(shrink.densityKgM3).toBeGreaterThan(1e8);
+      expect(shrink.squareCubeStrengthRatio).toBeCloseTo(100, 1);
+      expect(giant.heightMeters).toBeGreaterThan(25);
+      expect(calculatePymParticles(-9, true, 78).subatomicQuantumRegime).toBe(true);
+    });
+
+    it('opens Stormbreaker Bifrost above throat radius & star-core radiance thresholds', () => {
+      const closed = calculateStormbreakerBifrost(2, 4000, 20);
+      const open = calculateStormbreakerBifrost(8, 12000, 80);
+      expect(closed.bifrostOpen).toBe(false);
+      expect(open.bifrostOpen).toBe(true);
+      expect(open.machNumber).toBe(8);
+    });
+
+    it('computes Falcon EXO-7 aerodynamics, War Machine recoil/heat, Quantum Tunnel Casimir, and Vibranium tech', () => {
+      const falcon = calculateFalconExoWings(320, 2, 45, 3.8);
+      expect(falcon.bankGLoad).toBeCloseTo(Math.SQRT2, 2);
+      expect(falcon.liftToDragRatio).toBeGreaterThan(5);
+
+      const wm = calculateWarMachineArmor(90, 2200, 6, 120);
+      expect(wm.recoilForceKn).toBeGreaterThan(5);
+      expect(wm.hullTempK).toBeGreaterThan(300);
+
+      const qtLocked = calculateAvengersQuantumTunnel(12, 180, 180);
+      expect(qtLocked.casimirPressureKpa).toBeGreaterThan(1);
+      expect(qtLocked.temporalLockAchieved).toBe(true);
+
+      const wk = calculateWakandaVibraniumTech(450, 10, 85);
+      expect(wk.pulsePowerMw).toBeCloseTo(45, 1);
+      expect(wk.effectiveDensityKgM3).toBeLessThan(350);
     });
   });
 });

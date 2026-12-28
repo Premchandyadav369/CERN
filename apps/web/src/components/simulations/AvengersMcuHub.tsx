@@ -31,9 +31,14 @@ import {
   Crosshair,
   ShieldCheck,
   AlertTriangle,
+  Minimize2,
+  Hammer,
+  Wind,
+  Atom,
   type LucideIcon,
 } from 'lucide-react';
 
+const McuTechShowcaseLab = dynamic(() => import('./McuTechShowcaseLab').then((m) => m.McuTechShowcaseLab));
 const QuantumScaleZoomSimulator = dynamic(() => import('./QuantumScaleZoomSimulator').then((m) => m.QuantumScaleZoomSimulator));
 const MirrorDimensionLab = dynamic(() => import('./MirrorDimensionLab').then((m) => m.MirrorDimensionLab));
 const SpiderVertexLab = dynamic(() => import('./SpiderVertexLab').then((m) => m.SpiderVertexLab));
@@ -46,6 +51,12 @@ type McuTab =
   | 'vibranium'
   | 'thor-lightning'
   | 'hulk-gamma'
+  | 'pym-particles'
+  | 'stormbreaker'
+  | 'falcon-wings'
+  | 'war-machine'
+  | 'avengers-quantum'
+  | 'wakanda-tech'
   | 'quantum-zoom'
   | 'mirror-dimensions'
   | 'displaced-vertex'
@@ -54,7 +65,13 @@ type McuTab =
   | 'monopole-arena'
   | 'bifrost-rays';
 
-const MCU_TABS: { id: McuTab; hero: string; label: string; group: 'native' | 'cern-suite'; icon: LucideIcon }[] = [
+const MCU_TABS: { id: McuTab; hero: string; label: string; group: 'native' | 'tech' | 'cern-suite'; icon: LucideIcon }[] = [
+  { id: 'pym-particles', hero: 'Ant-Man / Wasp', label: 'Pym Particles & Shrink Physics', group: 'tech', icon: Minimize2 },
+  { id: 'stormbreaker', hero: 'Thor', label: 'Stormbreaker & Bifrost Forge', group: 'tech', icon: Hammer },
+  { id: 'falcon-wings', hero: 'Falcon', label: 'EXO-7 Wing Suit & Redwing', group: 'tech', icon: Wind },
+  { id: 'war-machine', hero: 'War Machine', label: 'Battle Machine Railgun & Heat', group: 'tech', icon: Crosshair },
+  { id: 'avengers-quantum', hero: 'Avengers', label: 'Quantum Tunnel & Casimir GPS', group: 'tech', icon: Atom },
+  { id: 'wakanda-tech', hero: 'Panther / Vision', label: 'Vibranium Weave & Phasing', group: 'tech', icon: Shield },
   { id: 'vibranium', hero: 'Capt. America', label: 'Vibranium Shield Kinetic Lab', group: 'native', icon: Shield },
   { id: 'thor-lightning', hero: 'Thor', label: 'Lightning Plasma & Air Breakdown', group: 'native', icon: Zap },
   { id: 'hulk-gamma', hero: 'Hulk', label: 'Gamma Ray & Pair Production', group: 'native', icon: Radiation },
@@ -69,8 +86,26 @@ const MCU_TABS: { id: McuTab; hero: string; label: string; group: 'native' | 'ce
 
 export const AvengersMcuHub: React.FC = () => {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
-  const [tab, setTab] = useState<McuTab>('vibranium');
+  const [tab, setTabState] = useState<McuTab>('pym-particles');
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sub = new URLSearchParams(window.location.search).get('sub') as McuTab | null;
+    if (sub && MCU_TABS.some((t) => t.id === sub)) {
+      setTabState(sub);
+    }
+  }, []);
+
+  const setTab = (id: McuTab) => {
+    setTabState(id);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('module', 'mcu-avengers');
+      url.searchParams.set('sub', id);
+      window.history.replaceState(null, '', url.toString());
+    }
+  };
 
   // 1. Cap's Vibranium Shield Physics
   const [impactMassKg, setImpactMassKg] = useState<number>(35);
@@ -713,13 +748,13 @@ export const AvengersMcuHub: React.FC = () => {
               Avengers &amp; MCU Physics Selector (Non-Stark Hub)
             </span>
             <span className="px-2 py-0.5 bg-canvas-sub border border-black text-[10px] font-mono text-cern-cyan">
-              3 Native Simulators + 7 CERN-Partner Multiverse Labs
+              6 New Tech CAD Sims + 3 Hero Labs + 7 Multiverse Labs
             </span>
           </div>
           <FidelityBadge type="TOY" />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs font-mono">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs font-mono">
           {MCU_TABS.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -1167,6 +1202,12 @@ export const AvengersMcuHub: React.FC = () => {
         </div>
       ) : (
         <div>
+          {(tab === 'pym-particles' ||
+            tab === 'stormbreaker' ||
+            tab === 'falcon-wings' ||
+            tab === 'war-machine' ||
+            tab === 'avengers-quantum' ||
+            tab === 'wakanda-tech') && <McuTechShowcaseLab techId={tab} />}
           {tab === 'quantum-zoom' && <QuantumScaleZoomSimulator />}
           {tab === 'mirror-dimensions' && <MirrorDimensionLab />}
           {tab === 'displaced-vertex' && <SpiderVertexLab />}

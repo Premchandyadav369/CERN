@@ -147,6 +147,13 @@ const ROUTES = [
   '/simulations?module=chemistry-lab&sub=colligative-phase',
   '/simulations?module=chemistry-lab&sub=spectroscopy-flame',
   '/simulations?module=chemistry-lab&sub=organic-functional',
+  '/simulations?module=core-physics',
+  '/simulations?module=core-physics&sub=beamline-builder',
+  '/simulations?module=core-physics&sub=optics-bench',
+  '/simulations?module=core-physics&sub=thermo-engines',
+  '/simulations?module=core-physics&sub=semiconductor-lab',
+  '/notebook',
+  '/compare',
   '/future-tech',
   '/frontiers',
   '/frontiers?problem=hierarchy-naturalness',
@@ -160,6 +167,7 @@ const ROUTES = [
   '/og-parton.png',
   '/api/health',
   '/api/cern-live',
+  '/api/space-weather',
   '/api/groq',
 ];
 
@@ -180,7 +188,7 @@ function checkRoute(path) {
             path === '/og-parton.png';
           let ok = false;
           if (res.statusCode === 200) {
-            if (isApi) ok = body.includes('"status":"ok"') || body.includes('"records"');
+            if (isApi) ok = body.includes('"status":"ok"') || body.includes('"records"') || body.includes('"latestKp"');
             else if (path === '/sitemap.xml') ok = body.includes('<urlset') && body.includes('/simulations');
             else if (path === '/robots.txt') ok = body.includes('Sitemap:');
             else if (path === '/llms.txt') ok = body.includes('PARTON');

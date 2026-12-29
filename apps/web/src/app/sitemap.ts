@@ -23,6 +23,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/projects', priority: 0.82, changeFrequency: 'weekly' },
     { path: '/methodology', priority: 0.8, changeFrequency: 'monthly' },
     { path: '/portfolio', priority: 0.8, changeFrequency: 'weekly' },
+    { path: '/notebook', priority: 0.78, changeFrequency: 'weekly' },
+    { path: '/compare', priority: 0.78, changeFrequency: 'weekly' },
     { path: '/brand', priority: 0.6, changeFrequency: 'monthly' },
     { path: '/about', priority: 0.65, changeFrequency: 'monthly' },
   ];
@@ -64,6 +66,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     'rocket-aero',
     'rocket-aero&sub=landing',
     'universe-laws',
+    'core-physics',
+    'core-physics&sub=beamline-builder',
+    'core-physics&sub=optics-bench',
+    'core-physics&sub=thermo-engines',
+    'core-physics&sub=semiconductor-lab',
+    'dc-universe',
   ];
 
   return [

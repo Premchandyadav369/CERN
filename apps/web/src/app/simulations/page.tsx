@@ -102,16 +102,17 @@ const PhysicsChallengesArena = dynamic(() => import('@/components/simulations/Ph
 const CernPartnersLab = dynamic(() => import('@/components/simulations/CernPartnersLab').then((m) => m.CernPartnersLab), { loading: SimLoading });
 const UnsolvedFrontiersLab = dynamic(() => import('@/components/frontiers/UnsolvedFrontiersLab').then((m) => m.UnsolvedFrontiersLab), { loading: SimLoading });
 const AppliedFrontierLab = dynamic(() => import('@/components/simulations/AppliedFrontierLab').then((m) => m.AppliedFrontierLab), { loading: SimLoading });
+const CorePhysicsLab = dynamic(() => import('@/components/simulations/CorePhysicsLab').then((m) => m.CorePhysicsLab), { loading: SimLoading });
 const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/ScienceLiteratureBridge').then((m) => m.ScienceLiteratureBridge), { loading: SimLoading });
 
 type SimCategory = 'all' | 'rockets' | 'space' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (43)' },
+  { id: 'all', label: 'All Labs (44)' },
   { id: 'rockets', label: 'Rockets, Propellants & Aero (1)' },
   { id: 'space', label: 'Solar System & Deep Space (4)' },
   { id: 'marvel', label: 'Marvel & DC Heroes (3)' },
-  { id: 'colliders', label: 'Colliders & Optics (9)' },
+  { id: 'colliders', label: 'Colliders & Optics (10)' },
   { id: 'detectors', label: 'Chemistry, Elements & Detectors (11)' },
   { id: 'quantum', label: 'Quantum & Neutrinos (6)' },
   { id: 'data', label: 'Trigger, Medical & AI (9)' },
@@ -150,6 +151,7 @@ function SimulationsContent() {
     { id: 'collision-director', category: 'colliders' as SimCategory, label: '3D Collision Director', icon: Flame, color: 'text-cern-magenta', shadow: 'shadow-[4px_4px_0px_#FF0055]' },
     { id: 'race', category: 'colliders' as SimCategory, label: 'Relativistic Race', icon: Gauge, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'optics', category: 'colliders' as SimCategory, label: 'Beam Optics', icon: Orbit, color: 'text-sky-400', shadow: 'shadow-[4px_4px_0px_#38BDF8]' },
+    { id: 'core-physics', category: 'colliders' as SimCategory, label: 'Core Physics Bench (FODO, Optics, Thermo, LED)', icon: Compass, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'crab', category: 'colliders' as SimCategory, label: 'HL-LHC Crab Cavity', icon: Layers, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'fcc', category: 'colliders' as SimCategory, label: 'FCC 91km Collider', icon: Compass, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'antimatter', category: 'detectors' as SimCategory, label: 'Antimatter & ALPHA-g', icon: Atom, color: 'text-cern-magenta', shadow: 'shadow-[4px_4px_0px_#FF0055]' },
@@ -416,6 +418,7 @@ function SimulationsContent() {
           {activeTab === 'collision-director' && <LiveCollisionDirector />}
           {activeTab === 'race' && <ParticleRaceSimulator />}
           {activeTab === 'optics' && <BeamOpticsSandbox />}
+          {activeTab === 'core-physics' && <CorePhysicsLab />}
           {activeTab === 'antimatter' && <AntimatterSimulator />}
           {activeTab === 'awake' && <AwakeSimulator />}
           {activeTab === 'alice' && <AliceFlowSimulator />}

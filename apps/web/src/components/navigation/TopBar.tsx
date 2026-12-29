@@ -54,13 +54,15 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'overview',
     label: 'Overview',
     href: '/',
-    matches: ['/', '/portfolio'],
+    matches: ['/', '/portfolio', '/notebook', '/compare'],
     columns: [
       {
-        heading: 'Platform',
+        heading: 'Platform & Tools',
         accent: '#00E5FF',
         items: [
           { href: '/', label: 'Control Center Home', hint: 'Hero beamline & live physics bench' },
+          { href: '/notebook', label: 'Lab Notebook', hint: 'Saved snapshots & PDF/MD export' },
+          { href: '/compare', label: 'Compare Mode', hint: 'Side-by-side scenario diffs' },
           { href: '/portfolio', label: 'Technical Dossier', hint: 'Benchmarks, resume brief & proof' },
         ],
       },
@@ -111,7 +113,8 @@ const NAV_GROUPS: NavGroup[] = [
         heading: 'CERN & Colliders',
         accent: '#00E5FF',
         items: [
-          { href: '/simulations', label: 'All 43 Physics Hubs', hint: 'Complete simulation directory' },
+          { href: '/simulations', label: 'All 44 Physics Hubs', hint: 'Complete simulation directory' },
+          { href: '/simulations?module=core-physics', label: 'Core Physics Bench', hint: 'FODO, optics, thermo & LEDs' },
           { href: '/simulations?module=cern-frontiers', label: 'FASER, SHiP, NA62 & g−2', hint: 'Forward & precision labs' },
           { href: '/simulations?module=cern-partners', label: 'BL4S, SESAME, LUXE & DUNE', hint: 'Partner labs & competitions' },
           { href: '/simulations?module=event-player', label: 'Run 3 / HL-LHC Player', hint: 'Live collision event stream' },

@@ -3,7 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useGlobalStore } from '@/lib/store';
-import { Search, X, ChevronRight } from 'lucide-react';
+import { Search, X, ChevronRight, Star, Clock } from 'lucide-react';
+
+const FAVORITES_KEY = 'parton-cmd-favorites';
+const RECENTS_KEY = 'parton-cmd-recents';
 
 interface SearchItem {
   id: string;
@@ -104,6 +107,13 @@ const SEARCH_ITEMS: SearchItem[] = [
   { id: '73', title: 'Kessler Syndrome & Orbital Debris Cascade', category: 'SIMULATION', path: '/simulations?module=universe-laws&sub=kessler', description: 'Interactive LEO/MEO debris shell reproduction number R0 and 5-year deorbit compliance check.' },
   { id: '74', title: 'NASA JPL Solar System Orrery & 2026 Spacecraft Fleet', category: 'SIMULATION', path: '/simulations?module=solar-system', description: 'Interactive 60 FPS heliocentric orbits (Mercury to Pluto), Kepler 2nd Law wedges, Galilean/Titan moons & Nov 2026 Voyager 1 (1 Light-Day) / Roman L2 fleet.' },
   { id: '75', title: 'Starship Mechazilla Catch & Falcon 9 / New Glenn Re-Landing Lab', category: 'SIMULATION', path: '/simulations?module=rocket-aero&sub=landing', description: 'Interactive 60 FPS booster recovery, belly-flop flip, suicide-burn kinematics, crosswind TVC gimbal & tower chopstick catch.' },
+  { id: '76', title: 'Core Physics Bench — FODO Beamline Builder', category: 'SIMULATION', path: '/simulations?module=core-physics&sub=beamline-builder', description: 'Construct QF/QD/Dipole/Collimator lattices and solve 2x2 Courant-Snyder stability & beta envelopes.' },
+  { id: '77', title: 'Core Physics Bench — Optics & Laser Bench', category: 'SIMULATION', path: '/simulations?module=core-physics&sub=optics-bench', description: 'Snell refraction, thin-lens imaging, Malus cos^2 polarizer & Michelson interferometer fringes.' },
+  { id: '78', title: 'Core Physics Bench — Heat Engines (PV Cycles)', category: 'SIMULATION', path: '/simulations?module=core-physics&sub=thermo-engines', description: 'Compare Carnot, Otto, Diesel & Stirling PV loops and second-law efficiency ceilings.' },
+  { id: '79', title: 'Core Physics Bench — Semiconductors & LEDs', category: 'SIMULATION', path: '/simulations?module=core-physics&sub=semiconductor-lab', description: 'Explore Si/Ge/GaAs/SiC/GaN bandgaps, LED emission wavelength, P-N depletion & WKB tunneling.' },
+  { id: '80', title: 'Interactive Lab Notebook & Snapshot Archive', category: 'LEARN', path: '/notebook', description: 'Review locally saved simulation snapshots, edit notes & export Markdown, JSON, or printable PDF reports.' },
+  { id: '81', title: 'Side-by-Side Scenario Compare Mode', category: 'SIMULATION', path: '/compare', description: 'Compare NbTi vs Nb3Sn, Carnot vs Otto, Si vs GaN, Mars vs Venus survival & Flash vs Surfer live.' },
+  { id: '82', title: 'DC Universe Physics Hub (9 Labs)', category: 'SIMULATION', path: '/simulations?module=dc-universe', description: 'Flash relativity, Superman solar flux, Batman glide, Green Lantern laser, Aquaman trench & Kryptonite.' },
 ];
 
 export const CommandPalette: React.FC = () => {
@@ -111,7 +121,30 @@ export const CommandPalette: React.FC = () => {
   const setIsOpen = useGlobalStore((s) => s.setCommandPaletteOpen);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [recents, setRecents] = useState<string[]>([]);
   const router = useRouter();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const f = JSON.parse(window.localStorage.getItem(FAVORITES_KEY) || '[]');
+      const r = JSON.parse(window.localStorage.getItem(RECENTS_KEY) || '[]');
+      if (Array.isArray(f)) setFavorites(f);
+      if (Array.isArray(r)) setRecents(r);
+    } catch {}
+  }, [isOpen]);
+
+  const toggleFavorite = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const next = favorites.includes(id) ? favorites.filter((x) => x !== id) : [id, ...favorites];
+    setFavorites(next);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      } catch {}
+    }
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -126,14 +159,30 @@ export const CommandPalette: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, setIsOpen]);
 
-  const filteredItems = SEARCH_ITEMS.filter(
+  const baseFiltered = SEARCH_ITEMS.filter(
     (item) =>
       item.title.toLowerCase().includes(query.toLowerCase()) ||
       item.description.toLowerCase().includes(query.toLowerCase()) ||
       item.category.toLowerCase().includes(query.toLowerCase())
   );
 
+  // When query is empty, surface pinned favorites first, then recents, then catalog
+  const filteredItems = query.trim()
+    ? baseFiltered
+    : [
+        ...baseFiltered.filter((i) => favorites.includes(i.id)),
+        ...baseFiltered.filter((i) => !favorites.includes(i.id) && recents.includes(i.id)),
+        ...baseFiltered.filter((i) => !favorites.includes(i.id) && !recents.includes(i.id)),
+      ];
+
   const handleSelect = (item: SearchItem) => {
+    const nextRecents = [item.id, ...recents.filter((r) => r !== item.id)].slice(0, 6);
+    setRecents(nextRecents);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(RECENTS_KEY, JSON.stringify(nextRecents));
+      } catch {}
+    }
     setIsOpen(false);
     setQuery('');
     router.push(item.path);
@@ -193,6 +242,8 @@ export const CommandPalette: React.FC = () => {
           {filteredItems.length > 0 ? (
             filteredItems.map((item, idx) => {
               const isSelected = idx === selectedIndex;
+              const isFav = favorites.includes(item.id);
+              const isRecent = !isFav && recents.includes(item.id) && !query.trim();
               return (
                 <div
                   key={item.id}
@@ -204,18 +255,41 @@ export const CommandPalette: React.FC = () => {
                       : 'bg-canvas-surface shadow-[2px_2px_0px_#000] text-text-secondary hover:text-white hover:shadow-[3px_3px_0px_#000]'
                   }`}
                 >
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
                       <span className="font-mono font-bold text-xs text-white">{item.title}</span>
                       <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase border-2 border-black bg-cern-blue text-white shadow-[2px_2px_0px_#000]">
                         {item.category}
                       </span>
+                      {isFav && (
+                        <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold bg-amber-300 text-black border border-black">
+                          PINNED
+                        </span>
+                      )}
+                      {isRecent && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono bg-canvas-sub text-emerald-400 border border-black">
+                          <Clock className="w-2.5 h-2.5" />
+                          RECENT
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-text-secondary leading-relaxed line-clamp-1 font-sans">
                       {item.description}
                     </p>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-cern-cyan shrink-0 ml-2" />
+                  <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                    <button
+                      type="button"
+                      onClick={(e) => toggleFavorite(e, item.id)}
+                      title={isFav ? 'Unpin favorite' : 'Pin to favorites'}
+                      className="p-1 hover:bg-black/40 border border-transparent hover:border-white/20 cursor-pointer"
+                    >
+                      <Star
+                        className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-300 text-amber-300' : 'text-text-muted'}`}
+                      />
+                    </button>
+                    <ChevronRight className="w-4 h-4 text-cern-cyan" />
+                  </div>
                 </div>
               );
             })

@@ -133,6 +133,12 @@ import {
   calculateWonderWomanLasso,
 } from '../src/physics/dcUniverse.js';
 import {
+  calculateBeamlineBuilder,
+  calculateOpticsBench,
+  calculateThermoEngine,
+  calculateSemiconductorLab,
+} from '../src/physics/corePhysics.js';
+import {
   calculatePorkchopMission,
   calculateArtemisLunarMission,
   calculateOrbitalRendezvous,
@@ -1603,6 +1609,49 @@ describe('Physics Validation Suite', () => {
       expect(calculateWonderWomanLasso(2200, 450, 16).waveSpeedMs).toBeGreaterThan(150);
       expect(calculateDrManhattan(88, 1.33, 120).emittingBlueGlow).toBe(true);
       expect(calculateKryptoniteDecay(0, 1, 0).doseMsvHr).toBeCloseTo(420, 0);
+    });
+  });
+
+  describe('Core Physics Bench (FODO Beamline, Optics, Thermo, Semiconductors)', () => {
+    it('evaluates FODO lattice Trace(M) stability and phase advance', () => {
+      const fodo = calculateBeamlineBuilder([
+        { id: '1', type: 'QF', lengthM: 1.5, strength: 18 },
+        { id: '2', type: 'DRIFT', lengthM: 8, strength: 0 },
+        { id: '3', type: 'QD', lengthM: 1.5, strength: 18 },
+        { id: '4', type: 'DRIFT', lengthM: 8, strength: 0 },
+      ]);
+      expect(fodo.stable).toBe(true);
+      expect(Math.abs(fodo.trace)).toBeLessThan(2);
+      expect(fodo.envelopePoints.length).toBe(5);
+      expect(fodo.betaMaxM).toBeGreaterThanOrEqual(fodo.betaMinM);
+    });
+
+    it('enforces Snell refraction, Malus cos^2 transmission, and Michelson 632.8nm fringe shift', () => {
+      const optics = calculateOpticsBench(30, 1.5, 15, 45, 60, 316.4);
+      expect(optics.totalInternalReflection).toBe(false);
+      expect(optics.refractedDeg).toBeCloseTo(19.47, 1);
+      expect(optics.malusTransmissionPct).toBeCloseTo(25, 1);
+      expect(optics.michelsonFringeShift).toBeCloseTo(1.0, 2);
+      expect(optics.isVirtual).toBe(false);
+    });
+
+    it('bounds Otto, Diesel & Stirling heat engine efficiencies below Carnot ceiling', () => {
+      const carnot = calculateThermoEngine('carnot', 1000, 300, 10);
+      const otto = calculateThermoEngine('otto', 1000, 300, 10);
+      const stirling = calculateThermoEngine('stirling', 1000, 300, 10);
+      expect(carnot.carnotLimitPct).toBeCloseTo(70, 1);
+      expect(otto.actualEfficiencyPct).toBeLessThanOrEqual(carnot.carnotLimitPct);
+      expect(stirling.actualEfficiencyPct).toBeCloseTo(63, 1);
+      expect(carnot.pvLoop.length).toBeGreaterThan(10);
+    });
+
+    it('computes semiconductor LED emission wavelengths and WKB oxide tunneling reduction', () => {
+      const si = calculateSemiconductorLab('Si', 5, 2);
+      const gan = calculateSemiconductorLab('GaN', 5, 6);
+      expect(si.ledWavelengthNm).toBeGreaterThan(1000);
+      expect(gan.ledWavelengthNm).toBeLessThan(400);
+      expect(gan.tunnelLeakageLog10).toBeLessThan(si.tunnelLeakageLog10);
+      expect(gan.regime).toBe('Blue / UV Wide-Gap');
     });
   });
 });

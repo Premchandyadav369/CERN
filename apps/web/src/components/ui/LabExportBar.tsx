@@ -1,8 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Camera, Share2, Check, FileCode2, BookOpen, Braces } from 'lucide-react';
+import { Camera, Share2, Check, FileCode2, BookOpen, Braces, BookmarkPlus } from 'lucide-react';
 import { playParticlePulse } from '@/lib/sonifier';
+
+const NOTEBOOK_KEY = 'parton-lab-notebook';
+
+export interface NotebookEntry {
+  id: string;
+  title: string;
+  url: string;
+  parameters: Record<string, string | number>;
+  notes: string;
+  savedAt: string;
+}
 
 interface LabExportBarProps {
   title: string;
@@ -72,6 +83,32 @@ function buildNotebookJson(title: string, shareQuery?: Record<string, string | n
 
 export const LabExportBar: React.FC<LabExportBarProps> = ({ title, shareQuery }) => {
   const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const handleSaveToNotebook = () => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (shareQuery) {
+      Object.entries(shareQuery).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+    }
+    const entry: NotebookEntry = {
+      id: `snap-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      title,
+      url: url.pathname + url.search,
+      parameters: shareQuery ?? {},
+      notes: '',
+      savedAt: new Date().toISOString(),
+    };
+    try {
+      const raw = window.localStorage.getItem(NOTEBOOK_KEY);
+      const list: NotebookEntry[] = raw ? JSON.parse(raw) : [];
+      const next = [entry, ...(Array.isArray(list) ? list : [])].slice(0, 100);
+      window.localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(next));
+      setSaved(true);
+      playParticlePulse(920, 0.06, 0.05);
+      setTimeout(() => setSaved(false), 1800);
+    } catch {}
+  };
 
   const handleCopyLink = async () => {
     if (typeof window === 'undefined') return;
@@ -194,6 +231,16 @@ export const LabExportBar: React.FC<LabExportBarProps> = ({ title, shareQuery })
       >
         <Braces className="w-3.5 h-3.5 text-purple-300" />
         <span>.json</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={handleSaveToNotebook}
+        className="px-2.5 py-1.5 bg-canvas-surface hover:bg-canvas-raised text-white border-2 border-black shadow-[2px_2px_0px_#000] font-bold flex items-center gap-1.5 transition-all active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
+        title="Save scenario snapshot to local Lab Notebook (/notebook)"
+      >
+        {saved ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <BookmarkPlus className="w-3.5 h-3.5 text-amber-300" />}
+        <span>{saved ? 'Saved!' : 'Save'}</span>
       </button>
 
       <button

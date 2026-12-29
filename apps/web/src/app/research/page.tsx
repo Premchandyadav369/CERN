@@ -14,6 +14,7 @@ import {
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { CernHistoryVoxTimeline } from '@/components/research/CernHistoryVoxTimeline';
+import { LiveSpaceWeatherStrip } from '@/components/research/LiveSpaceWeatherStrip';
 import { ScienceLiteratureBridge } from '@/components/knowledge/ScienceLiteratureBridge';
 
 type ResearchCategory =
@@ -330,6 +331,9 @@ export default function ResearchHubPage() {
           </div>
         </div>
       </header>
+
+      {/* Live NOAA SWPC Space Weather Feed */}
+      <LiveSpaceWeatherStrip />
 
       {/* ELI5 Card */}
       <Eli5Card

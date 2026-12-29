@@ -23,9 +23,10 @@
     "test:physics": "npm run test --workspace=packages/sim-core",
     "typecheck": "npm run build:packages && npm run typecheck --workspace=@cern-x/content-schema && npm run typecheck --workspace=@cern-x/sim-core && npx --prefix apps/web tsc --noEmit -p apps/web/tsconfig.json",
     "verify:manifest": "node scripts/verify_manifest.js",
+    "verify:ui": "node scripts/verify_ui_integrity.js",
     "verify:routes": "node scripts/verify_routes.js",
     "verify:e2e": "node scripts/verify_e2e.js",
-    "verify:all": "npm run verify:manifest && npm run test:physics && npm run typecheck && npm run build"
+    "verify:all": "npm run verify:ui && npm run verify:manifest && npm run test:physics && npm run typecheck && npm run build"
   },
   "devDependencies": {
     "typescript": "^5.6.2"

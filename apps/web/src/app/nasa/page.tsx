@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -8,12 +8,18 @@ import { SOLAR_SYSTEM_PROBES } from '@cern-x/sim-core';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { LabExportBar } from '@/components/ui/LabExportBar';
 import { LiveSpaceWeatherStrip } from '@/components/research/LiveSpaceWeatherStrip';
+import {
+  NasaRealTimeSimLab,
+  type NasaLivePayload,
+} from '@/components/nasa/NasaRealTimeSimLab';
 import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import {
+  Activity,
   ArrowRight,
   Compass,
   ExternalLink,
   Flame,
+  Globe2,
   Orbit,
   Radio,
   Rocket,
@@ -145,6 +151,21 @@ const NASA_DEEP_LINKS = [
 function NasaCentreContent() {
   const searchParams = useSearchParams();
   const [directorate, setDirectorate] = useState<NasaDirectorateId>('solar-system');
+  const [liveData, setLiveData] = useState<NasaLivePayload | null>(null);
+  const [loadingLive, setLoadingLive] = useState<boolean>(true);
+
+  const fetchLive = useCallback(() => {
+    setLoadingLive(true);
+    fetch('/api/nasa-live')
+      .then((r) => r.json())
+      .then((d: NasaLivePayload) => setLiveData(d))
+      .catch(() => {})
+      .finally(() => setLoadingLive(false));
+  }, []);
+
+  useEffect(() => {
+    fetchLive();
+  }, [fetchLive]);
 
   useEffect(() => {
     const dir = searchParams.get('directorate') as NasaDirectorateId | null;
@@ -174,7 +195,7 @@ function NasaCentreContent() {
               PARTON NASA EXPLORATION CENTRE
             </span>
             <span className="px-2.5 py-1 bg-canvas-sub text-cern-cyan border border-black font-bold">
-              SOLAR SYSTEM · ARTEMIS · JWST · MARS · PROPULSION
+              REAL-TIME NASA TELEMETRY · ARTEMIS · JWST · MARS · DART
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -191,82 +212,166 @@ function NasaCentreContent() {
 
         <div className="space-y-2 max-w-4xl">
           <h1 className="font-display font-bold text-3xl md:text-4xl text-white tracking-tight">
-            NASA Exploration &amp; Deep Space Simulation Centre
+            NASA Exploration &amp; Real-Time Deep Space Centre
           </h1>
           <p className="text-sm text-text-secondary font-sans leading-relaxed">
-            Unified command hub for every NASA, JPL, Artemis, JWST, Mars ISRU, spacesuit survival,
-            and planetary physics simulator across PARTON—driven live by deterministic orbital mechanics,
-            thermodynamics, radiative shields, and Tsiolkovsky propulsion solvers in{' '}
-            <code className="font-mono text-cern-cyan">@cern-x/sim-core</code>.
+            Unified command hub combining live public NASA feeds (DSCOVR EPIC L1 Earth imagery,
+            today&apos;s NeoWs Near-Earth Asteroids, EONET live Earth hazards, and NOAA SWPC Kp space
+            weather) directly with PARTON&apos;s 60 FPS animated spacecraft, planetary survival, rocket
+            re-landing, and orbital mechanics simulators.
           </p>
+        </div>
+
+        {/* Live Telemetry Summary Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1 font-mono text-xs tabular-nums">
+          <div className="p-3 bg-canvas-sub border-2 border-black">
+            <span className="text-[10px] text-text-muted block uppercase">DSCOVR EPIC L1 Range</span>
+            <span className="text-cern-cyan font-bold text-base">
+              {(liveData?.epic.distanceKm ?? 1495000).toLocaleString()} km
+            </span>
+            <span className="text-[10px] text-emerald-400 block">
+              {liveData?.liveSources.epic ? 'LIVE EPIC TELEMETRY' : 'L1 Nominal Reference'}
+            </span>
+          </div>
+
+          <div className="p-3 bg-canvas-sub border-2 border-black">
+            <span className="text-[10px] text-text-muted block uppercase">NEOs Passing Earth Today</span>
+            <span className="text-[#FFE600] font-bold text-base">
+              {liveData?.neoCount ?? 3} Asteroids
+            </span>
+            <span className="text-[10px] text-text-secondary block truncate">
+              {liveData?.neos[0]
+                ? `Closest: ${liveData.neos[0].name} (${liveData.neos[0].missLunar} LD)`
+                : 'Loading NeoWs...'}
+            </span>
+          </div>
+
+          <div className="p-3 bg-canvas-sub border-2 border-black">
+            <span className="text-[10px] text-text-muted block uppercase">Live EONET Earth Events</span>
+            <span className="text-emerald-400 font-bold text-base">
+              {liveData?.eonet.length ?? 0} Active Feeds
+            </span>
+            <span className="text-[10px] text-text-secondary block truncate">
+              {liveData?.eonet[0]?.title ?? 'Monitoring Earth Observatory...'}
+            </span>
+          </div>
+
+          <div className="p-3 bg-canvas-sub border-2 border-black">
+            <span className="text-[10px] text-text-muted block uppercase">NOAA Geomagnetic Kp</span>
+            <span className="text-white font-bold text-base">
+              Kp {liveData ? liveData.kp.latestKp.toFixed(2) : '2.33'}
+            </span>
+            <span className="text-[10px] text-sky-300 block">
+              {liveData?.kp.stormState ?? 'QUIET MAGNETOSPHERE'}
+            </span>
+          </div>
         </div>
 
         <div className="p-3 bg-amber-300/10 border-l-4 border-amber-300 text-xs font-sans text-text-secondary">
           <strong className="font-mono text-amber-300 mr-1.5">Educational Notice:</strong>
-          Independent educational simulation suite inspired by public NASA/JPL missions and open textbooks. Not affiliated with or endorsed by NASA.
+          Independent educational simulation suite powered by public NASA/NOAA data APIs and open aerospace physics. Not affiliated with or endorsed by NASA.
         </div>
       </header>
 
       {/* ELI5 Card */}
       <Eli5Card
-        title="ELI5: How NASA Plans Trips to the Moon, Mars, Jupiter & Beyond"
-        analogy="Sending a spacecraft is like throwing a dart from a spinning carousel onto another moving carousel miles away! Engineers balance rocket fuel weight, wait for planetary launch windows every 26 months, shield frozen telescopes behind foil umbrellas, and recycle astronauts' air and water on other worlds."
+        title="ELI5: How NASA Tracks Asteroids, Watches Earth From L1 & Flies Artemis to the Moon"
+        analogy="Think of NASA as a planetary air-traffic tower watching the whole Solar System: one camera sits a million miles toward the Sun taking Earth selfies (DSCOVR), radar telescopes track passing asteroids every day, and rockets fly precise figure-8 arcs to reach the Moon and Mars!"
         keyPoints={[
-          'Explore real 2026 milestones: Voyager 1 crossing 1 full Light-Day (~25.9B km), Nancy Grace Roman & JWST at Sun–Earth L2, Artemis II crewed lunar flyby, and Europa Clipper gravity assists.',
-          'All 5 NASA directorate tabs below run live interactive simulators—zero static mockups.',
-          'Every mission links to exact orbital, thermodynamic, chemical, and radiation formulas.',
+          'Use the live Real-Time NASA Simulator directly below to deflect today’s actual asteroids with DART, test Voyager-range DSN radio links, or scrub an end-to-end Artemis lunar mission!',
+          'Below that, switch across all 5 full-scale NASA Directorate labs (Solar System Orrery, Mars/JWST, xEMU Suit & ISRU, Rockets & Re-Landing, and Exoplanets/CMEs).',
         ]}
-        whatToTry="Switch between the 5 Directorate tabs below to fly the Solar System Orrery, design Mars Porkchop trajectories, test xEMU spacesuits on Venus vs Mars, or fire RS-25 / F-1 / Raptor rocket engines!"
-        citationLabel="NASA JPL Planetary Fact Sheet · SP-125 · Artemis / JWST Public Briefs"
+        whatToTry="Pick one of today’s real asteroids from the NeoWs dropdown right below and slide DART impulse Δv to see how much its trajectory shifts!"
+        citationLabel="NASA EPIC · NeoWs · EONET · JPL Planetary Fact Sheet · SP-125"
       />
 
-      {/* Live NOAA SWPC Space Weather Strip */}
+      {/* Primary Real-Time Data-Driven Animated NASA Simulator */}
+      <NasaRealTimeSimLab data={liveData} loading={loadingLive} onRefresh={fetchLive} />
+
+      {/* Live NOAA SWPC Space Weather Sparkline */}
       <LiveSpaceWeatherStrip />
 
-      {/* Dec 2026 Deep-Space Fleet Telemetry Strip */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display font-bold text-lg text-white flex items-center gap-2">
-            <Radio className="w-4 h-4 text-cern-cyan" />
-            <span>Active 2026 Deep Space &amp; NASA/Partner Fleet Snapshot</span>
-          </h2>
-          <Link
-            href="/simulations?module=solar-system"
-            className="font-mono text-xs text-cern-cyan hover:underline flex items-center gap-1"
-          >
-            <span>Track Live in 60 FPS Orrery</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+      {/* Live NASA EONET Earth Hazards + Dec 2026 Deep-Space Fleet */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Live NASA EONET Earth Hazards Feed */}
+        <section className="lg:col-span-5 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-3">
+          <div className="flex items-center justify-between border-b border-white/10 pb-2">
+            <h2 className="font-display font-bold text-base text-white flex items-center gap-2">
+              <Globe2 className="w-4 h-4 text-emerald-400" />
+              <span>Live NASA EONET Earth Events</span>
+            </h2>
+            <span className="font-mono text-[10px] px-2 py-0.5 bg-canvas-sub text-emerald-400 border border-black">
+              {liveData?.liveSources.eonet ? 'LIVE EONET v3' : 'NOMINAL'}
+            </span>
+          </div>
+          <div className="space-y-2">
+            {(liveData?.eonet ?? []).map((ev) => (
+              <div
+                key={ev.id}
+                className="p-2.5 bg-canvas-sub border border-black flex items-start justify-between gap-2 text-xs"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="font-mono font-bold text-white truncate">{ev.title}</div>
+                  <div className="font-mono text-[10px] text-text-muted tabular-nums">
+                    {ev.category} · {ev.date}
+                    {ev.lat !== null && ev.lon !== null ? ` · (${ev.lat}°, ${ev.lon}°)` : ''}
+                  </div>
+                </div>
+                <Activity className="w-3.5 h-3.5 text-cern-cyan shrink-0 mt-0.5" />
+              </div>
+            ))}
+          </div>
+        </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {SOLAR_SYSTEM_PROBES.map((probe) => (
-            <div
-              key={probe.id}
-              className="p-4 bg-canvas-surface border-2 border-black shadow-[3px_3px_0px_#000] space-y-1.5"
+        {/* Active 2026 Deep-Space Fleet Snapshot */}
+        <section className="lg:col-span-7 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display font-bold text-base text-white flex items-center gap-2">
+              <Radio className="w-4 h-4 text-cern-cyan" />
+              <span>Active 2026 Deep Space &amp; NASA/Partner Fleet</span>
+            </h2>
+            <Link
+              href="/simulations?module=solar-system"
+              className="font-mono text-xs text-cern-cyan hover:underline flex items-center gap-1"
             >
-              <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                <span className="px-2 py-0.5 bg-canvas-sub border border-white/15 text-sky-300 font-bold">
-                  {probe.agency}
-                </span>
-                <span className="text-emerald-400 tabular-nums">
-                  {probe.distanceAu.toFixed(2)} AU · 1-way {probe.lightTimeLabel}
-                </span>
-              </div>
-              <div className="font-display font-bold text-sm text-white">{probe.name}</div>
-              <p className="text-xs text-text-secondary font-sans leading-relaxed">
-                {probe.milestone2026}
-              </p>
-              <div className="pt-1 font-mono text-[11px] text-amber-300 tabular-nums">
-                Speed: {probe.speedKmS.toFixed(1)} km/s
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+              <span>Open 60 FPS Orrery</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
 
-      {/* Interactive 5-Directorate Simulator Switcher */}
-      <section className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {SOLAR_SYSTEM_PROBES.map((probe) => (
+              <div
+                key={probe.id}
+                className="p-3.5 bg-canvas-surface border-2 border-black shadow-[3px_3px_0px_#000] space-y-1"
+              >
+                <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                  <span className="px-2 py-0.5 bg-canvas-sub border border-white/15 text-sky-300 font-bold">
+                    {probe.agency}
+                  </span>
+                  <span className="text-emerald-400 tabular-nums">
+                    {probe.distanceAu.toFixed(2)} AU · {probe.lightTimeLabel}
+                  </span>
+                </div>
+                <div className="font-display font-bold text-sm text-white">{probe.name}</div>
+                <p className="text-[11px] text-text-secondary font-sans leading-relaxed line-clamp-2">
+                  {probe.milestone2026}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Interactive 5-Directorate Full-Suite Simulator Switcher */}
+      <section className="space-y-4 pt-2">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display font-bold text-xl text-white">
+            Full-Scale NASA Mission Directorate Laboratories
+          </h2>
+          <span className="font-mono text-xs text-cern-cyan">5 End-to-End Suites</span>
+        </div>
+
         <div className="p-3 bg-canvas-sub border-2 border-black shadow-[4px_4px_0px_#000] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
           {DIRECTORATES.map((tab) => {
             const Icon = tab.icon;
@@ -298,7 +403,6 @@ function NasaCentreContent() {
           })}
         </div>
 
-        {/* Active Live Simulator Viewport */}
         <div>
           {directorate === 'solar-system' && <SolarSystemLab />}
           {directorate === 'missions' && <SpaceMissionsLab />}
@@ -308,7 +412,7 @@ function NasaCentreContent() {
         </div>
       </section>
 
-      {/* Quick Jump Matrix Across All NASA-Related Sub-Labs */}
+      {/* Quick Jump Matrix Across All NASA-Focused Sub-Labs */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-amber-300" />
@@ -341,7 +445,6 @@ function NasaCentreContent() {
           ))}
         </div>
 
-        {/* Cross Links to Future Habitats, Compare & Resources */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1 font-mono text-xs">
           <Link
             href="/future-tech"

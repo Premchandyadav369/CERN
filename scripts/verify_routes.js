@@ -169,6 +169,7 @@ const ROUTES = [
   '/og-parton.png',
   '/api/health',
   '/api/cern-live',
+  '/api/nasa-live',
   '/api/space-weather',
   '/api/groq',
 ];

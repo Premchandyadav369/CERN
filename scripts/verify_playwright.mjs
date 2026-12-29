@@ -16,6 +16,7 @@ const TARGET_ROUTES = [
   '/frontiers',
   '/notebook',
   '/compare',
+  '/nasa',
   '/research',
 ];
 

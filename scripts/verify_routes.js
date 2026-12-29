@@ -154,6 +154,8 @@ const ROUTES = [
   '/simulations?module=core-physics&sub=semiconductor-lab',
   '/notebook',
   '/compare',
+  '/nasa',
+  '/nasa?directorate=missions',
   '/future-tech',
   '/frontiers',
   '/frontiers?problem=hierarchy-naturalness',

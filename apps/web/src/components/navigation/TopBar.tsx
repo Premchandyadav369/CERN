@@ -107,7 +107,7 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'simulations',
     label: 'Simulations',
     href: '/simulations',
-    matches: ['/simulations', '/future-tech', '/frontiers', '/ai-lab', '/computing'],
+    matches: ['/simulations', '/future-tech', '/frontiers', '/ai-lab', '/computing', '/nasa'],
     columns: [
       {
         heading: 'CERN & Colliders',
@@ -137,6 +137,7 @@ const NAV_GROUPS: NavGroup[] = [
         heading: 'Space & Future Tech',
         accent: '#FBBF24',
         items: [
+          { href: '/nasa', label: 'NASA Exploration Centre', hint: 'Orrery, Artemis, JWST, Mars & Rockets' },
           { href: '/future-tech', label: 'Future Space Habitats', hint: 'O’Neill, Dyson & elevators' },
           { href: '/simulations?module=solar-system', label: 'Solar System Orrery', hint: 'NASA JPL planetary orbits' },
           { href: '/simulations?module=space-missions', label: 'Mars, Moon & JWST', hint: 'Porkchop C3 & Artemis' },

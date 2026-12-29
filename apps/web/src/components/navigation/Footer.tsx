@@ -41,6 +41,11 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link href="/nasa" className="hover:text-cern-cyan transition-colors flex items-center gap-1.5 font-medium">
+                  <span>NASA Exploration Centre</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/portfolio" className="hover:text-cern-cyan transition-colors flex items-center gap-1.5 font-medium">
                   <span>CERN Technical Dossier</span>
                 </Link>
@@ -100,7 +105,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-xs font-mono">
               <li className="flex items-center gap-1.5 text-emerald-400 font-medium">
                 <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
-                <span className="tabular-nums">Physics &amp; Chem tests: 87/87 pass · 162/162 routes</span>
+                <span className="tabular-nums">Physics &amp; Chem tests: 87/87 pass · 164/164 routes</span>
               </li>
               <li className="flex items-center gap-1.5 text-text-secondary font-medium">
                 <GitBranch className="w-4 h-4 text-text-muted" strokeWidth={1.5} />

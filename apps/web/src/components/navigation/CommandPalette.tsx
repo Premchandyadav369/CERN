@@ -114,6 +114,7 @@ const SEARCH_ITEMS: SearchItem[] = [
   { id: '80', title: 'Interactive Lab Notebook & Snapshot Archive', category: 'LEARN', path: '/notebook', description: 'Review locally saved simulation snapshots, edit notes & export Markdown, JSON, or printable PDF reports.' },
   { id: '81', title: 'Side-by-Side Scenario Compare Mode', category: 'SIMULATION', path: '/compare', description: 'Compare NbTi vs Nb3Sn, Carnot vs Otto, Si vs GaN, Mars vs Venus survival & Flash vs Surfer live.' },
   { id: '82', title: 'DC Universe Physics Hub (9 Labs)', category: 'SIMULATION', path: '/simulations?module=dc-universe', description: 'Flash relativity, Superman solar flux, Batman glide, Green Lantern laser, Aquaman trench & Kryptonite.' },
+  { id: '83', title: 'NASA Exploration & Deep Space Centre', category: 'SIMULATION', path: '/nasa', description: 'Unified NASA/JPL hub: 2026 fleet (Voyager 1, JWST, Roman, Parker, Artemis II, Europa Clipper), Mars Porkchop, xEMU survival & rockets.' },
 ];
 
 export const CommandPalette: React.FC = () => {

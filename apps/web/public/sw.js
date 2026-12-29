@@ -4,8 +4,8 @@
  * - Network-first for HTML navigations with offline fallback cache (/learn, /notebook, /compare)
  * - Stale-while-revalidate for versioned static assets (_next/static, SVGs, fonts)
  */
-const CACHE_NAME = 'parton-offline-v1';
-const PRECACHE_URLS = ['/', '/learn', '/notebook', '/compare', '/manifest.json', '/favicon.svg'];
+const CACHE_NAME = 'parton-offline-v2';
+const PRECACHE_URLS = ['/', '/learn', '/notebook', '/compare', '/nasa', '/manifest.json', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

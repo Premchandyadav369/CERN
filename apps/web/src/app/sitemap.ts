@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const corePages: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] }[] = [
     { path: '/', priority: 1.0, changeFrequency: 'daily' },
     { path: '/simulations', priority: 0.98, changeFrequency: 'daily' },
+    { path: '/nasa', priority: 0.95, changeFrequency: 'daily' },
     { path: '/future-tech', priority: 0.94, changeFrequency: 'weekly' },
     { path: '/frontiers', priority: 0.94, changeFrequency: 'weekly' },
     { path: '/learn', priority: 0.96, changeFrequency: 'weekly' },

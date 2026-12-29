@@ -42,7 +42,7 @@ export interface OrgBadgeItem {
  */
 export const SCIENCE_ORGS: OrgBadgeItem[] = [
   { code: 'CERN', subtitle: 'LHC · Run 3 · FCC', accent: '#00E5FF', href: '/research' },
-  { code: 'NASA', subtitle: 'JPL · Artemis · JWST', accent: '#60A5FA', href: '/simulations?module=space-missions' },
+  { code: 'NASA', subtitle: 'JPL · Artemis · JWST', accent: '#60A5FA', href: '/nasa' },
   { code: 'ESA', subtitle: 'LISA · Euclid · Ariane', accent: '#38BDF8', href: '/simulations?module=applied-frontier&sub=gw-interferometer' },
   { code: 'ISRO', subtitle: 'Cryo CE-20 · Missions', accent: '#FB923C', href: '/simulations?module=rocket-aero' },
   { code: 'ITER', subtitle: 'D–T Tokamak Q≥10', accent: '#FBBF24', href: '/simulations?module=quantum-nuclear&sub=fission-fusion' },

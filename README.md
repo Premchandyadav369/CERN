@@ -2,13 +2,13 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Physics Tests: 87/87 PASS](https://img.shields.io/badge/Physics_Tests-87%2F87_PASS-00FF66.svg)](#10-verification--automated-checks)
-[![Routes Verified: 162/162 HTTP 200](https://img.shields.io/badge/Routes_Verified-162%2F162_HTTP_200-00E5FF.svg)](#10-verification--automated-checks)
+[![Routes Verified: 164/164 HTTP 200](https://img.shields.io/badge/Routes_Verified-164%2F164_HTTP_200-00E5FF.svg)](#10-verification--automated-checks)
 [![Sim Hubs: 44 Live Labs](https://img.shields.io/badge/Sim_Hubs-44_Live_Labs-00E5FF.svg)](#5-all-44-simulation-hubs)
 [![Animations: 68/68 Clean](https://img.shields.io/badge/Animations-68%2F68_Clean-FFE600.svg)](#10-verification--automated-checks)
 [![Kernels: TS | C++17 | Python](https://img.shields.io/badge/Kernels-TS_%7C_C%2B%2B17_%7C_Python-FFE600.svg)](#7-polyglot-physics-kernels-typescript--c17--python)
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2-black?logo=next.js)](apps/web/package.json)
 [![TypeScript 5.6](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)](package.json)
-[![CI: Actions + Playwright](https://img.shields.io/badge/CI-Actions_%2B_Playwright_7%2F7-00FF66.svg)](.github/workflows/ci.yml)
+[![CI: Actions + Playwright](https://img.shields.io/badge/CI-Actions_%2B_Playwright_8%2F8-00FF66.svg)](.github/workflows/ci.yml)
 [![Deployment: Vercel](https://img.shields.io/badge/Deployment-Vercel_%7C_Docker_%7C_Render-4C7DFF)](DEPLOYMENT.md)
 
 > **IMPORTANT NON-AFFILIATION NOTICE**: **PARTON** is an independent, open-source educational and computational physics platform created by Premchand Yadav. It is **NOT** affiliated with, sponsored by, endorsed by, or operated by the European Organization for Nuclear Research (**CERN**), NASA, SpaceX, ISRO, ESA, JAXA, ITER, Fermilab, DESY, or CNSA. Protected agency trademarks and official emblems are not claimed. Tech brand icons in the footer marquee come from Simple Icons (MIT/CC0); superhero emblems are original geometric motifs.
@@ -61,7 +61,7 @@ $$
 
 Most science resources fall into one of two extremes: **simplified videos** where you can only watch without touching the physics, or **dense academic PDFs and paywalled tools** that assume years of math before giving you intuition.
 
-I built **PARTON** to bridge that gap in one open-source browser lab—so anyone can:
+I built **PARTON** out of **pure curiosity** and a genuine desire to **make every part of modern physics, CERN, chemistry, and spaceflight understandable**—so anyone can:
 - **Feel the physics first, verify the math second**: Every hub connects an intuitive **ELI5** story and live visual response directly to exact **KaTeX** equations (`101 → BSc → PhD`).
 - **Trust the numbers**: Instead of fake or hardcoded animations, every slider drives pure, unit-tested solver modules cross-checked against PDG 2024 constants, AME2020 nuclear masses, and CERN Design Reports.
 - **Learn without friction**: Free, instant, no sign-up, offline-ready for core study pages, and shareable with a single link.
@@ -91,7 +91,7 @@ flowchart LR
         G1["ESLint + verify:ui<br/>Tailwind v3 Opacity/Blur Guard<br/>Self-Hosted @fontsource Check"]
         G2["verify:manifest + Vitest<br/>Zod Provenance · 87/87 Physics Tests"]
         G3["Typecheck + Next.js Build<br/>NODE_OPTIONS=4096 · Self-Hosted Fonts"]
-        G4["Live Probes + Playwright + C++/Py<br/>162/162 Routes · 7/7 Chromium E2E<br/>g++ -Werror · Python RGE/PMNS/Optics"]
+        G4["Live Probes + Playwright + C++/Py<br/>164/164 Routes · 8/8 Chromium E2E<br/>g++ -Werror · Python RGE/PMNS/Optics"]
     end
 
     subgraph Client["4. Interactive Digital Twin (apps/web)"]
@@ -167,7 +167,7 @@ sequenceDiagram
 
 ## 4. Platform Routes & Core Pages
 
-All **21 App Router pages**, **5 API endpoints**, and SEO routes (`/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/og-parton.png`) are audited live by [`scripts/verify_routes.js`](scripts/verify_routes.js) (**`162/162` HTTP `200`**):
+All **22 App Router pages**, **5 API endpoints**, and SEO routes (`/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/og-parton.png`) are audited live by [`scripts/verify_routes.js`](scripts/verify_routes.js) (**`164/164` HTTP `200`**):
 
 | Route | Module | Key Capabilities |
 | :--- | :--- | :--- |
@@ -176,6 +176,7 @@ All **21 App Router pages**, **5 API endpoints**, and SEO routes (`/sitemap.xml`
 | `/notebook` | **Interactive Lab Notebook** | Private browser `localStorage` archive of saved simulation snapshots, editable observation notes, **Markdown (`.md`)**, **JSON (`.json`)**, and **Print / PDF** export |
 | `/compare` | **Side-by-Side Compare Mode** | Live `@cern-x/sim-core` sweeps comparing `NbTi` vs `Nb₃Sn`, `Carnot` vs `Otto`, `Si` vs `GaN`, `Mars` vs `Venus` survival, and `Flash IMP` vs `Silver Surfer` (URL-synced `?preset=...&val=...`) |
 | `/future-tech` | **Future Space Habitats & Megastructures** | O'Neill Cylinders, Space Elevators, Dyson Swarms, Interstellar Drives, Kugelblitz Micro Black Hole cores, and futuristic propulsion labs |
+| `/nasa` | **NASA Exploration & Deep Space Centre** | Unified NASA/JPL mission workbench: live Dec 2026 fleet telemetry (`Voyager 1` 1 Light-Day, `JWST` + `Roman L2`, `Parker`, `Artemis II`, `Europa Clipper`), Solar System Orrery, Mars Porkchop, Artemis Moon, xEMU Suit Survival & ISRU, RS-25/F-1 Rockets & Exoplanets |
 | `/frontiers` | **12 Unsolved Science Mysteries** | Dedicated interactive hub covering Quantum Gravity, Dark Cosmos, Baryogenesis, Black Hole Info Paradox, Yang–Mills, Ambient Superconductors, Strong CP/Axions, Hierarchy, Measurement Problem, Riemann, Navier–Stokes, and Abiogenesis |
 | `/research` | **All CERN Research Hub (2026+)** | Live **NOAA SWPC Planetary Kp** sparkline strip, Vox paper-collage CERN history timeline, active 2022–2026+ frontiers (Run 3 Finale, LS3 `Nb₃Sn`, FCC-ee Strategy, `2025` O–O ions, `ALPHA-g`, `FASER`, `SHiP`, `QTI`), and **Live arXiv Feed** |
 | `/projects` | **CERN Projects & 3D Atlas** | Offscreen-paused Three.js underground facility complex, collider footprint comparator (`PS` → `SPS` → `LHC` → `FCC`), and D3 20-node dependency constellation |
@@ -306,8 +307,8 @@ Every push to `main` passes dual-job **GitHub Actions** ([`.github/workflows/ci.
    - **`test:physics`**: **87/87 Vitest assertions** in [`physics-validation.test.ts`](packages/sim-core/tests/physics-validation.test.ts).
    - **`typecheck`**: Strict `tsc --noEmit` across `@cern-x/content-schema`, `@cern-x/sim-core`, and `@cern-x/web`.
    - **`build`**: Optimized Next.js production build across all 28 static/dynamic routes.
-3. **`npm run verify:routes`**: Confirms **`162/162` routes healthy (HTTP `200`)** including `/api/space-weather`, `/notebook`, `/compare`, and `core-physics`.
-4. **`npm run verify:e2e` + `scripts/verify_playwright.mjs`**: SSR integrity check on 12 flagship pages + **headless Chromium Playwright E2E (`7/7` routes clean)** verifying zero uncaught `pageerror` exceptions and zero `1440px` horizontal overflow.
+3. **`npm run verify:routes`**: Confirms **`164/164` routes healthy (HTTP `200`)** including `/nasa`, `/api/space-weather`, `/notebook`, `/compare`, and `core-physics`.
+4. **`npm run verify:e2e` + `scripts/verify_playwright.mjs`**: SSR integrity check on 12 flagship pages + **headless Chromium Playwright E2E (`8/8` routes clean)** verifying zero uncaught `pageerror` exceptions and zero `1440px` horizontal overflow.
 5. **C++17 & Python Solvers Job**: Compiles with `g++ -std=c++17 -O2 -Wall -Wextra -Werror` and verifies `electroweak_vacuum_rge.py`, `neutrino_pmns_mc.py`, and `beam_optics.py`.
 6. **Animation Lifecycle Audit**: **`68/68`** `requestAnimationFrame` components clean (`0` missing `cancelAnimationFrame`, `0` missing offscreen/tab pause, `0` unclamped `dt`, `0` missing HiDPI DPR, `0` missing `reduceMotion`).
 

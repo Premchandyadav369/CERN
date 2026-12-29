@@ -158,19 +158,29 @@ export const FeynmanLab: React.FC = () => {
     [selectedPresetId]
   );
 
-  // Smooth SVG propagator & leg packet animation loop
+  // Smooth SVG propagator & leg packet animation loop (pauses when tab hidden)
   useEffect(() => {
     if (reduceMotion || !isAnimating) return;
     let raf: number;
     let start: number | null = null;
+    let pageVisible = typeof document !== 'undefined' ? !document.hidden : true;
+    const onVis = () => {
+      pageVisible = typeof document !== 'undefined' ? !document.hidden : true;
+    };
+    document.addEventListener('visibilitychange', onVis);
     const step = (ts: number) => {
-      if (start === null) start = ts;
-      const elapsed = (ts - start) / 1000;
-      setPulsePhase((elapsed * 0.42) % 1);
+      if (pageVisible) {
+        if (start === null) start = ts;
+        const elapsed = (ts - start) / 1000;
+        setPulsePhase((elapsed * 0.42) % 1);
+      }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      cancelAnimationFrame(raf);
+    };
   }, [reduceMotion, isAnimating]);
 
   const currentIncoming = mode === 'presets' ? activePreset.incoming : sandboxIncoming;

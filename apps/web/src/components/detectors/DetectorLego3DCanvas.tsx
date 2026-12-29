@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { DetectorPhysicsObject } from '@/components/detectors/Detector3DEventCanvas';
 import { useGlobalStore } from '@/lib/store';
+import { observeOffscreenVisibility } from '@/lib/cernVisuals';
 import { Rotate3D } from 'lucide-react';
 
 interface DetectorLego3DCanvasProps {
@@ -202,8 +203,13 @@ export const DetectorLego3DCanvas: React.FC<DetectorLego3DCanvasProps> = ({
     ro.observe(container);
 
     let animId = 0;
+    let visible = true;
+    const stopVis = observeOffscreenVisibility(container, (v) => {
+      visible = v;
+    });
     const animate = () => {
       animId = requestAnimationFrame(animate);
+      if (!visible) return;
       if (!reduceRef.current && !camRef.current.isDragging) {
         camRef.current.azimuth += 0.0022;
       }
@@ -217,6 +223,7 @@ export const DetectorLego3DCanvas: React.FC<DetectorLego3DCanvasProps> = ({
     animate();
 
     return () => {
+      stopVis();
       cancelAnimationFrame(animId);
       ro.disconnect();
       domEl.removeEventListener('pointerdown', onDown);

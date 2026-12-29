@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGlobalStore } from '@/lib/store';
+import { observeOffscreenVisibility } from '@/lib/cernVisuals';
 import { Rotate3D, Compass, Layers } from 'lucide-react';
 
 interface CernComplex3DMapProps {
@@ -303,8 +304,13 @@ export const CernComplex3DMap: React.FC<CernComplex3DMapProps> = ({
 
     let animId = 0;
     let theta = 0;
+    let visible = true;
+    const stopVis = observeOffscreenVisibility(container, (v) => {
+      visible = v;
+    });
     const animate = () => {
       animId = requestAnimationFrame(animate);
+      if (!visible) return;
       fccMesh.visible = fccRef.current;
 
       if (!reduceRef.current) {
@@ -341,6 +347,7 @@ export const CernComplex3DMap: React.FC<CernComplex3DMapProps> = ({
     animate();
 
     return () => {
+      stopVis();
       cancelAnimationFrame(animId);
       ro.disconnect();
       domEl.removeEventListener('pointerdown', onDown);

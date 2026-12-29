@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGlobalStore } from '@/lib/store';
+import { observeOffscreenVisibility } from '@/lib/cernVisuals';
 import { Rotate3D, Eye } from 'lucide-react';
 
 export interface DetectorPhysicsObject {
@@ -363,8 +364,13 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
 
     let animId = 0;
     let clock = 0;
+    let visible = true;
+    const stopVis = observeOffscreenVisibility(container, (v) => {
+      visible = v;
+    });
     const animate = () => {
       animId = requestAnimationFrame(animate);
+      if (!visible) return;
       if (!reduceRef.current) {
         clock += 0.035;
         if (!camRef.current.isDragging) {
@@ -401,6 +407,7 @@ export const Detector3DEventCanvas: React.FC<Detector3DEventCanvasProps> = ({
     animate();
 
     return () => {
+      stopVis();
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
       domEl.removeEventListener('pointerdown', handlePointerDown);

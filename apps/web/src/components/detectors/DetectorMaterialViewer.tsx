@@ -19,6 +19,8 @@ import {
   Cpu,
 } from 'lucide-react';
 import { Eli5Card } from '@/components/ui/Eli5Card';
+import { observeOffscreenVisibility, setupHiDpiCanvas } from '@/lib/cernVisuals';
+import { useGlobalStore } from '@/lib/store';
 
 export type MaterialType = 'pbwo4' | 'lar' | 'nb3sn';
 
@@ -68,6 +70,7 @@ interface MaterialInfo {
 }
 
 export const DetectorMaterialViewer: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const [selectedMaterial, setSelectedMaterial] = useState<MaterialType>('pbwo4');
   const [isAutoRotating, setIsAutoRotating] = useState<boolean>(true);
   const [showUnitCell, setShowUnitCell] = useState<boolean>(true);
@@ -343,24 +346,29 @@ export const DetectorMaterialViewer: React.FC<{ className?: string }> = ({ class
     return { atoms, bonds, accordionPlanes };
   }, [selectedMaterial]);
 
-  // Main 3D rendering loop
+  // Main 3D rendering loop (HiDPI DPR-scaled, offscreen/visibility paused, reduced-motion aware)
   useEffect(() => {
-    let animId: number;
+    let animId = 0;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    let visible = true;
+    const stopVis = observeOffscreenVisibility(canvas, (v) => {
+      visible = v;
+    });
 
     const render = () => {
-      const width = canvas.width;
-      const height = canvas.height;
+      animId = requestAnimationFrame(render);
+      if (!visible) return;
+      const vp = setupHiDpiCanvas(canvas, 640, 420);
+      if (!vp) return;
+      const { ctx, width, height } = vp;
       const cx = width / 2;
       const cy = height / 2;
 
       ctx.clearRect(0, 0, width, height);
 
       // Auto rotation update
-      if (isAutoRotating && !isDraggingRef.current) {
+      if (isAutoRotating && !reduceMotion && !isDraggingRef.current) {
         rotationRef.current.theta += 0.007;
       }
 
@@ -538,24 +546,25 @@ export const DetectorMaterialViewer: React.FC<{ className?: string }> = ({ class
       const tMaxX0Num = Number(showerMetrics.tMaxInX0);
       const fillFrac = Math.min(1, tMaxX0Num / 16);
       ctx.fillStyle = 'rgba(5, 8, 15, 0.85)';
-      ctx.fillRect(14, canvas.height - 46, barW + 24, 34);
+      ctx.fillRect(14, height - 46, barW + 24, 34);
       ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(14, canvas.height - 46, barW + 24, 34);
+      ctx.strokeRect(14, height - 46, barW + 24, 34);
       ctx.fillStyle = '#94A3B8';
       ctx.font = '700 9px monospace';
-      ctx.fillText(`t_max ${showerMetrics.tMaxInX0} X₀ (${showerMetrics.tMaxInCm} cm)`, 22, canvas.height - 32);
+      ctx.fillText(`t_max ${showerMetrics.tMaxInX0} X₀ (${showerMetrics.tMaxInCm} cm)`, 22, height - 32);
       ctx.fillStyle = '#0F172A';
-      ctx.fillRect(22, canvas.height - 24, barW, 6);
+      ctx.fillRect(22, height - 24, barW, 6);
       ctx.fillStyle = selectedMaterial === 'pbwo4' ? '#00E5FF' : selectedMaterial === 'lar' ? '#38BDF8' : '#FFE600';
-      ctx.fillRect(22, canvas.height - 24, barW * fillFrac, 6);
-
-      animId = requestAnimationFrame(render);
+      ctx.fillRect(22, height - 24, barW * fillFrac, 6);
     };
 
     animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [latticeData, isAutoRotating, showUnitCell, zoomLevel, selectedMaterial, showerMetrics.tMaxInX0, showerMetrics.tMaxInCm]);
+    return () => {
+      stopVis();
+      cancelAnimationFrame(animId);
+    };
+  }, [latticeData, isAutoRotating, reduceMotion, showUnitCell, zoomLevel, selectedMaterial, showerMetrics.tMaxInX0, showerMetrics.tMaxInCm]);
 
   // Pointer drag interactions (works for both touch and mouse)
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {

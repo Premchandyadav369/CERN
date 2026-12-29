@@ -17,13 +17,23 @@ export const DarkMatterHaloscope: React.FC = () => {
     if (reduceMotion) return;
     let rafId = 0;
     let start: number | null = null;
+    let pageVisible = typeof document !== 'undefined' ? !document.hidden : true;
+    const onVis = () => {
+      pageVisible = typeof document !== 'undefined' ? !document.hidden : true;
+    };
+    document.addEventListener('visibilitychange', onVis);
     const step = (ts: number) => {
-      if (start === null) start = ts;
-      setAnimPhase(((ts - start) / 1000) * 1.4);
+      if (pageVisible) {
+        if (start === null) start = ts;
+        setAnimPhase(((ts - start) / 1000) * 1.4);
+      }
       rafId = requestAnimationFrame(step);
     };
     rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      cancelAnimationFrame(rafId);
+    };
   }, [reduceMotion]);
 
   // CAST Helioscope parameters

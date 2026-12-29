@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { observeOffscreenVisibility, setupHiDpiCanvas } from '@/lib/cernVisuals';
+import { useGlobalStore } from '@/lib/store';
 import { RotateCcw, MapPin } from 'lucide-react';
 
 interface Station {
@@ -99,6 +100,7 @@ const STATIONS: Station[] = [
 ];
 
 export const LhcMapRouteCanvas: React.FC = () => {
+  const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [selectedId, setSelectedId] = useState<string>('atlas');
   const [replaySeed, setReplaySeed] = useState<number>(0);
@@ -121,7 +123,7 @@ export const LhcMapRouteCanvas: React.FC = () => {
         if (vp) {
           const { ctx, width: w, height: h } = vp;
           const elapsed = (now - startMs) / 1000;
-          const drawP = Math.min(1, elapsed / 2.2); // self-drawing route over 2.2 s
+          const drawP = reduceMotion ? 1 : Math.min(1, elapsed / 2.2); // self-drawing route over 2.2 s
 
           // Subtle topographic map base (inspired by /map-route aesthetic)
           const bg = ctx.createLinearGradient(0, 0, w, h);
@@ -309,7 +311,7 @@ export const LhcMapRouteCanvas: React.FC = () => {
       cancelAnimationFrame(raf);
       stopVis();
     };
-  }, [replaySeed]);
+  }, [replaySeed, reduceMotion]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;

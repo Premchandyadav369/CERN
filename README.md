@@ -18,7 +18,9 @@
 ---
 
 ## Table of Contents
-1. [Vision & End-to-End Scientific Chain](#1-vision--end-to-end-scientific-chain)
+1. [Vision, Audience & Why I Built This](#1-vision--end-to-end-scientific-chain)
+   - [Who Is This Useful For?](#who-is-this-useful-for)
+   - [Why I Built This](#why-i-built-this)
 2. [End-to-End System & Monorepo Architecture Diagrams](#2-end-to-end-system--monorepo-architecture-diagrams)
 3. [Visual Showcase Gallery](#3-visual-showcase-gallery)
 4. [Platform Routes & Core Pages (21 Pages + 5 APIs)](#4-platform-routes--core-pages)
@@ -44,6 +46,26 @@ The platform bridges the complete CERN physics and instrumentation chain end-to-
 $$
 \text{H}^- \text{ Source} \to \text{Linac4} \to \text{PSB} \to \text{PS} \to \text{SPS} \to \text{LHC (6.8 TeV)} \to \text{Collision} \to \text{Detector} \to \text{L1/HLT Trigger} \to \text{WLCG Grid} \to 5\sigma \text{ Discovery}
 $$
+
+### Who Is This Useful For?
+
+| Audience | How They Benefit | Where to Start |
+| :--- | :--- | :--- |
+| **Curious Beginners & High-School Students** | Learn particle physics, black holes, rockets, chemistry, and quantum mechanics with zero prerequisites—plain-English **ELI5** analogies and pop-culture bridges (Marvel/DC real-physics labs) before equations. | Toggle **ELI5** in the top bar → [`/learn`](apps/web/src/app/learn/page.tsx) & [`/simulations`](apps/web/src/app/simulations/page.tsx) |
+| **University Physics & Engineering Students (BSc / MSc)** | Build intuition for relativistic rigidity, FODO quadrupole stability, Snell/Michelson optics, Carnot/Otto PV cycles, semiconductor bandgaps, PMNS oscillations, and $5\sigma$ profile-likelihood statistics—and export snapshots as `.md`/PDF reports. | [`/simulations?module=core-physics`](apps/web/src/app/simulations/page.tsx), [`/compare`](apps/web/src/app/compare/page.tsx) & [`/notebook`](apps/web/src/app/notebook/page.tsx) |
+| **Educators, Clubs & Science Communicators** | Classroom-ready projector visuals with live parameter sweeps, 12 quantitative challenges, a 150s timed exam, offline PWA support (`/learn`, `/notebook`, `/compare`), and shareable URL-encoded scenarios—100% free with no login wall. | [`/challenges`](apps/web/src/app/challenges/page.tsx) & [`/accelerators`](apps/web/src/app/accelerators/page.tsx) |
+| **CERN, NASA & National Lab Technical Reviewers / Recruiters** | Evaluate end-to-end scientific engineering discipline: pure TypeScript physics kernels decoupled from UI (`@cern-x/sim-core`), C++17 `-Werror` trigger/RK4 emulators, Python RGE/PMNS verifiers, Zod provenance manifests, `87/87` Vitest assertions, `162/162` route probes, and Playwright Chromium CI. | [`/portfolio`](apps/web/src/app/portfolio/page.tsx) & [`/methodology`](apps/web/src/app/methodology/page.tsx) |
+| **Independent Learners & Software Engineers** | Study how real-time browser simulations are architected with Next.js 14, Three.js WebGL (+ 2D fallbacks), native SVG SMIL (zero React re-renders/sec), HiDPI DPR canvases, offscreen RAF suspension, and self-hosted fonts. | [`/research`](apps/web/src/app/research/page.tsx) & [`packages/sim-core`](packages/sim-core/src/index.ts) |
+
+### Why I Built This
+
+Most science resources fall into one of two extremes: **simplified videos** where you can only watch without touching the physics, or **dense academic PDFs and paywalled tools** that assume years of math before giving you intuition.
+
+I built **PARTON** to bridge that gap in one open-source browser lab—so anyone can:
+- **Feel the physics first, verify the math second**: Every hub connects an intuitive **ELI5** story and live visual response directly to exact **KaTeX** equations (`101 → BSc → PhD`).
+- **Trust the numbers**: Instead of fake or hardcoded animations, every slider drives pure, unit-tested solver modules cross-checked against PDG 2024 constants, AME2020 nuclear masses, and CERN Design Reports.
+- **Learn without friction**: Free, instant, no sign-up, offline-ready for core study pages, and shareable with a single link.
+- **Demonstrate real scientific software engineering**: Built end-to-end to contribute meaningfully to the global open-science community and showcase practical skills across computational physics, accelerator engineering, real-time visualization, AI/ML triggers, and automated verification.
 
 ---
 

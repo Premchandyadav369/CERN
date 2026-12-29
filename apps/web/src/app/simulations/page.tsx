@@ -78,6 +78,7 @@ const TvaIntakeDeskSimulator = dynamic(() => import('@/components/simulations/Tv
 const ArcMagnetSimulator = dynamic(() => import('@/components/simulations/ArcMagnetSimulator').then((m) => m.ArcMagnetSimulator), { loading: SimLoading });
 const StarkArcReactorLab = dynamic(() => import('@/components/simulations/StarkArcReactorLab').then((m) => m.StarkArcReactorLab), { loading: SimLoading });
 const AvengersMcuHub = dynamic(() => import('@/components/simulations/AvengersMcuHub').then((m) => m.AvengersMcuHub), { loading: SimLoading });
+const DcUniverseHub = dynamic(() => import('@/components/simulations/DcUniverseHub').then((m) => m.DcUniverseHub), { loading: SimLoading });
 const QuantumScaleZoomSimulator = dynamic(() => import('@/components/simulations/QuantumScaleZoomSimulator').then((m) => m.QuantumScaleZoomSimulator), { loading: SimLoading });
 const MirrorDimensionLab = dynamic(() => import('@/components/simulations/MirrorDimensionLab').then((m) => m.MirrorDimensionLab), { loading: SimLoading });
 const SpiderVertexLab = dynamic(() => import('@/components/simulations/SpiderVertexLab').then((m) => m.SpiderVertexLab), { loading: SimLoading });
@@ -106,10 +107,10 @@ const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/Sci
 type SimCategory = 'all' | 'rockets' | 'space' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (42)' },
+  { id: 'all', label: 'All Labs (43)' },
   { id: 'rockets', label: 'Rockets, Propellants & Aero (1)' },
   { id: 'space', label: 'Solar System & Deep Space (4)' },
-  { id: 'marvel', label: 'Stark & MCU Hubs (2)' },
+  { id: 'marvel', label: 'Marvel & DC Heroes (3)' },
   { id: 'colliders', label: 'Colliders & Optics (9)' },
   { id: 'detectors', label: 'Chemistry, Elements & Detectors (11)' },
   { id: 'quantum', label: 'Quantum & Neutrinos (6)' },
@@ -164,6 +165,7 @@ function SimulationsContent() {
     { id: 'chemistry-lab', category: 'detectors' as SimCategory, label: 'Chemistry Suite (Acids, VSEPR, Gases, Redox)', icon: Flame, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'stark-arc-reactor', category: 'marvel' as SimCategory, label: 'Stark Industries Lab', icon: Zap, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'mcu-avengers', category: 'marvel' as SimCategory, label: 'Avengers & MCU Physics Hub', icon: Sparkles, color: 'text-amber-300', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
+    { id: 'dc-universe', category: 'marvel' as SimCategory, label: 'DC Universe Physics Hub', icon: CloudLightning, color: 'text-sky-400', shadow: 'shadow-[4px_4px_0px_#38BDF8]' },
     { id: 'neutrinos', category: 'quantum' as SimCategory, label: 'PMNS Neutrinos', icon: Waves, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'feynman', category: 'quantum' as SimCategory, label: 'Feynman S-Matrix', icon: GitBranch, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'sm-3d', category: 'quantum' as SimCategory, label: '3D Standard Model', icon: Atom, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
@@ -425,6 +427,7 @@ function SimulationsContent() {
           {activeTab === 'arc-magnet' && <ArcMagnetSimulator />}
           {activeTab === 'stark-arc-reactor' && <StarkArcReactorLab />}
           {activeTab === 'mcu-avengers' && <AvengersMcuHub />}
+          {activeTab === 'dc-universe' && <DcUniverseHub />}
           {activeTab === 'quantum-zoom' && <QuantumScaleZoomSimulator />}
           {activeTab === 'mirror-dimensions' && <MirrorDimensionLab />}
           {activeTab === 'displaced-vertex' && <SpiderVertexLab />}

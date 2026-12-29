@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 
 const McuTechShowcaseLab = dynamic(() => import('./McuTechShowcaseLab').then((m) => m.McuTechShowcaseLab));
+const McuPack2Lab = dynamic(() => import('./McuPack2Lab').then((m) => m.McuPack2Lab));
 const QuantumScaleZoomSimulator = dynamic(() => import('./QuantumScaleZoomSimulator').then((m) => m.QuantumScaleZoomSimulator));
 const MirrorDimensionLab = dynamic(() => import('./MirrorDimensionLab').then((m) => m.MirrorDimensionLab));
 const SpiderVertexLab = dynamic(() => import('./SpiderVertexLab').then((m) => m.SpiderVertexLab));
@@ -57,6 +58,16 @@ type McuTab =
   | 'war-machine'
   | 'avengers-quantum'
   | 'wakanda-tech'
+  | 'spider-web'
+  | 'sling-ring'
+  | 'silver-surfer'
+  | 'cyclops-optic'
+  | 'wolverine-adamantium'
+  | 'scarlet-witch'
+  | 'quicksilver-mach'
+  | 'captain-marvel'
+  | 'helicarrier'
+  | 'doc-ock-fusion'
   | 'quantum-zoom'
   | 'mirror-dimensions'
   | 'displaced-vertex'
@@ -65,13 +76,23 @@ type McuTab =
   | 'monopole-arena'
   | 'bifrost-rays';
 
-const MCU_TABS: { id: McuTab; hero: string; label: string; group: 'native' | 'tech' | 'cern-suite'; icon: LucideIcon }[] = [
+const MCU_TABS: { id: McuTab; hero: string; label: string; group: 'native' | 'tech' | 'pack2' | 'cern-suite'; icon: LucideIcon }[] = [
   { id: 'pym-particles', hero: 'Ant-Man / Wasp', label: 'Pym Particles & Shrink Physics', group: 'tech', icon: Minimize2 },
   { id: 'stormbreaker', hero: 'Thor', label: 'Stormbreaker & Bifrost Forge', group: 'tech', icon: Hammer },
   { id: 'falcon-wings', hero: 'Falcon', label: 'EXO-7 Wing Suit & Redwing', group: 'tech', icon: Wind },
   { id: 'war-machine', hero: 'War Machine', label: 'Battle Machine Railgun & Heat', group: 'tech', icon: Crosshair },
   { id: 'avengers-quantum', hero: 'Avengers', label: 'Quantum Tunnel & Casimir GPS', group: 'tech', icon: Atom },
   { id: 'wakanda-tech', hero: 'Panther / Vision', label: 'Vibranium Weave & Phasing', group: 'tech', icon: Shield },
+  { id: 'spider-web', hero: 'Spider-Man', label: 'Web Shooters & Pendulum Swing', group: 'pack2', icon: Activity },
+  { id: 'sling-ring', hero: 'Dr. Strange', label: 'Sling Ring & Entropy Rewind', group: 'pack2', icon: Orbit },
+  { id: 'silver-surfer', hero: 'Silver Surfer', label: 'Cosmic Sail & Doppler Shift', group: 'pack2', icon: Sparkles },
+  { id: 'cyclops-optic', hero: 'Cyclops', label: 'Ruby-Quartz Optic Diffraction', group: 'pack2', icon: Crosshair },
+  { id: 'wolverine-adamantium', hero: 'Wolverine', label: 'Adamantium Claws & Fracture', group: 'pack2', icon: Shield },
+  { id: 'scarlet-witch', hero: 'Scarlet Witch', label: 'Chaos Hex & Higgs Potential', group: 'pack2', icon: Zap },
+  { id: 'quicksilver-mach', hero: 'Quicksilver', label: 'Mach-10 Sprint & Aero Heat', group: 'pack2', icon: Wind },
+  { id: 'captain-marvel', hero: 'Capt. Marvel', label: 'Binary Photon & Cherenkov', group: 'pack2', icon: Sparkles },
+  { id: 'helicarrier', hero: 'S.H.I.E.L.D.', label: 'Helicarrier 4-Rotor Hover', group: 'pack2', icon: Wind },
+  { id: 'doc-ock-fusion', hero: 'Doc Ock', label: 'Tritium Sun & PID Arms', group: 'pack2', icon: Atom },
   { id: 'vibranium', hero: 'Capt. America', label: 'Vibranium Shield Kinetic Lab', group: 'native', icon: Shield },
   { id: 'thor-lightning', hero: 'Thor', label: 'Lightning Plasma & Air Breakdown', group: 'native', icon: Zap },
   { id: 'hulk-gamma', hero: 'Hulk', label: 'Gamma Ray & Pair Production', group: 'native', icon: Radiation },
@@ -748,7 +769,7 @@ export const AvengersMcuHub: React.FC = () => {
               Avengers &amp; MCU Physics Selector (Non-Stark Hub)
             </span>
             <span className="px-2 py-0.5 bg-canvas-sub border border-black text-[10px] font-mono text-cern-cyan">
-              6 New Tech CAD Sims + 3 Hero Labs + 7 Multiverse Labs
+              16 Tech CAD Sims + 3 Hero Labs + 7 Multiverse Labs
             </span>
           </div>
           <FidelityBadge type="TOY" />
@@ -1208,6 +1229,16 @@ export const AvengersMcuHub: React.FC = () => {
             tab === 'war-machine' ||
             tab === 'avengers-quantum' ||
             tab === 'wakanda-tech') && <McuTechShowcaseLab techId={tab} />}
+          {(tab === 'spider-web' ||
+            tab === 'sling-ring' ||
+            tab === 'silver-surfer' ||
+            tab === 'cyclops-optic' ||
+            tab === 'wolverine-adamantium' ||
+            tab === 'scarlet-witch' ||
+            tab === 'quicksilver-mach' ||
+            tab === 'captain-marvel' ||
+            tab === 'helicarrier' ||
+            tab === 'doc-ock-fusion') && <McuPack2Lab techId={tab} />}
           {tab === 'quantum-zoom' && <QuantumScaleZoomSimulator />}
           {tab === 'mirror-dimensions' && <MirrorDimensionLab />}
           {tab === 'displaced-vertex' && <SpiderVertexLab />}

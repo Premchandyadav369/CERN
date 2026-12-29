@@ -110,6 +110,29 @@ import {
   calculateWarMachineArmor,
 } from '../src/physics/mcuTech.js';
 import {
+  calculateCaptainMarvelPhoton,
+  calculateCyclopsOptic,
+  calculateDocOckFusion,
+  calculateHelicarrierLift,
+  calculateQuicksilverMach,
+  calculateScarletWitchHex,
+  calculateSilverSurfer,
+  calculateSlingRingPortal,
+  calculateSpiderWebSwing,
+  calculateWolverineAdamantium,
+} from '../src/physics/mcuPack2.js';
+import {
+  calculateAquamanTrench,
+  calculateBatmanCape,
+  calculateCyborgBoomTube,
+  calculateDrManhattan,
+  calculateFlashSpeedForce,
+  calculateGreenLantern,
+  calculateKryptoniteDecay,
+  calculateSupermanSolar,
+  calculateWonderWomanLasso,
+} from '../src/physics/dcUniverse.js';
+import {
   calculatePorkchopMission,
   calculateArtemisLunarMission,
   calculateOrbitalRendezvous,
@@ -1553,6 +1576,33 @@ describe('Physics Validation Suite', () => {
       const wk = calculateWakandaVibraniumTech(450, 10, 85);
       expect(wk.pulsePowerMw).toBeCloseTo(45, 1);
       expect(wk.effectiveDensityKgM3).toBeLessThan(350);
+    });
+  });
+
+  describe('Marvel Pack 2 & DC Universe Real-Physics Analogues', () => {
+    it('evaluates Spider-Man silk tension, Helicarrier hover power, and all Pack 2 kernels', () => {
+      expect(calculateSpiderWebSwing(2.2, 28, 14).stressGpa).toBeGreaterThan(0);
+      expect(calculateSlingRingPortal(2.2, 11, 30).stable).toBe(true);
+      expect(calculateSilverSurfer(80, 1e6).gamma).toBeGreaterThan(1.5);
+      expect(calculateCyclopsOptic(25, 5, 50).beamPowerMw).toBeCloseTo(12.5, 1);
+      expect(calculateWolverineAdamantium(120, 40, 90).fractureToughness).toBeGreaterThan(250);
+      expect(calculateScarletWitchHex(0.9, 1.4, 0.8).symmetryBroken).toBe(true);
+      expect(calculateQuicksilverMach(6).stagnationTempK).toBeGreaterThan(2000);
+      expect(calculateCaptainMarvelPhoton(180, 75).cherenkovGlow).toBe(true);
+      expect(calculateHelicarrierLift(100, 18).feasibleConventional).toBe(false);
+      expect(calculateDocOckFusion(95, 10.5, 1.2).contained).toBe(true);
+    });
+
+    it('evaluates Flash relativity, Green Lantern 300 MW/N, Aquaman trench, Dr. Manhattan Cherenkov, and Kryptonite', () => {
+      expect(calculateFlashSpeedForce(99.5).gamma).toBeGreaterThan(9);
+      expect(calculateSupermanSolar(14000, 1).starTypeLabel).toBe('BLUE GIANT (Supercharged)');
+      expect(calculateBatmanCape(90, 24, 72).glideRatioLD).toBeGreaterThan(4);
+      expect(calculateGreenLantern(1, 90).requiredLaserMw).toBeCloseTo(299.8, 0);
+      expect(calculateCyborgBoomTube(2.5, 10, 80).portalReady).toBe(true);
+      expect(calculateAquamanTrench(10900, 10).pressureBar).toBeGreaterThan(1050);
+      expect(calculateWonderWomanLasso(2200, 450, 16).waveSpeedMs).toBeGreaterThan(150);
+      expect(calculateDrManhattan(88, 1.33, 120).emittingBlueGlow).toBe(true);
+      expect(calculateKryptoniteDecay(0, 1, 0).doseMsvHr).toBeCloseTo(420, 0);
     });
   });
 });

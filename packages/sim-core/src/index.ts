@@ -20,4 +20,6 @@ export * from './physics/cernPartners.js';
 export * from './physics/unsolvedFrontiers.js';
 export * from './physics/appliedAndQuantumTech.js';
 export * from './physics/mcuTech.js';
+export * from './physics/mcuPack2.js';
+export * from './physics/dcUniverse.js';
 export * from './rng/prng.js';

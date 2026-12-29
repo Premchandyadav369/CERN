@@ -369,6 +369,8 @@ export const LhcMapRouteCanvas: React.FC = () => {
           <button
             key={st.id}
             type="button"
+            aria-pressed={selectedId === st.id}
+            aria-label={`Inspect ${st.label} (${st.energy})`}
             onClick={() => setSelectedId(st.id)}
             className={`px-2.5 py-1.5 rounded-md text-[11px] font-mono font-bold border cursor-pointer transition-colors ${
               selectedId === st.id

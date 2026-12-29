@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Run ESLint check
+        run: npm run lint --workspace=@cern-x/web
+
       - name: Validate UI integrity, manifest, physics tests, typecheck & build
         run: npm run verify:all
 
@@ -48,6 +51,7 @@ jobs:
           fi
           npm run verify:routes
           npm run verify:e2e
+          mkdir -p /tmp/pw && npm --prefix /tmp/pw install --no-save playwright && /tmp/pw/node_modules/.bin/playwright install chromium && PLAYWRIGHT_MODULE=/tmp/pw/node_modules/playwright node scripts/verify_playwright.mjs
           kill $SERVER_PID || true
 
   verify-cpp-and-python:

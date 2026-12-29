@@ -43,8 +43,21 @@ export const CorePhysicsLab: React.FC = () => {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const s = new URLSearchParams(window.location.search).get('sub') as CorePhysicsSubTab | null;
+    const sp = new URLSearchParams(window.location.search);
+    const s = sp.get('sub') as CorePhysicsSubTab | null;
     if (s && TABS.some((t) => t.id === s)) setSubTabState(s);
+    const num = (k: string, lo: number, hi: number, fallback: number) => {
+      const v = sp.get(k);
+      if (v === null) return fallback;
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+    };
+    setQuadFocalM((p) => num('qf', 6, 40, p));
+    setIncidentDeg((p) => num('inc', 0, 80, p));
+    setIndexN2((p) => num('n2', 1.0, 2.4, p));
+    setTHotK((p) => num('th', 500, 2200, p));
+    setCompRatio((p) => num('cr', 2, 18, p));
+    setRevBias((p) => num('vr', 0, 20, p));
   }, []);
 
   const setSubTab = (id: CorePhysicsSubTab) => {

@@ -21,6 +21,7 @@ import { MissMinutesCompanion } from '@/components/ui/MissMinutesCompanion';
 import { MotionProvider } from '@/components/motion/MotionProvider';
 import { ScrollBeamProgress } from '@/components/motion/CernMotionPrimitives';
 import { ShortcutHudModal } from '@/components/ui/ShortcutHudModal';
+import { PwaRegistrar } from '@/components/pwa/PwaRegistrar';
 import {
   CORE_KEYWORDS,
   DEFAULT_DESCRIPTION,
@@ -122,6 +123,7 @@ export default function RootLayout({
           <MissionsDrawer />
           <MissMinutesCompanion />
           <ShortcutHudModal />
+          <PwaRegistrar />
         </MotionProvider>
       </body>
     </html>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { calculatePrimakoffConversion } from '@cern-x/sim-core';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { Eli5Card } from '@/components/ui/Eli5Card';
@@ -11,30 +11,6 @@ export const DarkMatterHaloscope: React.FC = () => {
   const userLevel = useGlobalStore((s) => s.userLevel);
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const [subMode, setSubMode] = useState<'cast' | 'monojet'>('cast');
-  const [animPhase, setAnimPhase] = useState<number>(0);
-
-  useEffect(() => {
-    if (reduceMotion) return;
-    let rafId = 0;
-    let start: number | null = null;
-    let pageVisible = typeof document !== 'undefined' ? !document.hidden : true;
-    const onVis = () => {
-      pageVisible = typeof document !== 'undefined' ? !document.hidden : true;
-    };
-    document.addEventListener('visibilitychange', onVis);
-    const step = (ts: number) => {
-      if (pageVisible) {
-        if (start === null) start = ts;
-        setAnimPhase(((ts - start) / 1000) * 1.4);
-      }
-      rafId = requestAnimationFrame(step);
-    };
-    rafId = requestAnimationFrame(step);
-    return () => {
-      document.removeEventListener('visibilitychange', onVis);
-      cancelAnimationFrame(rafId);
-    };
-  }, [reduceMotion]);
 
   // CAST Helioscope parameters
   const [axionMassEv, setAxionMassEv] = useState<number>(0.42);
@@ -198,22 +174,43 @@ export const DarkMatterHaloscope: React.FC = () => {
                 X-RAY DET
               </text>
               {Array.from({ length: 7 }, (_, i) => {
-                const prog = (animPhase * 0.45 + i / 7) % 1;
-                const px = 65 + prog * 310;
-                const insideMagnet = px >= 85 && px <= 350;
                 const bBoost = Math.pow(Math.max(0.1, bFieldT) / 9.0, 2); // Primakoff P(a→γ) ∝ (B·L)²
                 const effConv = Math.min(1, primakoff.coherenceFactor * bBoost);
-                const converted = prog > 0.48 && effConv > 0.08;
-                const cy = 44 + Math.sin(prog * 18 + i) * 7;
+                const delay = -(i * 0.23);
+                const baseY = 39 + ((i % 3) - 1) * 5;
+                const staticX = 95 + i * 42;
+                const converted = effConv > 0.08;
                 return (
                   <g key={i} filter="url(#castGlow)">
                     <circle
-                      cx={px}
-                      cy={cy}
-                      r={converted ? 3.8 + effConv * 3.0 : 3.2}
-                      fill={converted ? '#00E5FF' : '#FACC15'}
-                      opacity={converted ? Math.min(1, 0.35 + effConv * 0.65) : insideMagnet ? 0.9 : 0.65}
-                    />
+                      cx={reduceMotion ? staticX : 65}
+                      cy={baseY}
+                      r={converted ? 3.5 + effConv * 2.2 : 3.2}
+                      fill={converted && i >= 3 ? '#00E5FF' : '#FACC15'}
+                    >
+                      {!reduceMotion && (
+                        <>
+                          <animate
+                            attributeName="cx"
+                            from="65"
+                            to="375"
+                            dur="1.6s"
+                            begin={`${delay.toFixed(2)}s`}
+                            repeatCount="indefinite"
+                          />
+                          {converted && (
+                            <animate
+                              attributeName="fill"
+                              values="#FACC15;#FACC15;#00E5FF;#00E5FF"
+                              keyTimes="0;0.48;0.54;1"
+                              dur="1.6s"
+                              begin={`${delay.toFixed(2)}s`}
+                              repeatCount="indefinite"
+                            />
+                          )}
+                        </>
+                      )}
+                    </circle>
                   </g>
                 );
               })}
@@ -367,30 +364,38 @@ export const DarkMatterHaloscope: React.FC = () => {
               <circle cx="160" cy="120" r="72" fill="none" stroke="#0F172A" strokeWidth="12" />
               <circle cx="160" cy="120" r="40" fill="none" stroke="rgba(56,189,248,0.28)" strokeWidth="1.5" strokeDasharray="3 3" />
 
-              {/* Visible Jet Spray Cone + Animated Particles */}
+              {/* Visible Jet Spray Cone + Zero-React-Rerender Native SVG Pulses */}
               {[-10, -4, 0, 4, 10].map((offset, idx) => {
                 const r = ((jetAngleDeg + offset) * Math.PI) / 180;
-                const pulseFrac = (animPhase * 0.8 + idx * 0.18) % 1;
-                const dotDist = 12 + pulseFrac * (vectorLen - 12);
+                const ex = 160 + Math.cos(r) * vectorLen;
+                const ey = 120 - Math.sin(r) * vectorLen;
                 return (
                   <g key={offset} filter="url(#jetGlow)">
                     <line
                       x1="160"
                       y1="120"
-                      x2={160 + Math.cos(r) * vectorLen}
-                      y2={120 - Math.sin(r) * vectorLen}
+                      x2={ex}
+                      y2={ey}
                       stroke="#00FF66"
                       strokeWidth={offset === 0 ? 3.5 : 1.5}
                       opacity={offset === 0 ? 1 : 0.65}
                     />
                     {!reduceMotion && (
-                      <circle
-                        cx={160 + Math.cos(r) * dotDist}
-                        cy={120 - Math.sin(r) * dotDist}
-                        r={2.8}
-                        fill="#FFFFFF"
-                        opacity={1 - pulseFrac * 0.6}
-                      />
+                      <circle r={2.8} fill="#FFFFFF">
+                        <animateMotion
+                          dur="1.05s"
+                          begin={`${(-idx * 0.21).toFixed(2)}s`}
+                          repeatCount="indefinite"
+                          path={`M 160 120 L ${ex.toFixed(1)} ${ey.toFixed(1)}`}
+                        />
+                        <animate
+                          attributeName="opacity"
+                          values="1;0.35"
+                          dur="1.05s"
+                          begin={`${(-idx * 0.21).toFixed(2)}s`}
+                          repeatCount="indefinite"
+                        />
+                      </circle>
                     )}
                   </g>
                 );
@@ -406,8 +411,17 @@ export const DarkMatterHaloscope: React.FC = () => {
                   stroke="#FF0055"
                   strokeWidth="3.5"
                   strokeDasharray="6 4"
-                  strokeDashoffset={-animPhase * 18}
-                />
+                >
+                  {!reduceMotion && (
+                    <animate
+                      attributeName="stroke-dashoffset"
+                      from="0"
+                      to="-20"
+                      dur="0.8s"
+                      repeatCount="indefinite"
+                    />
+                  )}
+                </line>
                 <circle cx={metX} cy={metY} r="5.5" fill="#FF0055" stroke="#000" strokeWidth="1.5" />
                 <circle cx={jetX} cy={jetY} r="5.5" fill="#00FF66" stroke="#000" strokeWidth="1.5" />
                 <circle cx="160" cy="120" r="4.5" fill="#FFFFFF" />

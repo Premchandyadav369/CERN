@@ -288,8 +288,18 @@ export const RingMap: React.FC = () => {
               return (
                 <g
                   key={m.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Inspect ${m.name} (${m.energy})`}
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedId(m.id)}
-                  className="cursor-pointer group"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedId(m.id);
+                    }
+                  }}
+                  className="cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-cern-cyan"
                 >
                   {/* Outer ring when selected (native SVG animateTransform avoids CSS origin wobble) */}
                   {isSelected && (
@@ -346,11 +356,20 @@ export const RingMap: React.FC = () => {
             {COLLISION_POINTS.map((ip) => (
               <g
                 key={ip.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`Inspect ${ip.name}: ${ip.desc}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   setSelectedId('lhc');
                 }}
-                className="cursor-pointer group"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedId('lhc');
+                  }
+                }}
+                className="cursor-pointer group focus:outline-none"
               >
                 <circle
                   cx={ip.cx}

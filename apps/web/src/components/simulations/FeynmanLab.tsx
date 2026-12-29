@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   QUANTUM_PARTICLES,
   validateInteractionConservation,
@@ -151,37 +151,11 @@ export const FeynmanLab: React.FC = () => {
   const [sandboxOutgoing, setSandboxOutgoing] = useState<string[]>(['mu-', 'mu+']);
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [isAnimating, setIsAnimating] = useState<boolean>(true);
-  const [pulsePhase, setPulsePhase] = useState<number>(0);
 
   const activePreset = useMemo(
     () => PRESETS.find((p) => p.id === selectedPresetId) || PRESETS[0],
     [selectedPresetId]
   );
-
-  // Smooth SVG propagator & leg packet animation loop (pauses when tab hidden)
-  useEffect(() => {
-    if (reduceMotion || !isAnimating) return;
-    let raf: number;
-    let start: number | null = null;
-    let pageVisible = typeof document !== 'undefined' ? !document.hidden : true;
-    const onVis = () => {
-      pageVisible = typeof document !== 'undefined' ? !document.hidden : true;
-    };
-    document.addEventListener('visibilitychange', onVis);
-    const step = (ts: number) => {
-      if (pageVisible) {
-        if (start === null) start = ts;
-        const elapsed = (ts - start) / 1000;
-        setPulsePhase((elapsed * 0.42) % 1);
-      }
-      raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => {
-      document.removeEventListener('visibilitychange', onVis);
-      cancelAnimationFrame(raf);
-    };
-  }, [reduceMotion, isAnimating]);
 
   const currentIncoming = mode === 'presets' ? activePreset.incoming : sandboxIncoming;
   const currentOutgoing = mode === 'presets' ? activePreset.outgoing : sandboxOutgoing;
@@ -589,19 +563,22 @@ export const FeynmanLab: React.FC = () => {
                     ) : (
                       <>
                         <path
-                          d={buildWavyPath(
-                            v1x,
-                            v1y,
-                            v2x,
-                            v2y,
-                            6,
-                            7,
-                            !reduceMotion && isAnimating && conservation.valid ? pulsePhase * 2 : 0
-                          )}
+                          d={buildWavyPath(v1x, v1y, v2x, v2y, 6, 7, 0)}
                           fill="none"
                           stroke={propColor}
                           strokeWidth="3.5"
-                        />
+                          strokeDasharray={!reduceMotion && isAnimating && conservation.valid ? '10 4' : undefined}
+                        >
+                          {!reduceMotion && isAnimating && conservation.valid && (
+                            <animate
+                              attributeName="stroke-dashoffset"
+                              from="28"
+                              to="0"
+                              dur="0.9s"
+                              repeatCount="indefinite"
+                            />
+                          )}
+                        </path>
                         <text
                           x="240"
                           y="100"
@@ -674,78 +651,120 @@ export const FeynmanLab: React.FC = () => {
                       );
                     })}
 
-                    {/* Glowing Interaction Vertices */}
+                    {/* Glowing Interaction Vertices (Zero-React-Rerender Native SVG Pulses) */}
                     <g filter="url(#feynmanGlow)">
-                      <circle
-                        cx={v1x}
-                        cy={v1y}
-                        r={!reduceMotion && isAnimating && conservation.valid && pulsePhase >= 0.3 && pulsePhase <= 0.44 ? 11 : 7}
-                        fill="#FFE600"
-                        stroke="#000"
-                        strokeWidth="2.5"
-                      />
+                      <circle cx={v1x} cy={v1y} r="7" fill="#FFE600" stroke="#000" strokeWidth="2.5">
+                        {!reduceMotion && isAnimating && conservation.valid && (
+                          <animate
+                            attributeName="r"
+                            values="7;7;11.5;7;7"
+                            keyTimes="0;0.30;0.38;0.48;1"
+                            dur="2.4s"
+                            repeatCount="indefinite"
+                          />
+                        )}
+                      </circle>
                       <circle
                         cx={v2x}
                         cy={v2y}
-                        r={!reduceMotion && isAnimating && conservation.valid && pulsePhase >= 0.6 && pulsePhase <= 0.74 ? 11 : 7}
+                        r="7"
                         fill={conservation.valid ? '#00E5FF' : '#EF4444'}
                         stroke="#000"
                         strokeWidth="2.5"
-                      />
-                    </g>
-
-                    {/* Living Quantum Amplitude Packets along incoming -> mediator -> outgoing legs */}
-                    {!reduceMotion && isAnimating && conservation.valid && (
-                      <>
-                        {pulsePhase < 0.36 &&
-                          currentIncoming.map((id, idx) => {
-                            const yStart = currentIncoming.length === 1 ? 120 : idx === 0 ? 50 : 190;
-                            const u = pulsePhase / 0.36;
-                            const px = 48 + (v1x - 48) * u;
-                            const py = yStart + (v1y - yStart) * u;
-                            return (
-                              <circle
-                                key={`pkt-in-${idx}`}
-                                cx={px}
-                                cy={py}
-                                r="5.5"
-                                fill={id === 'g' ? '#F97316' : '#00E5FF'}
-                                stroke="#FFFFFF"
-                                strokeWidth="1.5"
-                              />
-                            );
-                          })}
-                        {pulsePhase >= 0.34 && pulsePhase <= 0.68 && (
-                          <circle
-                            cx={v1x + (v2x - v1x) * ((pulsePhase - 0.34) / 0.34)}
-                            cy={v1y}
-                            r="6.5"
-                            fill="#FFE600"
-                            stroke="#FFFFFF"
-                            strokeWidth="2"
+                      >
+                        {!reduceMotion && isAnimating && conservation.valid && (
+                          <animate
+                            attributeName="r"
+                            values="7;7;11.5;7;7"
+                            keyTimes="0;0.60;0.68;0.78;1"
+                            dur="2.4s"
+                            repeatCount="indefinite"
                           />
                         )}
-                        {pulsePhase > 0.65 &&
-                          currentOutgoing.map((id, idx) => {
-                            const count = currentOutgoing.length;
-                            const yEnd =
-                              count === 1 ? 120 : count === 2 ? (idx === 0 ? 50 : 190) : idx === 0 ? 40 : idx === 1 ? 120 : 200;
-                            const u = (pulsePhase - 0.65) / 0.35;
-                            const px = v2x + (432 - v2x) * u;
-                            const py = v2y + (yEnd - v2y) * u;
-                            return (
-                              <circle
-                                key={`pkt-out-${idx}`}
-                                cx={px}
-                                cy={py}
-                                r="5.5"
-                                fill={id === 'gamma' ? '#FFE600' : '#A855F7'}
-                                stroke="#FFFFFF"
-                                strokeWidth="1.5"
+                      </circle>
+                    </g>
+
+                    {/* Living Quantum Amplitude Packets (Native SMIL, 0 Hz React updates) */}
+                    {!reduceMotion && isAnimating && conservation.valid && (
+                      <g key={`${currentIncoming.join('-')}-${currentOutgoing.join('-')}`}>
+                        {currentIncoming.map((id, idx) => {
+                          const yStart = currentIncoming.length === 1 ? 120 : idx === 0 ? 50 : 190;
+                          return (
+                            <circle
+                              key={`pkt-in-${idx}`}
+                              r="5.5"
+                              fill={id === 'g' ? '#F97316' : '#00E5FF'}
+                              stroke="#FFFFFF"
+                              strokeWidth="1.5"
+                              opacity="0"
+                            >
+                              <animateMotion
+                                dur="2.4s"
+                                keyPoints="0;1;1"
+                                keyTimes="0;0.36;1"
+                                calcMode="linear"
+                                repeatCount="indefinite"
+                                path={`M 48 ${yStart} L ${v1x} ${v1y}`}
                               />
-                            );
-                          })}
-                      </>
+                              <animate
+                                attributeName="opacity"
+                                values="1;1;0;0"
+                                keyTimes="0;0.35;0.37;1"
+                                dur="2.4s"
+                                repeatCount="indefinite"
+                              />
+                            </circle>
+                          );
+                        })}
+                        <circle r="6.5" fill="#FFE600" stroke="#FFFFFF" strokeWidth="2" opacity="0">
+                          <animateMotion
+                            dur="2.4s"
+                            keyPoints="0;0;1;1"
+                            keyTimes="0;0.34;0.68;1"
+                            calcMode="linear"
+                            repeatCount="indefinite"
+                            path={`M ${v1x} ${v1y} L ${v2x} ${v1y}`}
+                          />
+                          <animate
+                            attributeName="opacity"
+                            values="0;0;1;1;0;0"
+                            keyTimes="0;0.33;0.35;0.67;0.69;1"
+                            dur="2.4s"
+                            repeatCount="indefinite"
+                          />
+                        </circle>
+                        {currentOutgoing.map((id, idx) => {
+                          const count = currentOutgoing.length;
+                          const yEnd =
+                            count === 1 ? 120 : count === 2 ? (idx === 0 ? 50 : 190) : idx === 0 ? 40 : idx === 1 ? 120 : 200;
+                          return (
+                            <circle
+                              key={`pkt-out-${idx}`}
+                              r="5.5"
+                              fill={id === 'gamma' ? '#FFE600' : '#A855F7'}
+                              stroke="#FFFFFF"
+                              strokeWidth="1.5"
+                              opacity="0"
+                            >
+                              <animateMotion
+                                dur="2.4s"
+                                keyPoints="0;0;1"
+                                keyTimes="0;0.65;1"
+                                calcMode="linear"
+                                repeatCount="indefinite"
+                                path={`M ${v2x} ${v2y} L 432 ${yEnd}`}
+                              />
+                              <animate
+                                attributeName="opacity"
+                                values="0;0;1;1"
+                                keyTimes="0;0.64;0.66;1"
+                                dur="2.4s"
+                                repeatCount="indefinite"
+                              />
+                            </circle>
+                          );
+                        })}
+                      </g>
                     )}
                   </>
                 );

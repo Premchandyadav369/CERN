@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   calculateFlashSpeedForce,
@@ -199,9 +199,40 @@ export default function ComparePage() {
   const preset = PRESETS.find((p) => p.id === selectedId) ?? PRESETS[0];
   const [sliderVal, setSliderVal] = useState<number>(preset.defaultVal);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    const pParam = sp.get('preset') as ComparePresetId | null;
+    const vParam = sp.get('val');
+    const matched = PRESETS.find((p) => p.id === pParam);
+    if (matched) {
+      setSelectedId(matched.id);
+      const parsed = vParam !== null ? Number(vParam) : NaN;
+      setSliderVal(
+        Number.isFinite(parsed)
+          ? Math.max(matched.sliderMin, Math.min(matched.sliderMax, parsed))
+          : matched.defaultVal
+      );
+    } else if (vParam !== null) {
+      const parsed = Number(vParam);
+      if (Number.isFinite(parsed)) {
+        setSliderVal(Math.max(PRESETS[0].sliderMin, Math.min(PRESETS[0].sliderMax, parsed)));
+      }
+    }
+  }, []);
+
+  const syncUrl = (id: ComparePresetId, val: number) => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('preset', id);
+    url.searchParams.set('val', String(val));
+    window.history.replaceState(null, '', url.toString());
+  };
+
   const handleSelectPreset = (next: ComparePreset) => {
     setSelectedId(next.id);
     setSliderVal(next.defaultVal);
+    syncUrl(next.id, next.defaultVal);
   };
 
   const rows = useMemo(() => preset.compute(sliderVal), [preset, sliderVal]);
@@ -265,7 +296,11 @@ export default function ComparePage() {
           max={preset.sliderMax}
           step={preset.sliderStep}
           value={sliderVal}
-          onChange={(e) => setSliderVal(Number(e.target.value))}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            setSliderVal(v);
+            syncUrl(selectedId, v);
+          }}
           className="w-full accent-[#00E5FF] cursor-pointer"
         />
         <div className="flex justify-between font-mono text-[10px] text-text-muted tabular-nums">

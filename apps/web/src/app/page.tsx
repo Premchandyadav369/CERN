@@ -10,10 +10,8 @@ export const metadata = buildRouteMetadata({
   absoluteTitle: true,
 });
 import { HeroBeamTunnel } from '@/components/home/HeroBeamTunnel';
-import { SiteOrchestratorStrip } from '@/components/navigation/SiteOrchestratorStrip';
 import { Value } from '@/components/provenance/Value';
 import { InlineMathText } from '@/components/ui/MathFormula';
-import { TechnicalTermDeck } from '@/components/ui/TechTermInfo';
 import { BeginnerWelcomeCard } from '@/components/ui/BeginnerWelcomeCard';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { NumberTicker, GsapStaggerSection, SpotlightMotionCard } from '@/components/motion/CernMotionPrimitives';
@@ -23,6 +21,9 @@ const SectionLoader = () => (
     LOADING INTERACTIVE MODULE...
   </div>
 );
+
+const SiteOrchestratorStrip = dynamic(() => import('@/components/navigation/SiteOrchestratorStrip').then((m) => m.SiteOrchestratorStrip), { loading: SectionLoader });
+const TechnicalTermDeck = dynamic(() => import('@/components/ui/TechTermInfo').then((m) => m.TechnicalTermDeck), { loading: SectionLoader });
 
 const HomeLivePhysicsBench = dynamic(() => import('@/components/home/HomeLivePhysicsBench').then((m) => m.HomeLivePhysicsBench), { loading: SectionLoader });
 const ProtonJourneyStepper = dynamic(() => import('@/components/home/ProtonJourneyStepper').then((m) => m.ProtonJourneyStepper), { loading: SectionLoader });

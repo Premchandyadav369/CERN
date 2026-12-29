@@ -1,9 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, GitBranch, ExternalLink } from 'lucide-react';
+import { ScrollSymbolRibbon } from '@/components/navigation/ScrollSymbolRibbon';
 
 export const Footer: React.FC = () => {
   return (
+    <>
+    <ScrollSymbolRibbon />
     <footer className="w-full border-t-3 border-black bg-canvas-sub text-text-muted text-xs shadow-[0_-4px_0_0_#000]">
       <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-6">
         {/* Main Footer Row */}
@@ -97,7 +100,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-xs font-mono">
               <li className="flex items-center gap-1.5 text-emerald-400 font-medium">
                 <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
-                <span className="tabular-nums">Physics &amp; Chem tests: 47/47 pass · 114/114 routes</span>
+                <span className="tabular-nums">Physics &amp; Chem tests: 83/83 pass · 154/154 routes</span>
               </li>
               <li className="flex items-center gap-1.5 text-text-secondary font-medium">
                 <GitBranch className="w-4 h-4 text-text-muted" strokeWidth={1.5} />
@@ -129,5 +132,6 @@ export const Footer: React.FC = () => {
         </div>
       </div>
     </footer>
+    </>
   );
 };

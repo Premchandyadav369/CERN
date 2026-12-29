@@ -6,6 +6,7 @@ import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
+import { UniverseEmblem, type EmblemId } from '@/components/ui/UniverseEmblems';
 import { useGlobalStore } from '@/lib/store';
 import {
   drawAdditiveGlowDot,
@@ -75,6 +76,31 @@ type McuTab =
   | 'tva-intake'
   | 'monopole-arena'
   | 'bifrost-rays';
+
+const MCU_EMBLEM_MAP: Partial<Record<McuTab, EmblemId>> = {
+  'pym-particles': 'pym-nested',
+  stormbreaker: 'stormbreaker-axe',
+  'falcon-wings': 'falcon-delta',
+  'war-machine': 'war-reticle',
+  'avengers-quantum': 'mobius-loop',
+  'wakanda-tech': 'panther-slash',
+  'spider-web': 'spider-web',
+  'sling-ring': 'sling-portal',
+  'silver-surfer': 'cosmic-board',
+  'cyclops-optic': 'optic-visor',
+  'wolverine-adamantium': 'triple-claws',
+  'scarlet-witch': 'chaos-hex',
+  'quicksilver-mach': 'mach-chevron',
+  'captain-marvel': 'binary-star',
+  helicarrier: 'quad-rotor',
+  'doc-ock-fusion': 'fusion-arms',
+  vibranium: 'shield-rings',
+  'thor-lightning': 'lightning-bolt',
+  'hulk-gamma': 'radiation',
+  'quantum-zoom': 'atom-orbital',
+  'mirror-dimensions': 'black-hole',
+  'bifrost-rays': 'lhc-ring',
+};
 
 const MCU_TABS: { id: McuTab; hero: string; label: string; group: 'native' | 'tech' | 'pack2' | 'cern-suite'; icon: LucideIcon }[] = [
   { id: 'pym-particles', hero: 'Ant-Man / Wasp', label: 'Pym Particles & Shrink Physics', group: 'tech', icon: Minimize2 },
@@ -791,8 +817,12 @@ export const AvengersMcuHub: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 text-[10px] opacity-85">
-                  <span className="inline-flex items-center gap-1">
-                    <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                  <span className="inline-flex items-center gap-1.5">
+                    {MCU_EMBLEM_MAP[t.id] ? (
+                      <UniverseEmblem id={MCU_EMBLEM_MAP[t.id]!} className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                    )}
                     <span>{t.hero}</span>
                   </span>
                   {t.group === 'native' && !active && (

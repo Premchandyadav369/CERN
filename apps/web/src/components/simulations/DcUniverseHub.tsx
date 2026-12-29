@@ -20,32 +20,23 @@ import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
 import { observeOffscreenVisibility, setupHiDpiCanvas } from '@/lib/cernVisuals';
 import { renderDcUniverseFrame } from './dcUniverseRenderer2D';
+import { UniverseEmblem, type EmblemId } from '@/components/ui/UniverseEmblems';
 import {
-  Atom,
   CloudLightning,
-  Cpu,
   Pause,
   Play,
-  Radiation,
-  Shield,
-  Sparkles,
-  Sun,
-  Waves,
-  Wind,
-  Zap,
-  type LucideIcon,
 } from 'lucide-react';
 
-const DC_TABS: { id: DcTechId; hero: string; label: string; accent: string; icon: LucideIcon; analogy: string; tex: string }[] = [
-  { id: 'flash-imp', hero: 'The Flash', label: 'Speed Force & Infinite Mass Punch', accent: '#FFE600', icon: Zap, analogy: 'Approaching light speed makes relativistic mass energy (γmc²) skyrocket while your own wristwatch slows down (time dilation)!', tex: 'E = \\gamma mc^2, \\qquad \\tau = \\frac{t}{\\gamma}, \\qquad p = \\gamma m v' },
-  { id: 'superman-solar', hero: 'Superman', label: 'Solar Spectrum & Heat Vision', accent: '#60A5FA', icon: Sun, analogy: 'Hotter stars peak at shorter, higher-energy wavelengths (Wien’s Law): blue giants pack far more energy per photon than red Krypton!', tex: '\\lambda_{\\max} = \\frac{b}{T}, \\qquad E_\\gamma = \\frac{hc}{\\lambda}' },
-  { id: 'batman-cape', hero: 'Batman', label: 'Memory-Cloth Cape & Grapple', accent: '#FBBF24', icon: Wind, analogy: 'Locking memory cloth stiff turns Batman’s cape into an airfoil wing; higher L/D glides farther and cuts sink speed safely.', tex: 'L/D = \\frac{C_L}{C_D}, \\qquad T = mg + \\frac{mv^2}{r}' },
-  { id: 'green-lantern', hero: 'Green Lantern', label: 'Hard-Light 300 MW/N Force', accent: '#22C55E', icon: Sparkles, analogy: 'Light carries momentum — so pushing back with just 1 Newton of solid light beam takes ~300 megawatts of laser power!', tex: 'F = \\frac{P}{c} \\implies P = 300\\text{ MW per N}' },
-  { id: 'cyborg-boom', hero: 'Cyborg', label: 'Mother Box Boom Tube & EMP', accent: '#C084FC', icon: Cpu, analogy: 'Boom tubes model traversable wormhole throats while thick conductive armor acts as a Faraday shield blocking EMP surges.', tex: 'S_E\\,[\\text{dB}] \\propto \\frac{d}{\\delta}, \\qquad E \\propto r_{\\text{throat}}^2' },
-  { id: 'aquaman-trench', hero: 'Aquaman', label: 'Mariana Trench Pressure & Sonar', accent: '#06B6D4', icon: Waves, analogy: 'Every 10 meters underwater adds ~1 atmosphere! At 11,000 m deep, seawater crushes hulls at over 1,100 bar.', tex: 'P = P_0 + \\rho g h, \\qquad c_s \\approx 1480 + 0.017h' },
-  { id: 'wonder-woman', hero: 'Wonder Woman', label: 'Lasso Wave & Bracelet Deflect', accent: '#FACC15', icon: Shield, analogy: 'Pulling a taut lasso tight raises transverse wave speed (√T/μ), while spreading impact over more ms cuts peak shock force.', tex: 'v = \\sqrt{\\frac{T}{\\mu}}, \\qquad J = F\\Delta t' },
-  { id: 'dr-manhattan', hero: 'Dr. Manhattan', label: 'Blue Cherenkov Glow & Ionization', accent: '#38BDF8', icon: Atom, analogy: 'Nothing beats light in vacuum — but inside air or water (n > 1), fast charged particles emit eerie electric-blue Cherenkov light!', tex: '\\cos\\theta_C = \\frac{1}{n\\beta}, \\qquad \\beta > \\frac{1}{n}' },
-  { id: 'kryptonite-decay', hero: 'Kryptonite', label: 'Radioactive Decay & Pb Shield', accent: '#4ADE80', icon: Radiation, analogy: 'Radiation weakens fast with distance (inverse-square 1/r²) and lead shielding slices intensity in half every 1.4 cm!', tex: 'D(r,x) \\propto \\frac{2^{-x/x_{1/2}}}{r^2}' },
+const DC_TABS: { id: DcTechId; hero: string; label: string; accent: string; emblem: EmblemId; analogy: string; tex: string }[] = [
+  { id: 'flash-imp', hero: 'The Flash', label: 'Speed Force & Infinite Mass Punch', accent: '#FFE600', emblem: 'speed-bolt', analogy: 'Approaching light speed makes relativistic mass energy (γmc²) skyrocket while your own wristwatch slows down (time dilation)!', tex: 'E = \\gamma mc^2, \\qquad \\tau = \\frac{t}{\\gamma}, \\qquad p = \\gamma m v' },
+  { id: 'superman-solar', hero: 'Superman', label: 'Solar Spectrum & Heat Vision', accent: '#60A5FA', emblem: 'solar-diamond', analogy: 'Hotter stars peak at shorter, higher-energy wavelengths (Wien’s Law): blue giants pack far more energy per photon than red Krypton!', tex: '\\lambda_{\\max} = \\frac{b}{T}, \\qquad E_\\gamma = \\frac{hc}{\\lambda}' },
+  { id: 'batman-cape', hero: 'Batman', label: 'Memory-Cloth Cape & Grapple', accent: '#FBBF24', emblem: 'stealth-wing', analogy: 'Locking memory cloth stiff turns Batman’s cape into an airfoil wing; higher L/D glides farther and cuts sink speed safely.', tex: 'L/D = \\frac{C_L}{C_D}, \\qquad T = mg + \\frac{mv^2}{r}' },
+  { id: 'green-lantern', hero: 'Green Lantern', label: 'Hard-Light 300 MW/N Force', accent: '#22C55E', emblem: 'lantern-band', analogy: 'Light carries momentum — so pushing back with just 1 Newton of solid light beam takes ~300 megawatts of laser power!', tex: 'F = \\frac{P}{c} \\implies P = 300\\text{ MW per N}' },
+  { id: 'cyborg-boom', hero: 'Cyborg', label: 'Mother Box Boom Tube & EMP', accent: '#C084FC', emblem: 'boom-vortex', analogy: 'Boom tubes model traversable wormhole throats while thick conductive armor acts as a Faraday shield blocking EMP surges.', tex: 'S_E\\,[\\text{dB}] \\propto \\frac{d}{\\delta}, \\qquad E \\propto r_{\\text{throat}}^2' },
+  { id: 'aquaman-trench', hero: 'Aquaman', label: 'Mariana Trench Pressure & Sonar', accent: '#06B6D4', emblem: 'ocean-trident', analogy: 'Every 10 meters underwater adds ~1 atmosphere! At 11,000 m deep, seawater crushes hulls at over 1,100 bar.', tex: 'P = P_0 + \\rho g h, \\qquad c_s \\approx 1480 + 0.017h' },
+  { id: 'wonder-woman', hero: 'Wonder Woman', label: 'Lasso Wave & Bracelet Deflect', accent: '#FACC15', emblem: 'lasso-knot', analogy: 'Pulling a taut lasso tight raises transverse wave speed (√T/μ), while spreading impact over more ms cuts peak shock force.', tex: 'v = \\sqrt{\\frac{T}{\\mu}}, \\qquad J = F\\Delta t' },
+  { id: 'dr-manhattan', hero: 'Dr. Manhattan', label: 'Blue Cherenkov Glow & Ionization', accent: '#38BDF8', emblem: 'hydrogen-mark', analogy: 'Nothing beats light in vacuum — but inside air or water (n > 1), fast charged particles emit eerie electric-blue Cherenkov light!', tex: '\\cos\\theta_C = \\frac{1}{n\\beta}, \\qquad \\beta > \\frac{1}{n}' },
+  { id: 'kryptonite-decay', hero: 'Kryptonite', label: 'Radioactive Decay & Pb Shield', accent: '#4ADE80', emblem: 'crystal-shard', analogy: 'Radiation weakens fast with distance (inverse-square 1/r²) and lead shielding slices intensity in half every 1.4 cm!', tex: 'D(r,x) \\propto \\frac{2^{-x/x_{1/2}}}{r^2}' },
 ];
 
 export const DcUniverseHub: React.FC = () => {
@@ -146,7 +137,6 @@ export const DcUniverseHub: React.FC = () => {
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs font-mono">
           {DC_TABS.map((t) => {
-            const Icon = t.icon;
             const active = t.id === tab;
             return (
               <button
@@ -158,8 +148,8 @@ export const DcUniverseHub: React.FC = () => {
                 }`}
                 style={active ? { backgroundColor: t.accent } : undefined}
               >
-                <span className="inline-flex items-center gap-1 text-[10px] opacity-90">
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="inline-flex items-center gap-1.5 text-[10px] opacity-95">
+                  <UniverseEmblem id={t.emblem} className="w-4 h-4 shrink-0" />
                   <span>{t.hero}</span>
                 </span>
                 <span className="text-[11px] leading-tight">{t.label}</span>
@@ -230,7 +220,7 @@ export const DcUniverseHub: React.FC = () => {
         <div className="lg:col-span-7 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-3">
           <div className="flex items-center justify-between border-b border-black pb-2 text-xs font-mono">
             <span className="text-white font-semibold flex items-center gap-1.5">
-              <activeMeta.icon className="w-3.5 h-3.5" style={{ color: activeMeta.accent }} />
+              <UniverseEmblem id={activeMeta.emblem} className="w-4 h-4" />
               <span>{activeMeta.hero}: {activeMeta.label}</span>
             </span>
             <button type="button" onClick={() => setIsPlaying((p) => !p)} className="px-2.5 py-1 bg-canvas-sub hover:bg-canvas-raised text-white border border-black cursor-pointer inline-flex items-center gap-1">

@@ -20,6 +20,7 @@ import {
 } from '@cern-x/sim-core';
 import { useGlobalStore } from '@/lib/store';
 import { MathFormula } from '@/components/ui/MathFormula';
+import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MasteryTracksBanner } from '@/components/learn/MasteryTracksBanner';
 import { playDiscoveryChime, playTemPadClick } from '@/lib/sonifier';
 import {
@@ -553,6 +554,15 @@ export const PhysicsChallengesArena: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <Eli5Card
+        title="ELI5: How the Physics Challenges & 150s Mission Exam Work"
+        analogy="Think of this arena like a flight simulator check-ride for particle physicists and rocket engineers! Every slider changes a real physics equation—hit the safe magnetic field, fusion ignition, or Starship catch zone to earn Beam Credits and unlock your Operator Certificate."
+        keyPoints={[
+          'All 12 challenges are checked live against @cern-x/sim-core — zero hardcoded answers.',
+          'Toggle 101 / BSc / PhD in the top bar anytime if you want simpler hints or full research equations.',
+        ]}
+        citationLabel="Live @cern-x/sim-core Constraint Verifier"
+      />
       {/* Header + Filter Strip */}
       <div className="p-4 bg-canvas-sub border-3 border-black shadow-[5px_5px_0px_#FFE600] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">

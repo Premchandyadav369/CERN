@@ -17,6 +17,8 @@ import {
   Zap,
   SlidersHorizontal,
   BookOpen,
+  Menu,
+  X,
 } from 'lucide-react';
 import { AppLogo } from '@/components/ui/AppLogo';
 import { playTemPadClick } from '@/lib/sonifier';
@@ -27,12 +29,24 @@ const LEVEL_OPTIONS: { id: UserLevel; shortLabel: string; fullLabel: string }[] 
   { id: 'RESEARCHER', shortLabel: 'PhD', fullLabel: 'Researcher Equations' },
 ];
 
+interface NavLinkItem {
+  href: string;
+  label: string;
+  hint?: string;
+}
+
+interface NavColumn {
+  heading: string;
+  accent: string;
+  items: NavLinkItem[];
+}
+
 interface NavGroup {
   id: string;
   label: string;
   href: string;
   matches: string[];
-  subLinks?: { href: string; label: string }[];
+  columns?: NavColumn[];
 }
 
 const NAV_GROUPS: NavGroup[] = [
@@ -41,9 +55,15 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Overview',
     href: '/',
     matches: ['/', '/portfolio'],
-    subLinks: [
-      { href: '/', label: 'Control Center Overview' },
-      { href: '/portfolio', label: 'CERN Recruiter & Tech Dossier' },
+    columns: [
+      {
+        heading: 'Platform',
+        accent: '#00E5FF',
+        items: [
+          { href: '/', label: 'Control Center Home', hint: 'Hero beamline & live physics bench' },
+          { href: '/portfolio', label: 'Technical Dossier', hint: 'Benchmarks, resume brief & proof' },
+        ],
+      },
     ],
   },
   {
@@ -51,22 +71,34 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Accelerators',
     href: '/accelerators',
     matches: ['/accelerators', '/engineering', '/projects'],
-    subLinks: [
-      { href: '/accelerators', label: 'Accelerator Complex' },
-      { href: '/engineering', label: 'Cryo, Vacuum & RF' },
-      { href: '/projects', label: '3D Tunnel & 22 Projects' },
+    columns: [
+      {
+        heading: 'Collider Engineering',
+        accent: '#00E5FF',
+        items: [
+          { href: '/accelerators', label: 'Accelerator Complex', hint: 'Linac4 → LHC → FCC & Parton PDFs' },
+          { href: '/engineering', label: 'Cryo, Vacuum & RF', hint: '1.9 K magnets & cavities' },
+          { href: '/projects', label: '3D Tunnel & 22 Projects', hint: 'Geneva underground atlas' },
+        ],
+      },
     ],
   },
   {
     id: 'detectors',
-    label: 'Detectors & Data',
+    label: 'Detectors',
     href: '/detectors',
     matches: ['/detectors', '/experiments', '/open-data', '/research'],
-    subLinks: [
-      { href: '/detectors', label: '3D Detector Twins' },
-      { href: '/research', label: 'All CERN Research (Up to Today)' },
-      { href: '/experiments', label: 'Experiments (ATLAS–QTI)' },
-      { href: '/open-data', label: 'Real CERN Open Data' },
+    columns: [
+      {
+        heading: 'Detectors & Research',
+        accent: '#00FF66',
+        items: [
+          { href: '/detectors', label: '3D Detector Twins', hint: 'ATLAS & CMS layered cutaways' },
+          { href: '/research', label: 'CERN Research (2026+)', hint: 'Run 3, HL-LHC, FCC & arXiv' },
+          { href: '/experiments', label: 'Experiments (ATLAS–QTI)', hint: 'Collaborations & physics scope' },
+          { href: '/open-data', label: 'Real CERN Open Data', hint: '13 TeV dimuon & diphoton peaks' },
+        ],
+      },
     ],
   },
   {
@@ -74,27 +106,53 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Simulations',
     href: '/simulations',
     matches: ['/simulations', '/future-tech', '/frontiers', '/ai-lab', '/computing'],
-    subLinks: [
-      { href: '/simulations', label: '42 Interactive Physics & Chem Hubs' },
-      { href: '/frontiers', label: '12 Unsolved Science & Breakthroughs' },
-      { href: '/simulations?module=applied-frontier', label: 'Applied Spin-Offs, Cryo-Quantum & GW' },
-      { href: '/simulations?module=cern-partners', label: 'CERN Partners, BL4S & Competitions' },
-      { href: '/future-tech', label: 'Future Space Habitats & Megastructures (2D)' },
-      { href: '/simulations?module=chemistry-lab', label: 'Chemistry Suite (Acids, VSEPR, Redox)' },
-      { href: '/simulations?module=planetary-survival', label: 'Planet Suit Survival & ISRU (H₂O/O₂/H₂)' },
-      { href: '/simulations?module=physics-playground', label: 'Interactive Playground (6 Toys)' },
-      { href: '/simulations?module=mission-exam', label: 'Challenges & 150s Exam' },
-      { href: '/simulations?module=cern-frontiers', label: 'CERN Frontiers (FASER/SHiP/g-2)' },
-      { href: '/simulations?module=event-player', label: 'Run 3 / HL-LHC Event Player' },
-      { href: '/simulations?module=quantum-nuclear', label: 'Quantum, ITER Fusion & PET' },
-      { href: '/simulations?module=space-missions', label: 'Mars Porkchop, Moon & JWST' },
-      { href: '/simulations?module=waves-earth', label: 'Fourier, Chaos & Earth CFD' },
-      { href: '/simulations?module=solar-system', label: 'Solar System Simulator (NASA)' },
-      { href: '/simulations?module=rocket-aero&sub=landing', label: 'Starship Catch & Booster Landing' },
-      { href: '/simulations?module=rocket-aero', label: 'Rockets & Propellant Test Stand' },
-      { href: '/simulations?module=universe-laws', label: 'Black Holes, Wormholes & Space' },
-      { href: '/ai-lab', label: 'AI TriggerMind & Copilot' },
-      { href: '/computing', label: 'WLCG Computing Grid' },
+    columns: [
+      {
+        heading: 'CERN & Colliders',
+        accent: '#00E5FF',
+        items: [
+          { href: '/simulations', label: 'All 43 Physics Hubs', hint: 'Complete simulation directory' },
+          { href: '/simulations?module=cern-frontiers', label: 'FASER, SHiP, NA62 & g−2', hint: 'Forward & precision labs' },
+          { href: '/simulations?module=cern-partners', label: 'BL4S, SESAME, LUXE & DUNE', hint: 'Partner labs & competitions' },
+          { href: '/simulations?module=event-player', label: 'Run 3 / HL-LHC Player', hint: 'Live collision event stream' },
+          { href: '/ai-lab', label: 'AI TriggerMind Lab', hint: 'Browser ML trigger inference' },
+          { href: '/computing', label: 'WLCG Computing Grid', hint: 'Tier-0/1/2 exascale routing' },
+        ],
+      },
+      {
+        heading: 'Quantum, Fusion & Chem',
+        accent: '#00FF66',
+        items: [
+          { href: '/simulations?module=quantum-nuclear', label: 'Quantum, ITER & Binding', hint: 'Bloch, BEC, ⁵⁶Fe & fusion' },
+          { href: '/simulations?module=applied-frontier', label: 'FLASH, Cryo-Q & LIGO', hint: 'Medical, qubits & GW waves' },
+          { href: '/frontiers', label: '12 Unsolved Mysteries', hint: 'Quantum gravity to Riemann' },
+          { href: '/simulations?module=chemistry-lab', label: '9-in-1 Chemistry Suite', hint: 'pH, VSEPR, Redox & spectra' },
+          { href: '/simulations?module=waves-earth', label: 'Fourier, Chaos & CFD', hint: 'Lorenz, seismic & airfoils' },
+        ],
+      },
+      {
+        heading: 'Space & Future Tech',
+        accent: '#FBBF24',
+        items: [
+          { href: '/future-tech', label: 'Future Space Habitats', hint: 'O’Neill, Dyson & elevators' },
+          { href: '/simulations?module=solar-system', label: 'Solar System Orrery', hint: 'NASA JPL planetary orbits' },
+          { href: '/simulations?module=space-missions', label: 'Mars, Moon & JWST', hint: 'Porkchop C3 & Artemis' },
+          { href: '/simulations?module=planetary-survival', label: 'Suit Survival & ISRU', hint: 'H₂O / O₂ / H₂ reactors' },
+          { href: '/simulations?module=rocket-aero&sub=landing', label: 'Starship Catch & Landing', hint: 'Booster aero & propulsion' },
+          { href: '/simulations?module=universe-laws', label: 'Black Holes & Warp', hint: 'Schwarzschild & Alcubierre' },
+        ],
+      },
+      {
+        heading: 'Marvel, DC & Play',
+        accent: '#C084FC',
+        items: [
+          { href: '/simulations?module=mcu-avengers', label: 'Avengers & MCU (26 Labs)', hint: 'Pym, Stormbreaker, Spider-Man…' },
+          { href: '/simulations?module=dc-universe', label: 'DC Physics Hub (9 Labs)', hint: 'Flash, Superman, Lantern…' },
+          { href: '/simulations?module=stark-arc-reactor', label: 'Stark Arc Reactor Lab', hint: 'Fusion core & repulsor physics' },
+          { href: '/simulations?module=physics-playground', label: '6 Direct-Play Sandboxes', hint: 'Cyclotron, golf & ripple tank' },
+          { href: '/simulations?module=mission-exam', label: '150s Exam & Challenges', hint: 'Earn Beam Credits & cert' },
+        ],
+      },
     ],
   },
   {
@@ -108,13 +166,17 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Learn',
     href: '/learn',
     matches: ['/learn', '/methodology', '/brand', '/about'],
-    subLinks: [
-      { href: '/learn', label: 'Glossary & Particles' },
-      { href: '/research', label: 'All CERN Research (2026+)' },
-      { href: '/methodology', label: 'Methodology & Equations' },
-      { href: '/portfolio', label: 'CERN Technical Dossier' },
-      { href: '/brand', label: 'Logo & App Icons' },
-      { href: '/about', label: 'Governance & Sources' },
+    columns: [
+      {
+        heading: 'Knowledge & Docs',
+        accent: '#FFE600',
+        items: [
+          { href: '/learn', label: 'Glossary & 19 Formulas', hint: '51 terms · ELI5 to PhD' },
+          { href: '/methodology', label: 'Methodology & Solver', hint: 'Verification & KaTeX specs' },
+          { href: '/brand', label: 'Logo & App Icons', hint: 'Minimal SVG brand studio' },
+          { href: '/about', label: 'Governance & Sources', hint: 'Integrity & non-affiliation' },
+        ],
+      },
     ],
   },
 ];
@@ -141,23 +203,68 @@ export const TopBar: React.FC = () => {
   const toggleCompanion = useGlobalStore((s) => s.toggleCompanion);
   const setCommandPaletteOpen = useGlobalStore((s) => s.setCommandPaletteOpen);
 
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [lhcStatusOpen, setLhcStatusOpen] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
-  const controlsRef = useRef<HTMLDivElement | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [currentSearch, setCurrentSearch] = useState('');
+
+  const headerRef = useRef<HTMLElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     hydrateBets();
   }, [hydrateBets]);
 
   useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (controlsRef.current && !controlsRef.current.contains(e.target as Node)) {
+    if (typeof window !== 'undefined') setCurrentSearch(window.location.search);
+    setOpenMenuId(null);
+    setMobileOpen(false);
+    setControlsOpen(false);
+    setLhcStatusOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
         setControlsOpen(false);
+        setLhcStatusOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenMenuId(null);
+        setControlsOpen(false);
+        setLhcStatusOpen(false);
+        setMobileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onKey);
+    };
   }, []);
+
+  const scheduleClose = () => {
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => setOpenMenuId(null), 160);
+  };
+
+  const openMenu = (id: string) => {
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    setOpenMenuId(id);
+    setControlsOpen(false);
+    setLhcStatusOpen(false);
+  };
+
+  const isLinkActive = (href: string): boolean => {
+    const [path, query] = href.split('?');
+    if (!query) return pathname === path && (!currentSearch || path !== '/simulations');
+    return pathname === path && currentSearch.includes(query);
+  };
 
   const activeGroup =
     NAV_GROUPS.find((g) =>
@@ -165,68 +272,79 @@ export const TopBar: React.FC = () => {
     ) || NAV_GROUPS[0];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b-2 border-black bg-canvas/95 backdrop-blur-md shadow-[0_3px_0_0_#000]">
-      {/* Primary Brand, 6-Pillar Navigation & Focused Controls */}
-      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2 px-3 lg:px-5 h-14 overflow-visible">
-        {/* Left: Final PARTON Logo + Wordmark + LHC Status */}
-        <div className="flex items-center gap-2 shrink-0">
-          <Link href="/" className="flex items-center gap-2 group shrink-0">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#060A12]/92 backdrop-blur-xl shadow-[0_6px_24px_rgba(0,0,0,0.45)]"
+    >
+      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 px-4 lg:px-6 h-14">
+        {/* Left: Brand Wordmark + LHC Live Telemetry Chip */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
             <AppLogo size={26} variant="minimal" />
-            <span className="font-display font-semibold text-[15px] tracking-tight text-white">
-              PARTON
-            </span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-display font-bold text-[16px] tracking-[0.06em] text-white group-hover:text-cern-cyan transition-colors">
+                PARTON
+              </span>
+              <span className="hidden 2xl:inline font-mono text-[9px] uppercase tracking-[0.18em] text-text-muted">
+                Lab
+              </span>
+            </div>
           </Link>
 
-          <div className="relative hidden 2xl:block">
+          <div className="relative hidden xl:block">
             <button
               type="button"
-              onClick={() => setLhcStatusOpen((o) => !o)}
+              onClick={() => {
+                setLhcStatusOpen((o) => !o);
+                setControlsOpen(false);
+                setOpenMenuId(null);
+              }}
               aria-expanded={lhcStatusOpen}
-              className="flex items-center gap-1.5 px-2 py-1 bg-canvas-surface hover:bg-canvas-raised border border-black text-[11px] font-mono text-emerald-400 font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 tabular-nums"
-              title="View LHC Run 3 Nominal Cycle Telemetry"
+              className="flex items-center gap-1.5 px-2 py-1 bg-[#0B1324] hover:bg-[#121D34] border border-emerald-500/30 text-[10px] font-mono text-emerald-400 font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums"
+              title="LHC Run 3 Nominal Cycle Telemetry"
             >
-              <span className="w-1.5 h-1.5 bg-emerald-400" aria-hidden="true" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
               <span>6.8 TeV</span>
-              <ChevronDown className="w-3 h-3 text-text-muted" strokeWidth={1.5} />
+              <ChevronDown className="w-2.5 h-2.5 text-text-muted" strokeWidth={2} />
             </button>
 
             {lhcStatusOpen && (
-              <div className="absolute left-0 top-full mt-2 w-72 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] p-3 text-xs font-mono space-y-2 z-50">
-                <div className="flex items-center justify-between border-b border-black pb-1.5">
+              <div className="absolute left-0 top-full mt-2.5 w-72 bg-[#0B1220] border-2 border-black shadow-[5px_5px_0px_#000] p-3.5 text-xs font-mono space-y-2.5 z-50">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="font-semibold text-white flex items-center gap-1.5">
-                    <Activity className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.5} />
+                    <Activity className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.75} />
                     CERN Run 3 → LS3 Era
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.5 bg-emerald-400 text-black font-semibold">
+                  <span className="text-[10px] px-1.5 py-0.5 bg-emerald-400 text-black font-bold">
                     ~550 fb⁻¹
                   </span>
                 </div>
-                <div className="space-y-1 text-[11px] tabular-nums">
+                <div className="space-y-1.5 text-[11px] tabular-nums">
                   <div className="flex justify-between">
-                    <span className="text-text-muted">Run 3 Energy √s:</span>
-                    <span className="text-cern-cyan font-medium">13.6 TeV (2×6.8)</span>
+                    <span className="text-text-muted">Run 3 Energy √s</span>
+                    <span className="text-cern-cyan font-semibold">13.6 TeV</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-text-muted">Current Upgrade:</span>
-                    <span className="text-white">LS3 Nb₃Sn → 2030 HL-LHC</span>
+                    <span className="text-text-muted">Upgrade Path</span>
+                    <span className="text-white">LS3 Nb₃Sn → HL-LHC</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-text-muted">Cryostat bath temp:</span>
-                    <span className="text-cern-cyan font-medium">1.90 K (He-II)</span>
+                    <span className="text-text-muted">Cryostat Bath</span>
+                    <span className="text-cern-cyan font-semibold">1.90 K (He-II)</span>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 pt-1">
                   <Link
                     href="/simulations?module=lhc-fill"
                     onClick={() => setLhcStatusOpen(false)}
-                    className="block text-center py-1.5 bg-cern-cyan hover:bg-[#5df0ff] text-black font-semibold border border-black text-[11px] transition-colors duration-150"
+                    className="block text-center py-1.5 bg-cern-cyan hover:bg-[#5df0ff] text-black font-semibold border border-black text-[11px]"
                   >
                     24h Fill Lab
                   </Link>
                   <Link
                     href="/research"
                     onClick={() => setLhcStatusOpen(false)}
-                    className="block text-center py-1.5 bg-canvas-raised hover:bg-black text-white font-semibold border border-black text-[11px] transition-colors duration-150"
+                    className="block text-center py-1.5 bg-canvas-raised hover:bg-black text-white font-semibold border border-black text-[11px]"
                   >
                     2026+ Research
                   </Link>
@@ -236,39 +354,124 @@ export const TopBar: React.FC = () => {
           </div>
         </div>
 
-        {/* Center: Clean 6-Pillar Desktop Navigation */}
-        <nav aria-label="Primary" className="hidden lg:flex items-center gap-0.5 xl:gap-1 font-mono min-w-0">
+        {/* Center: Clean Inter Primary Navigation with Structured Mega-Menus */}
+        <nav aria-label="Primary" className="hidden lg:flex items-center gap-1 font-sans min-w-0">
           {NAV_GROUPS.map((group) => {
             const isActive = activeGroup.id === group.id;
+            const isOpen = openMenuId === group.id;
+            const hasMenu = Boolean(group.columns?.length);
+            const isMega = (group.columns?.length ?? 0) > 1;
+
             return (
-              <Link
+              <div
                 key={group.id}
-                href={group.href}
-                aria-current={isActive ? 'page' : undefined}
-                className={`whitespace-nowrap px-2 xl:px-2.5 py-1.5 text-[11px] xl:text-xs font-medium border transition-colors duration-150 ${
-                  isActive
-                    ? 'bg-canvas-raised border-cern-cyan text-white'
-                    : 'border-transparent text-text-secondary hover:text-white hover:bg-canvas-surface'
-                }`}
+                className="relative"
+                onMouseEnter={() => hasMenu && openMenu(group.id)}
+                onMouseLeave={() => hasMenu && scheduleClose()}
               >
-                {group.label}
-              </Link>
+                <div className="flex items-center">
+                  <Link
+                    href={group.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => setOpenMenuId(null)}
+                    className={`relative whitespace-nowrap px-3 py-2 text-[13px] font-medium tracking-[-0.01em] transition-colors flex items-center gap-1 ${
+                      isActive
+                        ? 'text-white'
+                        : 'text-text-secondary hover:text-white'
+                    }`}
+                  >
+                    <span>{group.label}</span>
+                    {hasMenu && (
+                      <ChevronDown
+                        className={`w-3 h-3 text-text-muted transition-transform duration-150 ${isOpen ? 'rotate-180 text-cern-cyan' : ''}`}
+                        strokeWidth={2}
+                      />
+                    )}
+                    {isActive && (
+                      <span
+                        className="absolute left-3 right-3 -bottom-[11px] h-[2px] bg-cern-cyan shadow-[0_0_8px_#00E5FF]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Link>
+                </div>
+
+                {/* Dropdown / 4-Column Mega-Menu */}
+                {hasMenu && isOpen && (
+                  <div
+                    role="menu"
+                    onMouseEnter={() => openMenu(group.id)}
+                    onMouseLeave={scheduleClose}
+                    className={`absolute top-full mt-2.5 bg-[#09101E]/98 backdrop-blur-xl border-2 border-black shadow-[6px_6px_0px_#000] p-4 z-50 ${
+                      isMega
+                        ? 'left-1/2 -translate-x-1/2 w-[min(92vw,920px)] grid grid-cols-2 lg:grid-cols-4 gap-5'
+                        : 'left-0 w-72 space-y-2'
+                    }`}
+                  >
+                    {group.columns!.map((col) => (
+                      <div key={col.heading} className="space-y-2">
+                        <div className="flex items-center gap-1.5 border-b border-white/10 pb-1.5">
+                          <span
+                            className="w-1.5 h-1.5 shrink-0"
+                            style={{ backgroundColor: col.accent }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className="font-mono text-[10px] font-bold uppercase tracking-[0.12em]"
+                            style={{ color: col.accent }}
+                          >
+                            {col.heading}
+                          </span>
+                        </div>
+                        <ul className="space-y-0.5">
+                          {col.items.map((item) => {
+                            const subActive = isLinkActive(item.href);
+                            return (
+                              <li key={item.href}>
+                                <Link
+                                  href={item.href}
+                                  role="menuitem"
+                                  onClick={() => setOpenMenuId(null)}
+                                  className={`block px-2 py-1.5 transition-colors border-l-2 ${
+                                    subActive
+                                      ? 'bg-white/5 border-cern-cyan text-white'
+                                      : 'border-transparent text-text-secondary hover:text-white hover:bg-white/[0.04] hover:border-white/30'
+                                  }`}
+                                >
+                                  <span className="block text-[12.5px] font-medium leading-snug">
+                                    {item.label}
+                                  </span>
+                                  {item.hint && (
+                                    <span className="block text-[10.5px] text-text-muted leading-tight mt-0.5">
+                                      {item.hint}
+                                    </span>
+                                  )}
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>
 
-        {/* Right: Focused Utility Controls */}
-        <div className="flex items-center gap-1 xl:gap-1.5 shrink-0">
+        {/* Right: Focused, Balanced Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
           {/* Search ⌘K */}
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
-            className="flex items-center gap-1 px-2 py-1 text-xs font-mono font-medium bg-canvas-surface hover:bg-canvas-raised border-2 border-black shadow-[2px_2px_0px_#000] text-text-secondary hover:text-white transition-colors duration-150 cursor-pointer"
-            title="Search pages, particles, datasets (Ctrl+K)"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-sans font-medium bg-[#0D1628] hover:bg-[#142038] border border-white/15 text-text-secondary hover:text-white transition-colors cursor-pointer"
+            title="Search labs, formulas & particles (Ctrl+K)"
           >
-            <Search className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
+            <Search className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.75} />
             <span className="hidden xl:inline">Search</span>
-            <kbd className="hidden 2xl:inline-block px-1 bg-black border border-white/15 text-[10px] text-text-muted">
+            <kbd className="hidden 2xl:inline-block px-1 py-0.5 bg-black/70 border border-white/15 font-mono text-[9.5px] text-text-muted leading-none">
               ⌘K
             </kbd>
           </button>
@@ -277,16 +480,16 @@ export const TopBar: React.FC = () => {
           <div
             role="group"
             aria-label="Physics depth level"
-            className="hidden sm:flex items-center p-0.5 bg-canvas-surface border-2 border-black shadow-[2px_2px_0px_#000] text-[11px] font-mono"
+            className="hidden sm:flex items-center p-0.5 bg-[#0D1628] border border-white/15 text-[10.5px] font-mono"
           >
             {LEVEL_OPTIONS.map((lvl) => (
               <button
                 key={lvl.id}
                 type="button"
                 onClick={() => setUserLevel(lvl.id)}
-                className={`px-2 py-0.5 font-medium transition-colors duration-150 cursor-pointer ${
+                className={`px-2 py-1 font-semibold transition-colors cursor-pointer ${
                   userLevel === lvl.id
-                    ? 'bg-cern-cyan text-black font-semibold'
+                    ? 'bg-cern-cyan text-black'
                     : 'text-text-muted hover:text-white'
                 }`}
                 aria-label={lvl.fullLabel}
@@ -301,78 +504,63 @@ export const TopBar: React.FC = () => {
           <button
             type="button"
             onClick={toggleEli5Mode}
-            className={`flex items-center gap-1 px-2.5 py-1 text-xs font-mono font-semibold border-2 border-black shadow-[2px_2px_0px_#000] transition-colors duration-150 cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
               eli5Mode
-                ? 'bg-amber-300 text-black'
-                : 'bg-canvas-surface text-text-secondary hover:text-white hover:bg-canvas-raised'
+                ? 'bg-amber-300 text-black border-black shadow-[2px_2px_0px_#000]'
+                : 'bg-[#0D1628] text-text-secondary border-white/15 hover:text-white hover:bg-[#142038]'
             }`}
-            title={eli5Mode ? 'Simple ELI5 explanations active' : 'Enable simple ELI5 explanations'}
+            title={eli5Mode ? 'ELI5 plain-English explanations active on all labs' : 'Turn on ELI5 plain-English explanations'}
           >
-            <BookOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <BookOpen className="w-3.5 h-3.5" strokeWidth={2} />
             <span>ELI5</span>
           </button>
 
-          {/* Beam Credits */}
-          <Link
-            href="/challenges"
-            className="hidden md:flex items-center gap-1 px-2 py-1 text-xs font-mono font-semibold border-2 border-black bg-canvas-surface text-emerald-400 shadow-[2px_2px_0px_#000] hover:bg-canvas-raised transition-colors duration-150 tabular-nums"
-            title="Beam Credits earned from Physics Challenges and Bets"
-          >
-            <Zap className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
-            <span>{betCredits} CR</span>
-          </Link>
-
-          {/* Contextual Guide */}
-          <button
-            type="button"
-            onClick={() => {
-              playTemPadClick();
-              toggleCompanion();
-            }}
-            aria-expanded={companionOpen}
-            className={`flex items-center gap-1 px-2 py-1 text-xs font-mono font-semibold border-2 border-black shadow-[2px_2px_0px_#000] transition-colors duration-150 cursor-pointer ${
-              companionOpen
-                ? 'bg-cern-cyan text-black'
-                : 'bg-canvas-surface text-white hover:bg-canvas-raised'
-            }`}
-            title="Open contextual lab guide"
-          >
-            <Compass className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
-            <span className="hidden xl:inline">Guide</span>
-          </button>
-
-          {/* Compact Lab Controls Popover (Missions, TVA, Motion, Audio, Provenance) */}
-          <div className="relative" ref={controlsRef}>
+          {/* Lab Controls & Accessibility Popover (includes Credits, Guide, Missions, TVA, Audio) */}
+          <div className="relative">
             <button
               type="button"
-              onClick={() => setControlsOpen((o) => !o)}
+              onClick={() => {
+                setControlsOpen((o) => !o);
+                setOpenMenuId(null);
+                setLhcStatusOpen(false);
+              }}
               aria-expanded={controlsOpen}
-              className="p-1.5 bg-canvas-surface hover:bg-canvas-raised text-text-secondary hover:text-white border-2 border-black shadow-[2px_2px_0px_#000] transition-colors duration-150 cursor-pointer"
+              className={`p-1.5 border transition-colors cursor-pointer ${
+                controlsOpen
+                  ? 'bg-cern-cyan text-black border-black'
+                  : 'bg-[#0D1628] text-text-secondary border-white/15 hover:text-white hover:bg-[#142038]'
+              }`}
               aria-label="Lab controls and accessibility settings"
-              title="Missions, TVA theme, motion, audio & data overlay"
+              title="Beam Credits, Guide, Missions, TVA theme, audio & motion"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />
             </button>
 
             {controlsOpen && (
-              <div className="absolute right-0 top-full mt-2 w-64 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] p-3 text-xs font-mono space-y-2 z-50">
-                <div className="text-[11px] text-text-muted font-medium border-b border-black pb-1.5">
-                  Lab controls &amp; modes
+              <div className="absolute right-0 top-full mt-2.5 w-68 min-w-[264px] bg-[#0B1220] border-2 border-black shadow-[6px_6px_0px_#000] p-3 text-xs font-mono space-y-2 z-50">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="text-[11px] font-semibold text-white">Lab Controls</span>
+                  <Link
+                    href="/challenges"
+                    onClick={() => setControlsOpen(false)}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-500/15 border border-emerald-400/30 text-emerald-400 text-[10.5px] font-bold tabular-nums"
+                  >
+                    <Zap className="w-3 h-3" />
+                    {betCredits} CR
+                  </Link>
                 </div>
 
-                {/* Mobile Depth Switcher (visible when top-bar switcher is hidden < 640px) */}
-                <div className="sm:hidden space-y-1 pb-1.5 border-b border-black">
-                  <div className="text-[11px] text-text-muted">Explanation depth</div>
+                {/* Mobile Depth Switcher */}
+                <div className="sm:hidden space-y-1 pb-2 border-b border-white/10">
+                  <div className="text-[10.5px] text-text-muted">Explanation depth</div>
                   <div className="grid grid-cols-3 gap-1">
                     {LEVEL_OPTIONS.map((lvl) => (
                       <button
                         key={lvl.id}
                         type="button"
                         onClick={() => setUserLevel(lvl.id)}
-                        className={`py-1.5 text-[11px] font-medium border border-black cursor-pointer ${
-                          userLevel === lvl.id
-                            ? 'bg-cern-cyan text-black font-semibold'
-                            : 'bg-canvas-raised text-text-secondary'
+                        className={`py-1.5 text-[11px] font-semibold border border-black cursor-pointer ${
+                          userLevel === lvl.id ? 'bg-cern-cyan text-black' : 'bg-canvas-raised text-text-secondary'
                         }`}
                       >
                         {lvl.shortLabel}
@@ -384,13 +572,31 @@ export const TopBar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
+                    playTemPadClick();
+                    toggleCompanion();
+                    setControlsOpen(false);
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-white/10 text-white cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <Compass className="w-3.5 h-3.5 text-cern-cyan" />
+                    Lab guide companion
+                  </span>
+                  <span className={companionOpen ? 'text-cern-cyan font-semibold' : 'text-text-muted'}>
+                    {companionOpen ? 'On' : 'Off'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
                     setMissionsOpen(true);
                     setControlsOpen(false);
                   }}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-black text-white cursor-pointer transition-colors duration-150"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-white/10 text-white cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <Award className="w-3.5 h-3.5 text-amber-300" strokeWidth={1.5} />
+                    <Award className="w-3.5 h-3.5 text-amber-300" />
                     Operator missions
                   </span>
                   <span className="text-amber-300 tabular-nums">
@@ -404,10 +610,10 @@ export const TopBar: React.FC = () => {
                     playTemPadClick();
                     toggleTvaMode();
                   }}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-black text-white cursor-pointer transition-colors duration-150"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-white/10 text-white cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <Clock className="w-3.5 h-3.5 text-[#FFB000]" strokeWidth={1.5} />
+                    <Clock className="w-3.5 h-3.5 text-[#FFB000]" />
                     TVA retro theme
                   </span>
                   <span className={tvaMode ? 'text-[#FFB000] font-semibold' : 'text-text-muted'}>
@@ -418,7 +624,7 @@ export const TopBar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setReduceMotion(!reduceMotion)}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-black text-white cursor-pointer transition-colors duration-150"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-white/10 text-white cursor-pointer"
                 >
                   <span>Reduced motion</span>
                   <span className={reduceMotion ? 'text-amber-300 font-semibold' : 'text-text-muted'}>
@@ -429,10 +635,10 @@ export const TopBar: React.FC = () => {
                 <button
                   type="button"
                   onClick={toggleSoundEnabled}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-black text-white cursor-pointer transition-colors duration-150"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-white/10 text-white cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} /> : <VolumeX className="w-3.5 h-3.5 text-text-muted" strokeWidth={1.5} />}
+                    {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-cern-cyan" /> : <VolumeX className="w-3.5 h-3.5 text-text-muted" />}
                     Collider audio
                   </span>
                   <span className={soundEnabled ? 'text-cern-cyan font-semibold' : 'text-text-muted'}>
@@ -443,10 +649,10 @@ export const TopBar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDataClassOverlay(!dataClassOverlay)}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-black text-white cursor-pointer transition-colors duration-150"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-white/10 text-white cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <Eye className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.5} />
+                    <Eye className="w-3.5 h-3.5 text-emerald-400" />
                     Provenance overlay
                   </span>
                   <span className={dataClassOverlay ? 'text-emerald-400 font-semibold' : 'text-text-muted'}>
@@ -456,57 +662,64 @@ export const TopBar: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-expanded={mobileOpen}
+            aria-label="Toggle navigation menu"
+            className="lg:hidden p-1.5 bg-[#0D1628] border border-white/15 text-white hover:bg-[#142038] cursor-pointer"
+          >
+            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 
-      {/* Mobile Primary Nav Strip (when lg nav is hidden) */}
-      <nav
-        aria-label="Mobile primary"
-        className="flex lg:hidden items-center overflow-x-auto gap-1 px-3 py-1.5 border-t border-black bg-canvas-surface text-xs font-mono scrollbar-none"
-      >
-        {NAV_GROUPS.map((group) => {
-          const isActive = activeGroup.id === group.id;
-          return (
-            <Link
-              key={group.id}
-              href={group.href}
-              aria-current={isActive ? 'page' : undefined}
-              className={`whitespace-nowrap px-2.5 py-1 border text-[11px] font-medium shrink-0 transition-colors duration-150 ${
-                isActive
-                  ? 'bg-canvas-raised border-cern-cyan text-white'
-                  : 'border-transparent text-text-secondary hover:text-white'
-              }`}
-            >
-              {group.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {/* Contextual Sub-Navigation Strip for Clubbed Sections */}
-      {activeGroup.subLinks && (
-        <div className="border-t border-black bg-canvas-sub">
-          <div className="max-w-7xl mx-auto flex items-center overflow-x-auto gap-1 px-3 lg:px-6 py-1.5 text-[11px] font-mono scrollbar-none">
-            <span className="text-text-muted mr-2 shrink-0">{activeGroup.label}:</span>
-            {activeGroup.subLinks.map((sub) => {
-              const isSubActive = pathname === sub.href || (sub.href !== '/' && pathname.startsWith(sub.href));
-              return (
-                <Link
-                  key={sub.href}
-                  href={sub.href}
-                  aria-current={isSubActive ? 'page' : undefined}
-                  className={`whitespace-nowrap px-2.5 py-0.5 border shrink-0 transition-colors duration-150 ${
-                    isSubActive
-                      ? 'bg-cern-cyan text-black border-black font-semibold'
-                      : 'border-transparent text-text-secondary hover:text-white hover:bg-canvas-surface'
-                  }`}
-                >
-                  {sub.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
+      {/* Mobile Clean Slide-Down Drawer */}
+      {mobileOpen && (
+        <nav
+          aria-label="Mobile navigation"
+          className="lg:hidden max-h-[78vh] overflow-y-auto border-t border-white/10 bg-[#080F1D] px-4 py-4 space-y-4 font-sans"
+        >
+          {NAV_GROUPS.map((group) => (
+            <div key={group.id} className="space-y-2 border-b border-white/10 pb-3 last:border-b-0">
+              <Link
+                href={group.href}
+                onClick={() => setMobileOpen(false)}
+                className={`block font-display text-[15px] font-semibold ${
+                  activeGroup.id === group.id ? 'text-cern-cyan' : 'text-white'
+                }`}
+              >
+                {group.label}
+              </Link>
+              {group.columns && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-1">
+                  {group.columns.map((col) => (
+                    <div key={col.heading} className="space-y-1">
+                      <span
+                        className="block font-mono text-[10px] font-bold uppercase tracking-wider"
+                        style={{ color: col.accent }}
+                      >
+                        {col.heading}
+                      </span>
+                      {col.items.map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMobileOpen(false)}
+                          className="block py-1 text-[13px] text-text-secondary hover:text-white"
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </nav>
       )}
     </header>
   );

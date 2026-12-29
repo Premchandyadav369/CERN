@@ -43,9 +43,9 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
-        display: ['Space Grotesk', 'Inter', 'sans-serif'],
+        sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-jetbrains-mono)', 'JetBrains Mono', 'Fira Code', 'monospace'],
+        display: ['var(--font-space-grotesk)', 'Space Grotesk', 'Inter', 'sans-serif'],
       },
       boxShadow: {
         'brutal-sm': '2px 2px 0px 0px #000000',

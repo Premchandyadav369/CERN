@@ -119,11 +119,13 @@ void mainImage(out vec4 o, in vec2 fragCoord) {
     + uPulseColor * dataPulse * 3.0 * pulseMask;
 
   float distFade = smoothstep(0.0, uFadeNear, r) * smoothstep(uFadeFar, uFadeFar - 0.9, r);
-  float inten = clamp(aBody + aRim + aPulse, 0.0, 1.0) * distFade;
+  float centerCore = exp(-r * r * 14.0) * 0.42;
+  float inten = clamp(aBody + aRim + aPulse + centerCore, 0.0, 1.0) * distFade;
 
-  vec3 finalCol = fiberCol * uBrightness;
+  // Filmic exponential tone-mapping prevents harsh white clipping on high glow values
+  vec3 mappedCol = vec3(1.0) - exp(-(fiberCol + uPulseColor * centerCore * 0.9) * uBrightness * 0.85);
   float alpha = clamp(inten, 0.0, 1.0) * uOpacity;
-  vec3 outRgb = finalCol * alpha;
+  vec3 outRgb = mappedCol * alpha;
 
   if (uGrain > 0.5) {
     float gv = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + iTime) * 43758.5453) - 0.5) * uGrainIntensity;
@@ -292,6 +294,73 @@ export const LightTunnel: React.FC<LightTunnelProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
+    const attach2DFallback = () => {
+      const c2d = document.createElement('canvas');
+      c2d.style.width = '100%';
+      c2d.style.height = '100%';
+      c2d.style.display = 'block';
+      container.appendChild(c2d);
+      const ctx2d = c2d.getContext('2d');
+      if (!ctx2d) return () => {};
+      let raf2 = 0;
+      const tStart = performance.now();
+      const resize2 = () => {
+        const rect = container.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        c2d.width = Math.max(1, Math.floor(rect.width * dpr));
+        c2d.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      const ro2 = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize2) : null;
+      if (ro2) ro2.observe(container);
+      resize2();
+      const draw2 = (now: number) => {
+        const p = propsRef.current;
+        const rect = container.getBoundingClientRect();
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const maxR = Math.hypot(cx, cy);
+        const elapsed = (now - tStart) * 0.001;
+        const dir = p.flowDirection === 'outward' ? 1 : -1;
+        ctx2d.fillStyle = '#060a12';
+        ctx2d.fillRect(0, 0, w, h);
+        const grad = ctx2d.createRadialGradient(cx, cy, 4, cx, cy, maxR * 0.72);
+        grad.addColorStop(0, `${p.cableColor}33`);
+        grad.addColorStop(0.35, `${p.tunnelColor}44`);
+        grad.addColorStop(1, '#060a1200');
+        ctx2d.fillStyle = grad;
+        ctx2d.fillRect(0, 0, w, h);
+        const spokes = Math.max(12, Math.floor(p.cableCount));
+        for (let i = 0; i < spokes; i++) {
+          const ang = (i / spokes) * Math.PI * 2 + Math.sin(elapsed * 0.25) * p.sway * 0.12;
+          ctx2d.strokeStyle = `${p.cableColor}2a`;
+          ctx2d.lineWidth = 1.2;
+          ctx2d.beginPath();
+          ctx2d.moveTo(cx + Math.cos(ang) * 18, cy + Math.sin(ang) * 18);
+          ctx2d.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+          ctx2d.stroke();
+          const tPhase = (((elapsed * p.speed * p.pulseSpeed * 0.8 * dir + i * 0.17) % 1) + 1) % 1;
+          const r0 = 18 + Math.pow(tPhase, 1.8) * (maxR - 18);
+          const r1 = 18 + Math.pow(Math.min(1, tPhase + 0.11), 1.8) * (maxR - 18);
+          ctx2d.strokeStyle = p.pulseColor;
+          ctx2d.lineWidth = 1.8;
+          ctx2d.beginPath();
+          ctx2d.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+          ctx2d.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+          ctx2d.stroke();
+        }
+        raf2 = requestAnimationFrame(draw2);
+      };
+      raf2 = requestAnimationFrame(draw2);
+      return () => {
+        cancelAnimationFrame(raf2);
+        if (ro2) ro2.disconnect();
+        if (c2d.parentElement === container) container.removeChild(c2d);
+      };
+    };
+
     let renderer: Renderer;
     try {
       renderer = new Renderer({
@@ -302,12 +371,12 @@ export const LightTunnel: React.FC<LightTunnelProps> = ({
         dpr: Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2),
       });
     } catch (err) {
-      console.warn('LightTunnel WebGL 2 initialization failed:', err);
-      return;
+      console.warn('LightTunnel WebGL 2 unavailable; activating 2D canvas beamline fallback.', err);
+      return attach2DFallback();
     }
 
     const gl = renderer.gl;
-    if (!gl) return;
+    if (!gl) return attach2DFallback();
 
     gl.clearColor(0, 0, 0, 0);
     const canvas = gl.canvas as HTMLCanvasElement;
@@ -397,8 +466,9 @@ export const LightTunnel: React.FC<LightTunnelProps> = ({
       targetMouse = [0.5, 0.5];
     };
 
-    container.addEventListener('mousemove', handleMouseMove);
-    container.addEventListener('mouseleave', handleMouseLeave);
+    const mouseTargetEl = container.parentElement?.parentElement ?? container;
+    mouseTargetEl.addEventListener('mousemove', handleMouseMove as EventListener);
+    mouseTargetEl.addEventListener('mouseleave', handleMouseLeave);
 
     let raf = 0;
     let isVisible = true;
@@ -482,8 +552,8 @@ export const LightTunnel: React.FC<LightTunnelProps> = ({
       if (typeof document !== 'undefined') {
         document.removeEventListener('visibilitychange', onVisibility);
       }
-      container.removeEventListener('mousemove', handleMouseMove);
-      container.removeEventListener('mouseleave', handleMouseLeave);
+      mouseTargetEl.removeEventListener('mousemove', handleMouseMove as EventListener);
+      mouseTargetEl.removeEventListener('mouseleave', handleMouseLeave);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       ctxMap.delete(container);
       try {

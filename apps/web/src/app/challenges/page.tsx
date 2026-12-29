@@ -23,7 +23,7 @@ export default function ChallengesPage() {
             href="/simulations"
             className="px-3 py-1.5 bg-cern-blue hover:bg-cern-accent text-white font-mono font-bold text-xs border-2 border-black shadow-[2px_2px_0px_#000] flex items-center gap-1.5"
           >
-            <span>Open 42 Physics &amp; Chem Hubs</span>
+            <span>Open 44 Physics &amp; Chem Hubs</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -32,7 +32,7 @@ export default function ChallengesPage() {
           Challenges Arena &amp; Laws You Cannot Break
         </h1>
         <p className="text-sm text-text-secondary mt-2 cern-prose leading-relaxed font-sans">
-          Test your physics mastery by solving live parameter constraints verified against `@cern-x/sim-core`,
+          Test your physics mastery by solving live parameter constraints verified against <code className="text-cern-cyan font-mono">@cern-x/sim-core</code>,
           then switch to the Law Violation Interlock Lab to see what physically happens—in both ELI5 intuition
           and technical KaTeX math—whenever you try to break fundamental conservation or engineering limits.
         </p>

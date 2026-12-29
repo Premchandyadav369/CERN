@@ -36,6 +36,8 @@ interface BeamPreset {
   particles: string;
   lumi: string;
   lorentzGamma: string;
+  beta: string;
+  bField: string;
 }
 
 const PRESETS: Record<string, BeamPreset> = {
@@ -57,6 +59,8 @@ const PRESETS: Record<string, BeamPreset> = {
     particles: 'Protons (p⁺)',
     lumi: '2.14 × 10³⁴ cm⁻²s⁻¹',
     lorentzGamma: '7,249',
+    beta: '0.999999991 c',
+    bField: '8.33 T (1.9 K)',
   },
   pbpb: {
     id: 'pbpb',
@@ -76,6 +80,8 @@ const PRESETS: Record<string, BeamPreset> = {
     particles: 'Lead ²⁰⁸Pb⁸²⁺',
     lumi: '7.0 × 10²⁷ cm⁻²s⁻¹',
     lorentzGamma: '2,873',
+    beta: '0.99999994 c',
+    bField: '8.33 T (1.9 K)',
   },
   hllhc: {
     id: 'hllhc',
@@ -95,6 +101,8 @@ const PRESETS: Record<string, BeamPreset> = {
     particles: 'Protons (β* = 15 cm)',
     lumi: '7.50 × 10³⁴ cm⁻²s⁻¹',
     lorentzGamma: '7,462',
+    beta: '0.999999991 c',
+    bField: '8.33 T / 12 T IT',
   },
   injection: {
     id: 'injection',
@@ -114,6 +122,8 @@ const PRESETS: Record<string, BeamPreset> = {
     particles: 'Pre-accelerated Bunches',
     lumi: 'Transfer Phase',
     lorentzGamma: '479.6',
+    beta: '0.9999978 c',
+    bField: '0.55 T (warm Fe)',
   },
   antimatter: {
     id: 'antimatter',
@@ -133,6 +143,8 @@ const PRESETS: Record<string, BeamPreset> = {
     particles: 'Antiprotons (p̄)',
     lumi: 'Precision Trap',
     lorentzGamma: '1.0001',
+    beta: '0.0146 c',
+    bField: '0.12 T (ELENA)',
   },
   fccee: {
     id: 'fccee',
@@ -152,6 +164,8 @@ const PRESETS: Record<string, BeamPreset> = {
     particles: 'e⁺ / e⁻ (91 km ring)',
     lumi: '2.3 × 10³⁶ cm⁻²s⁻¹ (Z)',
     lorentzGamma: '357,140',
+    beta: '0.999999999996 c',
+    bField: '0.015–0.056 T',
   },
 };
 
@@ -275,8 +289,8 @@ export const HeroBeamTunnel: React.FC = () => {
               className="flex items-center gap-1.5 px-3 py-1.5 bg-canvas/90 hover:bg-canvas-raised border-2 border-black shadow-[3px_3px_0px_#000] text-xs font-mono font-medium text-text-secondary hover:text-white tabular-nums transition-colors"
             >
               <ShieldCheck className="w-4 h-4 text-emerald-400" strokeWidth={1.5} />
-              <span className="hidden sm:inline">47/47 physics &amp; chem tests</span>
-              <span className="sm:hidden">47/47</span>
+              <span className="hidden sm:inline">87/87 physics &amp; chem tests</span>
+              <span className="sm:hidden">87/87</span>
             </Link>
             <button
               onClick={() => setShowControls(!showControls)}
@@ -298,7 +312,7 @@ export const HeroBeamTunnel: React.FC = () => {
         <div className="my-auto py-8 max-w-2xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-canvas-surface border-2 border-black shadow-[2px_2px_0px_#000] text-cern-cyan text-xs font-mono font-semibold">
             <Radio className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.5} />
-            <span>42 Interactive Physics &amp; Chem Hubs · 101 ELI5 → BSc → PhD · Free &amp; Open</span>
+            <span>44 Interactive Physics &amp; Chem Hubs · 101 ELI5 → BSc → PhD · Free &amp; Open</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display font-semibold tracking-tight text-white leading-[1.06]">
@@ -321,7 +335,7 @@ export const HeroBeamTunnel: React.FC = () => {
               className="w-full sm:w-auto justify-center px-5 py-3 bg-cern-cyan hover:bg-[#5df0ff] text-black font-mono font-semibold text-xs sm:text-sm flex items-center gap-2 border-2 border-black shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-[transform,background-color,box-shadow] duration-150"
             >
               <Zap className="w-4 h-4" strokeWidth={1.5} />
-              <span>Start Learning (37 Live Sims)</span>
+              <span>Start Learning (44 Live Sims)</span>
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </Link>
 
@@ -524,19 +538,19 @@ export const HeroBeamTunnel: React.FC = () => {
 
             <div className="p-3 bg-canvas-surface border-2 border-black shadow-[3px_3px_0px_#000]">
               <span className="text-[10px] font-mono uppercase text-text-muted block font-bold">Velocity (β)</span>
-              <span className="font-mono text-sm sm:text-base font-bold text-emerald-400">0.999999991 c</span>
+              <span className="font-mono text-sm sm:text-base font-bold text-emerald-400 tabular-nums">{preset.beta}</span>
             </div>
 
             <div className="p-3 bg-canvas-surface border-2 border-black shadow-[3px_3px_0px_#000]">
               <span className="text-[10px] font-mono uppercase text-text-muted block font-bold">Lorentz Factor γ</span>
-              <span className="font-mono text-sm sm:text-base font-bold text-white">
+              <span className="font-mono text-sm sm:text-base font-bold text-white tabular-nums">
                 {preset.lorentzGamma}
               </span>
             </div>
 
             <div className="p-3 bg-canvas-surface border-2 border-black shadow-[3px_3px_0px_#000]">
               <span className="text-[10px] font-mono uppercase text-text-muted block font-bold">Main Dipole Field</span>
-              <span className="font-mono text-sm sm:text-base font-bold text-amber-300">8.33 T (1.9 K)</span>
+              <span className="font-mono text-sm sm:text-base font-bold text-amber-300 tabular-nums">{preset.bField}</span>
             </div>
 
             <div className="col-span-2 sm:col-span-4 lg:col-span-1 p-3 bg-canvas-surface border-2 border-black shadow-[3px_3px_0px_#000]">

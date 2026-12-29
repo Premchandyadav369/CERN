@@ -639,7 +639,7 @@ export default function HomePage() {
                 <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-cern-cyan transition-colors duration-150">
                   <Radio className="w-4 h-4" strokeWidth={1.5} />
                 </div>
-                <span className="text-xs font-mono text-[#00FF66]">39 Total Hubs</span>
+                <span className="text-xs font-mono text-[#00FF66]">44 Total Hubs</span>
               </div>
               <div>
                 <h3 className="text-base font-display font-semibold text-white group-hover:text-cern-cyan transition-colors duration-150">
@@ -683,6 +683,87 @@ export default function HomePage() {
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
             </div>
           </Link>
+
+          {/* Core Physics Bench (Hub #44) Card */}
+          <Link
+            href="/simulations?module=core-physics"
+            className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] hover:border-cern-cyan/70 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-px active:translate-y-px transition-[transform,border-color] duration-150 space-y-3 group flex flex-col justify-between"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-cern-cyan transition-colors duration-150">
+                  <Compass className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <span className="text-xs font-mono text-cern-cyan">New Hub #44</span>
+              </div>
+              <div>
+                <h3 className="text-base font-display font-semibold text-white group-hover:text-cern-cyan transition-colors duration-150">
+                  Core Physics Bench (4 CAD Labs)
+                </h3>
+                <p className="text-xs text-text-secondary mt-1.5 leading-relaxed font-sans">
+                  Build FODO quadrupole beamlines, trace Snell &amp; Michelson lasers, sweep Carnot/Otto PV loops, and tune Si/GaN LED bandgaps.
+                </p>
+              </div>
+            </div>
+            <div className="text-xs font-mono text-text-secondary group-hover:text-cern-cyan pt-2 border-t-2 border-black flex items-center justify-between transition-colors duration-150">
+              <span>FODO, Optics, Thermo &amp; LEDs</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
+            </div>
+          </Link>
+
+          {/* DC Universe Hub Card */}
+          <Link
+            href="/simulations?module=dc-universe"
+            className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] hover:border-cern-cyan/70 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-px active:translate-y-px transition-[transform,border-color] duration-150 space-y-3 group flex flex-col justify-between"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-sky-400 transition-colors duration-150">
+                  <Activity className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <span className="text-xs font-mono text-sky-400">9 Hero Labs</span>
+              </div>
+              <div>
+                <h3 className="text-base font-display font-semibold text-white group-hover:text-sky-400 transition-colors duration-150">
+                  DC Universe Physics Hub
+                </h3>
+                <p className="text-xs text-text-secondary mt-1.5 leading-relaxed font-sans">
+                  Flash relativistic punches, Superman solar blackbody flux, Green Lantern 300 MW/N lasers, Aquaman trench &amp; Dr. Manhattan Cherenkov glow.
+                </p>
+              </div>
+            </div>
+            <div className="text-xs font-mono text-text-secondary group-hover:text-sky-400 pt-2 border-t-2 border-black flex items-center justify-between transition-colors duration-150">
+              <span>Grade-1 blueprint CAD visuals</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
+            </div>
+          </Link>
+
+          {/* Lab Notebook & Compare Workbench Card */}
+          <Link
+            href="/notebook"
+            className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] hover:border-cern-cyan/70 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-px active:translate-y-px transition-[transform,border-color] duration-150 space-y-3 group flex flex-col justify-between"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 flex items-center justify-center bg-canvas-raised border-2 border-black text-text-secondary group-hover:text-amber-300 transition-colors duration-150">
+                  <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <span className="text-xs font-mono text-amber-300">Workspace Tools</span>
+              </div>
+              <div>
+                <h3 className="text-base font-display font-semibold text-white group-hover:text-amber-300 transition-colors duration-150">
+                  Lab Notebook &amp; Compare Mode
+                </h3>
+                <p className="text-xs text-text-secondary mt-1.5 leading-relaxed font-sans">
+                  Save snapshots from any lab with observation notes, export Markdown/PDF reports, and compare NbTi vs Nb₃Sn or Carnot vs Otto live.
+                </p>
+              </div>
+            </div>
+            <div className="text-xs font-mono text-text-secondary group-hover:text-amber-300 pt-2 border-t-2 border-black flex items-center justify-between transition-colors duration-150">
+              <span>Local snapshots &amp; exports</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" strokeWidth={1.5} />
+            </div>
+          </Link>
         </GsapStaggerSection>
       </section>
 
@@ -705,7 +786,7 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-sans text-xs">
           <div className="p-4 bg-canvas-surface border-2 border-black space-y-1.5">
             <div className="font-mono font-bold text-cern-cyan">01 · LEARN BY DOING</div>
-            <h3 className="font-display font-semibold text-sm text-white">39 Real-Time Labs</h3>
+            <h3 className="font-display font-semibold text-sm text-white">44 Real-Time Labs</h3>
             <p className="text-text-secondary leading-relaxed">
               Sweep LHC beam energy, fire CNOT Bell qubits, ignite ITER D–T fusion (Q ≥ 10), and fly Mars porkchop trajectories live.
             </p>
@@ -726,7 +807,7 @@ export default function HomePage() {
           </div>
           <div className="p-4 bg-canvas-surface border-2 border-black space-y-1.5">
             <div className="font-mono font-bold text-cern-magenta">04 · VERIFIED MATH</div>
-            <h3 className="font-display font-semibold text-sm text-white">47 Automated Tests</h3>
+            <h3 className="font-display font-semibold text-sm text-white">87 Automated Tests</h3>
             <p className="text-text-secondary leading-relaxed">
               Shared <code className="text-white">@cern-x/sim-core</code> TypeScript kernels validated against PDG 2024 constants and CERN Design Reports with open provenance tags.
             </p>

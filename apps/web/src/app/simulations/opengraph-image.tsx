@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'edge';
-export const alt = 'PARTON — 42 Interactive Physics, CERN, Space, Chemistry & Quantum Labs';
+export const alt = 'PARTON — 44 Interactive Physics, CERN, Space, Chemistry & Quantum Labs';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -38,7 +38,7 @@ export default function Image() {
           </div>
         </div>
         <div style={{ fontSize: 20, color: '#34D399', fontWeight: 700 }}>
-          Zero Mock Numbers · Verified by 78 Automated Physics Unit Assertions &amp; 137 Healthy Routes
+          Zero Mock Numbers · Verified by 87 Automated Physics Unit Assertions &amp; 162 Healthy Routes
         </div>
       </div>
     ),

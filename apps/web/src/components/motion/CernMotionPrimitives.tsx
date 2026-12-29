@@ -78,23 +78,24 @@ export const GsapStaggerSection: React.FC<{
 
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      const items = el.querySelectorAll(selector);
+      const matched = el.querySelectorAll(selector);
+      const items = matched.length > 0 ? matched : el.querySelectorAll(':scope > *');
       if (items.length === 0) return;
 
       gsap.fromTo(
         items,
-        { opacity: 0, y: 20, scale: 0.98 },
+        { opacity: 0.01, y: 18, scale: 0.985 },
         {
           opacity: 1,
           y: 0,
           scale: 1,
-          duration: 0.45,
-          stagger: 0.05,
+          duration: 0.42,
+          stagger: 0.04,
           ease: 'power3.out',
-          clearProps: 'transform',
+          clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: el,
-            start: 'top 86%',
+            start: 'top 90%',
             once: true,
           },
         }

@@ -157,11 +157,12 @@ export function buildRootStructuredData(baseUrl: string) {
           sameAs: ['https://github.com/Premchandyadav369/CERN'],
         },
         featureList: [
-          '42 interactive real-time physics, chemistry, CERN, quantum, fusion, and space hubs',
+          '44 interactive real-time physics, chemistry, CERN, quantum, fusion, and space hubs',
+          'Core Physics Bench (FODO Beamline Builder, Optics & Laser Bench, Heat Engine PV Cycles, Semiconductors & LEDs)',
           '12 unsolved-science & future breakthrough simulators (Quantum Gravity, Dark Cosmos, Yang–Mills, Riemann, Navier–Stokes)',
           'Applied Spin-Offs lab: FLASH Radiotherapy, ToF-PET, CHARM radiation testing, Cryo-Quantum 15 mK stack, and LIGO/LISA/ET',
           'Beginner ELI5 (Explain Like I am 5), Undergraduate BSc, and Researcher PhD learning modes',
-          'Deterministic @cern-x/sim-core solver engine (19 pure TS modules) verified by 78 automated Vitest unit assertions and 137 verified routes',
+          'Deterministic @cern-x/sim-core solver engine (23 pure TS solver modules) verified by 87 automated Vitest unit assertions and 162 verified routes',
           '3D Three.js ATLAS & CMS Detector Digital Twins and LHC/FCC underground tunnel atlas',
           '2-qubit Bloch sphere with H/X/Z/S/T/CNOT Bell-state entanglement, AME2020 nuclear binding curve, and T1/T2 decoherence',
           '12 quantitative physics challenges, 150s Timed Mission Exam, and JSON Operator Certificate export',
@@ -229,7 +230,7 @@ export function buildRootStructuredData(baseUrl: string) {
             name: 'Are PARTON simulations pre-recorded animations or real physics math?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'Every chart and canvas runs live analytical and numerical equations inside @cern-x/sim-core (19 pure TypeScript modules)—verified against Particle Data Group 2024 constants, AME2020 masses, and CERN Design Reports by 78 automated Vitest unit assertions and 137 verified HTTP routes.',
+              text: 'Every chart and canvas runs live analytical and numerical equations inside @cern-x/sim-core (23 pure TypeScript solver modules)—verified against Particle Data Group 2024 constants, AME2020 masses, and CERN Design Reports by 87 automated Vitest unit assertions and 162 verified HTTP routes.',
             },
           },
         ],

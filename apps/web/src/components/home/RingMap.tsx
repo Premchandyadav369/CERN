@@ -33,6 +33,9 @@ interface MachineNode {
   manifestId: string;
   fidelity: 'ANALYTIC' | 'TOY' | 'MONTE CARLO' | 'ILLUSTRATIVE';
   experiments: string[];
+  rigidityTm: string;
+  bField: string;
+  beta: string;
 }
 
 const MACHINES: MachineNode[] = [
@@ -52,6 +55,9 @@ const MACHINES: MachineNode[] = [
     manifestId: 'lhc-nominal-beam-energy-run3',
     fidelity: 'ANALYTIC',
     experiments: ['PS Booster'],
+    rigidityTm: '1.90',
+    bField: 'RF 352.2 MHz (Linac)',
+    beta: '0.519 c',
   },
   {
     id: 'psb',
@@ -69,6 +75,9 @@ const MACHINES: MachineNode[] = [
     manifestId: 'lhc-nominal-beam-energy-run3',
     fidelity: 'ANALYTIC',
     experiments: ['ISOLDE', 'Proton Synchrotron'],
+    rigidityTm: '9.29',
+    bField: '1.14 T (Normal)',
+    beta: '0.948 c',
   },
   {
     id: 'ps',
@@ -86,6 +95,9 @@ const MACHINES: MachineNode[] = [
     manifestId: 'lhc-nominal-beam-energy-run3',
     fidelity: 'ANALYTIC',
     experiments: ['Antimatter Factory (AD/ELENA)', 'n_TOF', 'East Area (CLOUD)', 'SPS'],
+    rigidityTm: '86.7',
+    bField: '1.26 T (Normal)',
+    beta: '0.99935 c',
   },
   {
     id: 'ad',
@@ -103,6 +115,9 @@ const MACHINES: MachineNode[] = [
     manifestId: 'lhc-nominal-beam-energy-run3',
     fidelity: 'ANALYTIC',
     experiments: ['ALPHA', 'AEgIS', 'ASACUSA', 'BASE', 'GBAR'],
+    rigidityTm: '0.046',
+    bField: '0.12 T (ELENA)',
+    beta: '0.0146 c',
   },
   {
     id: 'sps',
@@ -120,6 +135,9 @@ const MACHINES: MachineNode[] = [
     manifestId: 'lhc-nominal-beam-energy-run3',
     fidelity: 'ANALYTIC',
     experiments: ['North Area (NA61, NA62, NA64)', 'AWAKE', 'LHC'],
+    rigidityTm: '1501',
+    bField: '2.03 T (Normal)',
+    beta: '0.9999978 c',
   },
   {
     id: 'awake',
@@ -137,6 +155,9 @@ const MACHINES: MachineNode[] = [
     manifestId: 'lhc-nominal-beam-energy-run3',
     fidelity: 'ANALYTIC',
     experiments: ['Advanced Plasma Acceleration'],
+    rigidityTm: '6.67',
+    bField: '> 1 GV/m (Rb Plasma)',
+    beta: '0.99999997 c',
   },
   {
     id: 'lhc',
@@ -154,6 +175,9 @@ const MACHINES: MachineNode[] = [
     manifestId: 'lhc-nominal-beam-energy-run3',
     fidelity: 'ANALYTIC',
     experiments: ['ATLAS', 'CMS', 'ALICE', 'LHCb', 'TOTEM', 'FASER', 'SND@LHC'],
+    rigidityTm: '22682',
+    bField: '8.33 T (Nb-Ti 1.9 K)',
+    beta: '0.999999991 c',
   },
 ];
 
@@ -243,6 +267,21 @@ export const RingMap: React.FC = () => {
             {/* Branch Lines: SPS -> AWAKE */}
             <path d="M 480 226 L 480 150" stroke="#FF0055" strokeWidth="2.5" />
 
+            {/* Live Beam Bunch Pulses Traveling Down Injector Chain */}
+            {!reduceMotion && (
+              <g pointerEvents="none">
+                <circle r="4" fill="#FFFFFF" filter="url(#glow)">
+                  <animateMotion dur="3.6s" repeatCount="indefinite" path="M 45 280 L 635 280" />
+                </circle>
+                <circle r="3" fill="#FFB020" filter="url(#glow)">
+                  <animateMotion dur="2.1s" repeatCount="indefinite" path="M 330 246 L 330 182" />
+                </circle>
+                <circle r="3" fill="#FF0055" filter="url(#glow)">
+                  <animateMotion dur="1.8s" repeatCount="indefinite" path="M 480 226 L 480 150" />
+                </circle>
+              </g>
+            )}
+
             {/* Machine Rings Rendering */}
             {MACHINES.map((m) => {
               const isSelected = m.id === selectedId;
@@ -252,7 +291,7 @@ export const RingMap: React.FC = () => {
                   onClick={() => setSelectedId(m.id)}
                   className="cursor-pointer group"
                 >
-                  {/* Outer ring when selected */}
+                  {/* Outer ring when selected (native SVG animateTransform avoids CSS origin wobble) */}
                   {isSelected && (
                     <circle
                       cx={m.cx}
@@ -262,9 +301,18 @@ export const RingMap: React.FC = () => {
                       stroke={m.color}
                       strokeWidth="3"
                       strokeDasharray="6 3"
-                      className={!reduceMotion ? 'animate-spin origin-center' : ''}
-                      style={{ transformOrigin: `${m.cx}px ${m.cy}px` }}
-                    />
+                    >
+                      {!reduceMotion && (
+                        <animateTransform
+                          attributeName="transform"
+                          type="rotate"
+                          from={`0 ${m.cx} ${m.cy}`}
+                          to={`360 ${m.cx} ${m.cy}`}
+                          dur="14s"
+                          repeatCount="indefinite"
+                        />
+                      )}
+                    </circle>
                   )}
 
                   {/* Main Ring Body */}
@@ -300,7 +348,7 @@ export const RingMap: React.FC = () => {
                 key={ip.id}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setSelectedId(ip.id === 'atlas' || ip.id === 'cms' ? 'lhc' : 'lhc');
+                  setSelectedId('lhc');
                 }}
                 className="cursor-pointer group"
               >
@@ -348,7 +396,7 @@ export const RingMap: React.FC = () => {
           <span className="font-bold text-white">Active View: {selectedMachine.name}</span>
           <span className="flex items-center gap-2">
             <span className="font-bold text-text-secondary">Rigidity:</span>
-            <Value manifestId={selectedMachine.manifestId} value="23350" unit="T·m" />
+            <Value manifestId={selectedMachine.manifestId} value={selectedMachine.rigidityTm} unit="T·m" />
           </span>
         </div>
       </div>
@@ -387,12 +435,12 @@ export const RingMap: React.FC = () => {
               <span className="text-text-secondary font-bold">{selectedMachine.particles}</span>
             </div>
             <div className="flex items-center justify-between text-xs py-2 px-2.5 bg-canvas-sub border-2 border-black shadow-[2px_2px_0px_#000]">
-              <span className="text-text-muted font-bold">Nominal B-Field:</span>
-              <Value manifestId="lhc-dipole-field-nominal" value={8.33} unit="T" digits={2} />
+              <span className="text-text-muted font-bold">Nominal Field:</span>
+              <span className="text-amber-300 font-bold tabular-nums">{selectedMachine.bField}</span>
             </div>
             <div className="flex items-center justify-between text-xs py-2 px-2.5 bg-canvas-sub border-2 border-black shadow-[2px_2px_0px_#000]">
               <span className="text-text-muted font-bold">Beam Velocity:</span>
-              <span className="text-emerald-400 font-bold">0.999999991 c</span>
+              <span className="text-emerald-400 font-bold tabular-nums">{selectedMachine.beta}</span>
             </div>
           </div>
 

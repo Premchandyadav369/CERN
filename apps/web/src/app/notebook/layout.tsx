@@ -7,7 +7,6 @@ export const metadata = buildRouteMetadata({
     'Save calibrated physics simulation snapshots locally from any PARTON lab, annotate observations, and export structured Markdown, JSON, or printable PDF lab reports.',
   path: '/notebook',
   keywords: ['physics lab notebook', 'simulation snapshots', 'reproducible lab report', 'PARTON notebook'],
-  useFileOgImage: true,
 });
 
 const breadcrumbLd = buildBreadcrumbJsonLd(getSiteUrl(), [

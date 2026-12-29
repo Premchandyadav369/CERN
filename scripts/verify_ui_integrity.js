@@ -33,6 +33,9 @@ function walk(dir) {
         for (const m of line.matchAll(BAD_BLUR_REGEX)) {
           issues.push(`${full}:${idx + 1} invalid Tailwind v3 blur class "${m[0]}"`);
         }
+        if (line.includes('next/font/google')) {
+          issues.push(`${full}:${idx + 1} banned flaky "next/font/google" import (use self-hosted @fontsource/* instead)`);
+        }
       });
     }
   }

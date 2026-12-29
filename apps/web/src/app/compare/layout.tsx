@@ -7,7 +7,6 @@ export const metadata = buildRouteMetadata({
     'Compare real @cern-x/sim-core physics calculations side-by-side: superconducting magnets (NbTi vs Nb₃Sn), Carnot vs Otto heat engines, Si vs GaN bandgaps, Mars vs Venus survival, and Flash IMP vs Silver Surfer.',
   path: '/compare',
   keywords: ['physics comparison workbench', 'NbTi vs Nb3Sn', 'Carnot vs Otto efficiency', 'Si vs GaN LED bandgap'],
-  useFileOgImage: true,
 });
 
 const breadcrumbLd = buildBreadcrumbJsonLd(getSiteUrl(), [

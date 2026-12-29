@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 :root {
+  --font-inter: 'Inter';
+  --font-space-grotesk: 'Space Grotesk';
+  --font-jetbrains-mono: 'JetBrains Mono';
+
   --bg-canvas: #060a12;
   --bg-surface: #0d1422;
   --bg-raised: #131c2e;

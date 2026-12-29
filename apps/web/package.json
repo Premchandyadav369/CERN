@@ -11,6 +11,9 @@
   "dependencies": {
     "@cern-x/content-schema": "*",
     "@cern-x/sim-core": "*",
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
+    "@fontsource/space-grotesk": "^6.0.1",
     "clsx": "^2.1.1",
     "d3": "^7.9.0",
     "framer-motion": "^14.14.0",

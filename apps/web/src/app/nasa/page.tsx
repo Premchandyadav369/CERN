@@ -23,6 +23,7 @@ import {
   Orbit,
   Radio,
   Rocket,
+  Search,
   ShieldCheck,
   Sparkles,
   Telescope,
@@ -153,19 +154,21 @@ function NasaCentreContent() {
   const [directorate, setDirectorate] = useState<NasaDirectorateId>('solar-system');
   const [liveData, setLiveData] = useState<NasaLivePayload | null>(null);
   const [loadingLive, setLoadingLive] = useState<boolean>(true);
+  const [imageQuery, setImageQuery] = useState<string>('Artemis');
 
-  const fetchLive = useCallback(() => {
+  const fetchLive = useCallback((q = imageQuery) => {
     setLoadingLive(true);
-    fetch('/api/nasa-live')
+    fetch(`/api/nasa-live?q=${encodeURIComponent(q)}`)
       .then((r) => r.json())
       .then((d: NasaLivePayload) => setLiveData(d))
       .catch(() => {})
       .finally(() => setLoadingLive(false));
-  }, []);
+  }, [imageQuery]);
 
   useEffect(() => {
-    fetchLive();
-  }, [fetchLive]);
+    fetchLive('Artemis');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const dir = searchParams.get('directorate') as NasaDirectorateId | null;
@@ -262,9 +265,34 @@ function NasaCentreContent() {
               Kp {liveData ? liveData.kp.latestKp.toFixed(2) : '2.33'}
             </span>
             <span className="text-[10px] text-sky-300 block">
-              {liveData?.kp.stormState ?? 'QUIET MAGNETOSPHERE'}
+              {liveData?.kp.stormState ?? 'QUIET MAGNETOSPHERE'} · F10.7 {liveData?.kp.solarFluxSfu ?? 140} sfu
             </span>
           </div>
+        </div>
+
+        {/* 9-Feed Live Status Strip */}
+        <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+          {[
+            { label: 'DSCOVR EPIC', ok: liveData?.liveSources.epic },
+            { label: 'NeoWs Asteroids', ok: liveData?.liveSources.neo },
+            { label: 'JPL SBDB CAD', ok: liveData?.liveSources.jplCad },
+            { label: 'EONET Earth', ok: liveData?.liveSources.eonet },
+            { label: 'Exoplanet Archive', ok: liveData?.liveSources.exoplanets },
+            { label: 'DONKI CME', ok: liveData?.liveSources.donkiCme },
+            { label: 'NASA Images', ok: liveData?.liveSources.images },
+            { label: 'NOAA Kp', ok: liveData?.liveSources.noaaKp },
+            { label: 'NOAA F10.7', ok: liveData?.liveSources.solarF107 },
+          ].map((feed) => (
+            <span
+              key={feed.label}
+              className={`px-2 py-0.5 border border-black ${
+                feed.ok ? 'bg-emerald-950/70 text-emerald-300' : 'bg-canvas-sub text-text-muted'
+              }`}
+            >
+              {feed.ok ? '● ' : '○ '}
+              {feed.label}
+            </span>
+          ))}
         </div>
 
         <div className="p-3 bg-amber-300/10 border-l-4 border-amber-300 text-xs font-sans text-text-secondary">
@@ -286,7 +314,92 @@ function NasaCentreContent() {
       />
 
       {/* Primary Real-Time Data-Driven Animated NASA Simulator */}
-      <NasaRealTimeSimLab data={liveData} loading={loadingLive} onRefresh={fetchLive} />
+      <NasaRealTimeSimLab data={liveData} loading={loadingLive} onRefresh={() => fetchLive(imageQuery)} />
+
+      {/* Live NASA Image & Mission Archive Browser (images-api.nasa.gov) */}
+      <section className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div>
+            <h2 className="font-display font-bold text-lg text-white flex items-center gap-2">
+              <Search className="w-4 h-4 text-cern-cyan" />
+              <span>Live NASA Image &amp; Mission Archive Explorer</span>
+            </h2>
+            <p className="text-xs text-text-muted font-mono">
+              Direct live search across images-api.nasa.gov (JWST, Artemis, Mars, Voyager, Hubble)
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+            {['Artemis', 'James Webb', 'Perseverance Mars', 'Europa Clipper', 'Voyager', 'Saturn'].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => {
+                  setImageQuery(preset);
+                  fetchLive(preset);
+                }}
+                className={`px-2.5 py-1 border border-black cursor-pointer ${
+                  imageQuery === preset ? 'bg-cern-cyan text-black font-bold' : 'bg-canvas-sub text-text-secondary hover:text-white'
+                }`}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            fetchLive(imageQuery);
+          }}
+          className="flex gap-2 font-mono text-xs"
+        >
+          <input
+            type="text"
+            value={imageQuery}
+            onChange={(e) => setImageQuery(e.target.value)}
+            placeholder="Search NASA archive (e.g. Orion Nebula, SLS launch, Apollo 11)..."
+            className="flex-1 px-3 py-2 bg-canvas-sub border-2 border-black text-white focus:border-cern-cyan focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={loadingLive}
+            className="px-4 py-2 bg-cern-cyan hover:bg-[#5df0ff] text-black font-bold border-2 border-black cursor-pointer"
+          >
+            Search NASA
+          </button>
+        </form>
+
+        {(liveData?.images ?? []).length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {liveData!.images.map((item) => (
+              <a
+                key={item.nasaId || item.thumbUrl}
+                href={item.detailUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="bg-canvas-sub border-2 border-black hover:border-cern-cyan transition-colors flex flex-col overflow-hidden group"
+              >
+                <img
+                  src={item.thumbUrl}
+                  alt={item.title}
+                  loading="lazy"
+                  className="w-full h-40 object-cover bg-black border-b-2 border-black"
+                />
+                <div className="p-3 space-y-1">
+                  <div className="flex items-center justify-between font-mono text-[10px] text-cern-cyan">
+                    <span>{item.center}</span>
+                    <span>{item.dateCreated}</span>
+                  </div>
+                  <div className="font-sans text-xs font-semibold text-white group-hover:text-cern-cyan line-clamp-2">
+                    {item.title}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Live NOAA SWPC Space Weather Sparkline */}
       <LiveSpaceWeatherStrip />

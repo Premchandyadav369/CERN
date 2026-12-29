@@ -176,7 +176,7 @@ All **22 App Router pages**, **5 API endpoints**, and SEO routes (`/sitemap.xml`
 | `/notebook` | **Interactive Lab Notebook** | Private browser `localStorage` archive of saved simulation snapshots, editable observation notes, **Markdown (`.md`)**, **JSON (`.json`)**, and **Print / PDF** export |
 | `/compare` | **Side-by-Side Compare Mode** | Live `@cern-x/sim-core` sweeps comparing `NbTi` vs `Nb₃Sn`, `Carnot` vs `Otto`, `Si` vs `GaN`, `Mars` vs `Venus` survival, and `Flash IMP` vs `Silver Surfer` (URL-synced `?preset=...&val=...`) |
 | `/future-tech` | **Future Space Habitats & Megastructures** | O'Neill Cylinders, Space Elevators, Dyson Swarms, Interstellar Drives, Kugelblitz Micro Black Hole cores, and futuristic propulsion labs |
-| `/nasa` | **NASA Exploration & Deep Space Centre** | Real-time NASA API hub (`/api/nasa-live`: DSCOVR EPIC L1 Earth, today's NeoWs asteroids, EONET Earth hazards, NOAA Kp) driving DART deflection, DSN link budget & Artemis sims + Solar System Orrery, Mars Porkchop, xEMU ISRU & Rockets |
+| `/nasa` | **NASA Exploration & Deep Space Centre** | 9-feed live NASA/JPL/NOAA API hub (`/api/nasa-live`: DSCOVR EPIC L1, NeoWs, JPL SSD CAD, EONET, Exoplanet Archive TAP, DONKI CME, NASA Images, NOAA Kp & F10.7) + 5-mode real-time lab (`NasaRealTimeSimLab`) & Image Explorer |
 | `/frontiers` | **12 Unsolved Science Mysteries** | Dedicated interactive hub covering Quantum Gravity, Dark Cosmos, Baryogenesis, Black Hole Info Paradox, Yang–Mills, Ambient Superconductors, Strong CP/Axions, Hierarchy, Measurement Problem, Riemann, Navier–Stokes, and Abiogenesis |
 | `/research` | **All CERN Research Hub (2026+)** | Live **NOAA SWPC Planetary Kp** sparkline strip, Vox paper-collage CERN history timeline, active 2022–2026+ frontiers (Run 3 Finale, LS3 `Nb₃Sn`, FCC-ee Strategy, `2025` O–O ions, `ALPHA-g`, `FASER`, `SHiP`, `QTI`), and **Live arXiv Feed** |
 | `/projects` | **CERN Projects & 3D Atlas** | Offscreen-paused Three.js underground facility complex, collider footprint comparator (`PS` → `SPS` → `LHC` → `FCC`), and D3 20-node dependency constellation |
@@ -193,7 +193,7 @@ All **22 App Router pages**, **5 API endpoints**, and SEO routes (`/sitemap.xml`
 | `/methodology` | **End-to-End Methodology & Proofs** | 5-stage pipeline, Live Browser Physics Verifier, KaTeX ledger, and interactive `data/manifest.json` inspector |
 | `/brand` | **PARTON Logo, Icons & PWA Kit** | Minimalist PARTON emblem & icon ladder (`16px–512px`) with 1-click **SVG / PNG** exports |
 | `/about` | **Governance & Disclaimer** | Non-affiliation notice, data classification charter, and fidelity badges (`ANALYTIC`, `TOY`, `MONTE CARLO`, `ILLUSTRATIVE`) |
-| `/api/*` | **Serverless Endpoints** | `/api/health`, `/api/cern-live`, `/api/arxiv`, **`/api/nasa-live`** (EPIC, NeoWs, EONET, NOAA), **`/api/space-weather`** (NOAA Kp), and `/api/groq` |
+| `/api/*` | **Serverless Endpoints** | `/api/health`, `/api/cern-live`, `/api/arxiv`, **`/api/nasa-live`** (9 live NASA/JPL/NOAA feeds), **`/api/space-weather`** (NOAA Kp), and `/api/groq` |
 
 ---
 

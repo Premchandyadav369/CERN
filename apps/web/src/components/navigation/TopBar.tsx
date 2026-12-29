@@ -255,6 +255,7 @@ export const TopBar: React.FC = () => {
 
   const openMenu = (id: string) => {
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    if (typeof window !== 'undefined') setCurrentSearch(window.location.search);
     setOpenMenuId(id);
     setControlsOpen(false);
     setLhcStatusOpen(false);
@@ -274,9 +275,10 @@ export const TopBar: React.FC = () => {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#060A12]/92 backdrop-blur-xl shadow-[0_6px_24px_rgba(0,0,0,0.45)]"
+      className="sticky top-0 z-40 w-full border-b-2 border-black bg-[#060A12] shadow-[0_4px_16px_rgba(0,0,0,0.65)]"
+      onMouseLeave={scheduleClose}
     >
-      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 px-4 lg:px-6 h-14">
+      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 px-4 lg:px-6 h-14 relative">
         {/* Left: Brand Wordmark + LHC Live Telemetry Chip */}
         <div className="flex items-center gap-2.5 shrink-0">
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
@@ -309,7 +311,7 @@ export const TopBar: React.FC = () => {
             </button>
 
             {lhcStatusOpen && (
-              <div className="absolute left-0 top-full mt-2.5 w-72 bg-[#0B1220] border-2 border-black shadow-[5px_5px_0px_#000] p-3.5 text-xs font-mono space-y-2.5 z-50">
+              <div className="absolute left-0 top-full mt-2 w-72 bg-[#0B1220] border-2 border-cern-cyan/40 shadow-[6px_6px_0px_#000] p-3.5 text-xs font-mono space-y-2.5 z-50">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="font-semibold text-white flex items-center gap-1.5">
                     <Activity className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.75} />
@@ -355,7 +357,7 @@ export const TopBar: React.FC = () => {
         </div>
 
         {/* Center: Clean Inter Primary Navigation with Structured Mega-Menus */}
-        <nav aria-label="Primary" className="hidden lg:flex items-center gap-1 font-sans min-w-0">
+        <nav aria-label="Primary" className="hidden lg:flex items-center gap-0.5 xl:gap-1 font-sans min-w-0 h-full">
           {NAV_GROUPS.map((group) => {
             const isActive = activeGroup.id === group.id;
             const isOpen = openMenuId === group.id;
@@ -365,94 +367,100 @@ export const TopBar: React.FC = () => {
             return (
               <div
                 key={group.id}
-                className="relative"
-                onMouseEnter={() => hasMenu && openMenu(group.id)}
-                onMouseLeave={() => hasMenu && scheduleClose()}
+                className={`${isMega ? 'static' : 'relative'} h-full flex items-center`}
+                onMouseEnter={() => (hasMenu ? openMenu(group.id) : setOpenMenuId(null))}
               >
-                <div className="flex items-center">
-                  <Link
-                    href={group.href}
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => setOpenMenuId(null)}
-                    className={`relative whitespace-nowrap px-3 py-2 text-[13px] font-medium tracking-[-0.01em] transition-colors flex items-center gap-1 ${
-                      isActive
-                        ? 'text-white'
-                        : 'text-text-secondary hover:text-white'
-                    }`}
-                  >
-                    <span>{group.label}</span>
-                    {hasMenu && (
-                      <ChevronDown
-                        className={`w-3 h-3 text-text-muted transition-transform duration-150 ${isOpen ? 'rotate-180 text-cern-cyan' : ''}`}
-                        strokeWidth={2}
-                      />
-                    )}
-                    {isActive && (
-                      <span
-                        className="absolute left-3 right-3 -bottom-[11px] h-[2px] bg-cern-cyan shadow-[0_0_8px_#00E5FF]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </Link>
-                </div>
+                <Link
+                  href={group.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  aria-expanded={hasMenu ? isOpen : undefined}
+                  onClick={() => setOpenMenuId(null)}
+                  className={`relative h-full whitespace-nowrap px-3 text-[13px] font-medium tracking-[-0.01em] transition-colors flex items-center gap-1 ${
+                    isActive || isOpen
+                      ? 'text-white'
+                      : 'text-text-secondary hover:text-white'
+                  }`}
+                >
+                  <span>{group.label}</span>
+                  {hasMenu && (
+                    <ChevronDown
+                      className={`w-3 h-3 text-text-muted transition-transform duration-150 ${isOpen ? 'rotate-180 text-cern-cyan' : ''}`}
+                      strokeWidth={2}
+                    />
+                  )}
+                  {isActive && (
+                    <span
+                      className="absolute left-2.5 right-2.5 bottom-0 h-[2px] bg-cern-cyan shadow-[0_0_8px_#00E5FF]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </Link>
 
-                {/* Dropdown / 4-Column Mega-Menu */}
+                {/* Hover-Bridged Solid Opaque Dropdown / Centered 4-Column Mega-Menu */}
                 {hasMenu && isOpen && (
                   <div
                     role="menu"
                     onMouseEnter={() => openMenu(group.id)}
                     onMouseLeave={scheduleClose}
-                    className={`absolute top-full mt-2.5 bg-[#09101E]/98 backdrop-blur-xl border-2 border-black shadow-[6px_6px_0px_#000] p-4 z-50 ${
+                    className={`absolute top-full z-50 pt-1 ${
                       isMega
-                        ? 'left-1/2 -translate-x-1/2 w-[min(92vw,920px)] grid grid-cols-2 lg:grid-cols-4 gap-5'
-                        : 'left-0 w-72 space-y-2'
+                        ? 'left-1/2 -translate-x-1/2 w-[min(96vw,1060px)]'
+                        : 'left-0 w-72'
                     }`}
                   >
-                    {group.columns!.map((col) => (
-                      <div key={col.heading} className="space-y-2">
-                        <div className="flex items-center gap-1.5 border-b border-white/10 pb-1.5">
-                          <span
-                            className="w-1.5 h-1.5 shrink-0"
-                            style={{ backgroundColor: col.accent }}
-                            aria-hidden="true"
-                          />
-                          <span
-                            className="font-mono text-[10px] font-bold uppercase tracking-[0.12em]"
-                            style={{ color: col.accent }}
-                          >
-                            {col.heading}
-                          </span>
-                        </div>
-                        <ul className="space-y-0.5">
-                          {col.items.map((item) => {
-                            const subActive = isLinkActive(item.href);
-                            return (
-                              <li key={item.href}>
-                                <Link
-                                  href={item.href}
-                                  role="menuitem"
-                                  onClick={() => setOpenMenuId(null)}
-                                  className={`block px-2 py-1.5 transition-colors border-l-2 ${
-                                    subActive
-                                      ? 'bg-white/5 border-cern-cyan text-white'
-                                      : 'border-transparent text-text-secondary hover:text-white hover:bg-white/[0.04] hover:border-white/30'
-                                  }`}
-                                >
-                                  <span className="block text-[12.5px] font-medium leading-snug">
-                                    {item.label}
-                                  </span>
-                                  {item.hint && (
-                                    <span className="block text-[10.5px] text-text-muted leading-tight mt-0.5">
-                                      {item.hint}
+                    <div
+                      className={`bg-[#09101E] border-2 border-black ring-1 ring-white/15 shadow-[0_18px_40px_rgba(0,0,0,0.85),6px_6px_0px_#000] p-4 max-h-[calc(100vh-76px)] overflow-y-auto ${
+                        isMega
+                          ? 'grid grid-cols-2 lg:grid-cols-4 gap-5'
+                          : 'space-y-2'
+                      }`}
+                    >
+                      {group.columns!.map((col) => (
+                        <div key={col.heading} className="space-y-2">
+                          <div className="flex items-center gap-1.5 border-b border-white/10 pb-1.5">
+                            <span
+                              className="w-1.5 h-1.5 shrink-0"
+                              style={{ backgroundColor: col.accent }}
+                              aria-hidden="true"
+                            />
+                            <span
+                              className="font-mono text-[10px] font-bold uppercase tracking-[0.12em]"
+                              style={{ color: col.accent }}
+                            >
+                              {col.heading}
+                            </span>
+                          </div>
+                          <ul className="space-y-0.5">
+                            {col.items.map((item) => {
+                              const subActive = isLinkActive(item.href);
+                              return (
+                                <li key={item.href}>
+                                  <Link
+                                    href={item.href}
+                                    role="menuitem"
+                                    onClick={() => setOpenMenuId(null)}
+                                    className={`block px-2 py-1.5 transition-colors border-l-2 ${
+                                      subActive
+                                        ? 'bg-cern-cyan/10 border-cern-cyan text-white'
+                                        : 'border-transparent text-text-secondary hover:text-white hover:bg-white/5 hover:border-white/30'
+                                    }`}
+                                  >
+                                    <span className="block text-[12.5px] font-medium leading-snug">
+                                      {item.label}
                                     </span>
-                                  )}
-                                </Link>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    ))}
+                                    {item.hint && (
+                                      <span className="block text-[10.5px] text-text-muted leading-tight mt-0.5">
+                                        {item.hint}
+                                      </span>
+                                    )}
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -537,7 +545,7 @@ export const TopBar: React.FC = () => {
             </button>
 
             {controlsOpen && (
-              <div className="absolute right-0 top-full mt-2.5 w-68 min-w-[264px] bg-[#0B1220] border-2 border-black shadow-[6px_6px_0px_#000] p-3 text-xs font-mono space-y-2 z-50">
+              <div className="absolute right-0 top-full mt-2 w-[272px] bg-[#0B1220] border-2 border-black ring-1 ring-white/15 shadow-[0_18px_40px_rgba(0,0,0,0.85),6px_6px_0px_#000] p-3 text-xs font-mono space-y-2 z-50">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="text-[11px] font-semibold text-white">Lab Controls</span>
                   <Link

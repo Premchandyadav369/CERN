@@ -356,6 +356,8 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
         dotY: 84 - Math.min(72, (mission.twoStageDeltaVKmS / 18) * 72),
         threshY: 84 - Math.min(72, (selectedOrbit.requiredDeltaVKmS / 18) * 72),
         threshLabel: `${selectedOrbit.id.toUpperCase()} ${selectedOrbit.requiredDeltaVKmS} km/s`,
+        xLabels: ['1 t', '50 t', '100 t'] as [string, string, string],
+        yLabels: ['0', '9', '18 km/s'] as [string, string, string],
       };
     }
     if (subTab === 'landing') {
@@ -375,12 +377,14 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       }
       return {
         title: `Suicide-Burn Ignition Height vs Terminal Speed (${landing.vehicleSpec.vehicle})`,
-        legend: 'h_ignite (m)',
+        legend: `${Math.round(landingIgniteAltM)} m Ign`,
         path: pts.join(' '),
         dotX: 14 + ((Math.max(60, Math.min(280, landingEntrySpeedMs)) - 60) / 220) * 252,
         dotY: 84 - Math.min(72, (landingIgniteAltM / 3500) * 72),
         threshY: 84 - Math.min(72, (Math.min(3500, landing.requiredIgnitionAltM) / 3500) * 72),
         threshLabel: `Min Ignite ${Math.round(landing.requiredIgnitionAltM)} m`,
+        xLabels: ['60 m/s', '170 m/s', '280 m/s'] as [string, string, string],
+        yLabels: ['0', '1.75k', '3.5k m'] as [string, string, string],
       };
     }
     if (subTab === 'test-stand') {
@@ -395,12 +399,14 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       const optIsp = calculateStaticFireTest(selectedMixture, selectedMixture.optimalOfRatio, chamberPressureBar, expansionRatio).ispVacSec;
       return {
         title: `${selectedMixture.name} Vacuum Isp vs O/F Mixture Ratio`,
-        legend: 'Seconds (Isp)',
+        legend: `${staticFire.ispVacSec.toFixed(0)} s Isp`,
         path: pts.join(' '),
         dotX: 14 + ((Math.max(selectedMixture.minOfRatio, Math.min(selectedMixture.maxOfRatio, ofRatio)) - selectedMixture.minOfRatio) / span) * 252,
         dotY: 84 - Math.min(72, (staticFire.ispVacSec / 480) * 72),
         threshY: 84 - Math.min(72, (optIsp / 480) * 72),
         threshLabel: `Peak O/F ${selectedMixture.optimalOfRatio.toFixed(2)}`,
+        xLabels: [selectedMixture.minOfRatio.toFixed(1), (selectedMixture.minOfRatio + span * 0.5).toFixed(1), `${selectedMixture.maxOfRatio.toFixed(1)} O/F`] as [string, string, string],
+        yLabels: ['0', '240', '480 s'] as [string, string, string],
       };
     }
     if (subTab === 'slingshot') {
@@ -413,12 +419,14 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       }
       return {
         title: `${slingshot.planetName} Heliocentric Δv Gain vs Oberth Burn`,
-        legend: 'km/s Gain',
+        legend: `+${slingshot.heliocentricGainKmS.toFixed(1)} km/s`,
         path: pts.join(' '),
         dotX: 14 + (Math.min(4.0, oberthBurnKmS) / 4.0) * 252,
         dotY: 84 - Math.min(72, (slingshot.heliocentricGainKmS / 25) * 72),
         threshY: null as number | null,
         threshLabel: '',
+        xLabels: ['0 km/s', '2.0', '4.0 Oberth'] as [string, string, string],
+        yLabels: ['0', '12.5', '25 km/s'] as [string, string, string],
       };
     }
     if (subTab === 'reentry') {
@@ -431,12 +439,14 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       }
       return {
         title: 'Sutton-Graves Peak Heat Flux vs Entry Angle',
-        legend: 'W/cm²',
+        legend: `${reentry.peakHeatFluxWCm2.toFixed(0)} W/cm²`,
         path: pts.join(' '),
         dotX: 14 + ((Math.max(1, Math.min(12, reentryGammaDeg)) - 1.0) / 11.0) * 252,
         dotY: 84 - Math.min(72, (reentry.peakHeatFluxWCm2 / 900) * 72),
         threshY: 84 - Math.min(72, (450 / 900) * 72),
         threshLabel: '450 W/cm² Shield Limit',
+        xLabels: ['1.0°', '6.5°', '12.0° γ'] as [string, string, string],
+        yLabels: ['0', '450', '900 W/cm²'] as [string, string, string],
       };
     }
     if (subTab === 'deep-propulsion') {
@@ -449,12 +459,14 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       }
       return {
         title: `${deepProp.thrusterName} Total Δv vs Fuel Tank Mass`,
-        legend: 'km/s Δv',
+        legend: `${deepProp.deltaVKmS.toFixed(1)} km/s`,
         path: pts.join(' '),
         dotX: 14 + ((Math.max(200, Math.min(5000, deepPropKg)) - 200) / 4800) * 252,
         dotY: 84 - Math.min(72, (deepProp.deltaVKmS / 45) * 72),
         threshY: 84 - Math.min(72, (6.0 / 45) * 72),
         threshLabel: 'Mars Transfer (~6 km/s)',
+        xLabels: ['0.2 t', '2.6 t', '5.0 t Fuel'] as [string, string, string],
+        yLabels: ['0', '22.5', '45 km/s'] as [string, string, string],
       };
     }
     if (subTab === 'jets') {
@@ -467,12 +479,14 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
       }
       return {
         title: `${jetCycle.toUpperCase()} Propulsion Envelope vs Mach`,
-        legend: 'Efficiency %',
+        legend: `${aero.jetEfficiencyPct.toFixed(0)}% Eff`,
         path: pts.join(' '),
         dotX: 14 + ((Math.min(7.0, mach) - 0.2) / 6.8) * 252,
         dotY: 84 - (aero.jetEfficiencyPct / 100) * 70,
         threshY: null as number | null,
         threshLabel: '',
+        xLabels: ['M 0.2', 'M 3.6', 'M 7.0'] as [string, string, string],
+        yLabels: ['0%', '50%', '100%'] as [string, string, string],
       };
     }
     for (let i = 0; i <= 30; i++) {
@@ -484,12 +498,14 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
     }
     return {
       title: 'Aerodynamic Lift-to-Drag (L/D) vs Mach Number',
-      legend: 'Wave Drag Drop',
+      legend: `L/D ${aero.liftToDragRatio.toFixed(1)}`,
       path: pts.join(' '),
       dotX: 14 + ((Math.min(5.0, mach) - 0.3) / 4.7) * 252,
       dotY: 84 - Math.min(72, (aero.liftToDragRatio / 22) * 72),
       threshY: null as number | null,
       threshLabel: '',
+      xLabels: ['M 0.3', 'M 2.6', 'M 5.0'] as [string, string, string],
+      yLabels: ['0', '11', '22 L/D'] as [string, string, string],
     };
   }, [subTab, selectedEngine, clusterCount, propellantTons, selectedOrbit, payloadTons, mission.twoStageDeltaVKmS, jetAltKm, aoaDeg, wingAreaM2, jetCycle, mach, aero, selectedMixture, ofRatio, chamberPressureBar, expansionRatio, staticFire, slingshotPlanetId, flybyAltKm, incomingVInfKmS, oberthBurnKmS, slingshot, reentryProfile, reentryVelKmS, reentryGammaDeg, reentryNoseM, reentry, deepPropType, reactorPowerKw, deepPropKg, deepDryKg, deepProp, landingVehicleId, landingIgniteAltM, landingEntrySpeedMs, landingThrottlePct, landingWindMs, landingReserveTons, landing]);
 
@@ -1769,6 +1785,7 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
     <div className="space-y-5">
       {/* Focused Per-Mode Everyday ELI5 Card (Always Visible!) */}
       <Eli5Card
+        betContextId="rocket-aero"
         title={eli5.title}
         analogy={eli5.analogy}
         keyPoints={eli5.points}
@@ -2481,31 +2498,67 @@ export const RocketAeroLab: React.FC<RocketAeroLabProps> = ({
             </>
           )}
 
-          {/* Quantitative SVG Curve */}
+          {/* Calibrated Quantitative Telemetry Chart */}
           <div className="p-2.5 bg-canvas-sub border border-black space-y-1.5">
-            <div className="flex items-center justify-between text-[10px] font-mono text-text-muted">
-              <span>{curveSvg.title}</span>
-              <span className="text-cern-cyan">{curveSvg.legend}</span>
+            <div className="flex items-center justify-between text-[10px] font-mono">
+              <span className="text-text-secondary font-semibold truncate">{curveSvg.title}</span>
+              <span className="text-cern-cyan font-bold shrink-0">{curveSvg.legend}</span>
             </div>
-            <svg viewBox="0 0 280 96" className="w-full h-24 bg-[#040812] border border-black">
-              {curveSvg.threshY !== null && (
-                <>
-                  <line
-                    x1={10}
-                    y1={curveSvg.threshY}
-                    x2={270}
-                    y2={curveSvg.threshY}
-                    stroke="#00FF66"
-                    strokeWidth="1"
-                    strokeDasharray="3 3"
-                  />
-                  <text x={14} y={Math.max(12, curveSvg.threshY - 4)} fill="#00FF66" fontSize="8" fontFamily="monospace">
-                    {curveSvg.threshLabel}
-                  </text>
-                </>
-              )}
-              <path d={curveSvg.path} fill="none" stroke="#00E5FF" strokeWidth="2.2" />
-              <circle cx={curveSvg.dotX} cy={curveSvg.dotY} r="4.5" fill="#FFE600" stroke="#000" strokeWidth="1.2" />
+            <svg viewBox="0 0 318 112" className="w-full h-32 bg-[#030712] border border-black block">
+              <defs>
+                <linearGradient id="rocket-chart-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#00E5FF" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+              {/* Calibrated Y grid & labels */}
+              {[
+                { y: 12, label: curveSvg.yLabels[2] },
+                { y: 48, label: curveSvg.yLabels[1] },
+                { y: 84, label: curveSvg.yLabels[0] },
+              ].map((tk) => (
+                <g key={tk.y}>
+                  <line x1={44} y1={tk.y} x2={296} y2={tk.y} stroke="rgba(148,163,184,0.14)" strokeWidth="0.8" />
+                  <text x={40} y={tk.y + 3} textAnchor="end" fill="#94A3B8" fontSize="7.5" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              {/* Calibrated X grid & labels */}
+              {[
+                { x: 44, label: curveSvg.xLabels[0], anchor: 'start' as const },
+                { x: 170, label: curveSvg.xLabels[1], anchor: 'middle' as const },
+                { x: 296, label: curveSvg.xLabels[2], anchor: 'end' as const },
+              ].map((tk) => (
+                <g key={tk.x}>
+                  <line x1={tk.x} y1={12} x2={tk.x} y2={84} stroke="rgba(148,163,184,0.12)" strokeWidth="0.8" />
+                  <text x={tk.x} y={98} textAnchor={tk.anchor} fill="#94A3B8" fontSize="7.5" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              <rect x={44} y={12} width={252} height={72} fill="none" stroke="rgba(0,229,255,0.35)" strokeWidth="1" />
+              <g transform="translate(30, 0)">
+                <path d={`${curveSvg.path} L 266 84 L 14 84 Z`} fill="url(#rocket-chart-fill)" />
+                {curveSvg.threshY !== null && (
+                  <>
+                    <line x1={14} y1={curveSvg.threshY} x2={266} y2={curveSvg.threshY} stroke="#00FF66" strokeWidth="1" strokeDasharray="3 3" />
+                    <text
+                      x={262}
+                      y={curveSvg.threshY < 26 ? curveSvg.threshY + 10 : curveSvg.threshY - 4}
+                      textAnchor="end"
+                      fill="#00FF66"
+                      fontSize="7.5"
+                      fontFamily="monospace"
+                      stroke="#030712"
+                      strokeWidth="3"
+                      paintOrder="stroke"
+                    >
+                      {curveSvg.threshLabel}
+                    </text>
+                  </>
+                )}
+                <line x1={curveSvg.dotX} y1={12} x2={curveSvg.dotX} y2={84} stroke="rgba(255,230,0,0.32)" strokeWidth="0.9" strokeDasharray="2 2" />
+                <path d={curveSvg.path} fill="none" stroke="#00E5FF" strokeWidth="2.1" strokeLinecap="round" />
+                <circle cx={curveSvg.dotX} cy={curveSvg.dotY} r="6" fill="rgba(255,230,0,0.22)" />
+                <circle cx={curveSvg.dotX} cy={curveSvg.dotY} r="3.8" fill="#FFE600" stroke="#000" strokeWidth="1.2" />
+              </g>
             </svg>
           </div>
 

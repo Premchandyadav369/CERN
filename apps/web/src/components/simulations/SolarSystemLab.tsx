@@ -10,6 +10,7 @@ import {
 } from '@cern-x/sim-core';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
+import { TelemetryChart } from '@/components/ui/TelemetryChart';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
 import {
@@ -96,21 +97,15 @@ export const SolarSystemLab: React.FC = () => {
     [selectedId, daysDisplay]
   );
 
-  // Quantitative Keplerian v(a) Curve
-  const keplerCurveSvg = useMemo(() => {
-    const pts: string[] = [];
+  // Quantitative Keplerian v(a) Curve points for calibrated TelemetryChart
+  const keplerChartPoints = useMemo(() => {
+    const pts: { x: number; y: number }[] = [];
     for (let i = 0; i <= 32; i++) {
-      const a = 0.35 + (i / 32) * 39.65;
-      const vKmS = 29.7847 / Math.sqrt(a);
-      const x = 14 + (Math.log10(a / 0.35) / Math.log10(40 / 0.35)) * 252;
-      const y = 84 - Math.min(72, (vKmS / 55) * 72);
-      pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+      const a = Math.pow(10, Math.log10(0.38) + (i / 32) * (Math.log10(40) - Math.log10(0.38)));
+      pts.push({ x: a, y: 29.7847 / Math.sqrt(a) });
     }
-    const selX =
-      14 + (Math.log10(bodyState.distanceAu / 0.35) / Math.log10(40 / 0.35)) * 252;
-    const selY = 84 - Math.min(72, (bodyState.instantSpeedKmS / 55) * 72);
-    return { path: pts.join(' '), dotX: selX, dotY: selY };
-  }, [bodyState.distanceAu, bodyState.instantSpeedKmS]);
+    return pts;
+  }, []);
 
   // Helper mapping AU distance to screen pixel radius based on active zoom scope
   const mapAuToPx = (au: number, scope: ViewScope, maxR: number) => {
@@ -384,7 +379,56 @@ export const SolarSystemLab: React.FC = () => {
             drawAdditiveGlowDot(ctx, cometX, cometY, 6, '186, 230, 253', 0.9);
           }
 
-          // 7. Render Planets with True Eccentric Loops, Orbital Wakes & Staggered Pill Labels
+          // 7. Render Planets with True Eccentric Loops, Orbital Wakes & Non-Overlapping Smart Labels
+          const placedRects: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+          const placeCleanTag = (
+            anchorX: number,
+            anchorY: number,
+            rawOffsetX: number,
+            text: string,
+            color: string,
+            preferRight: boolean,
+            borderColor?: string
+          ) => {
+            ctx.font = '600 9.5px monospace';
+            const pillW = Math.ceil(ctx.measureText(text).width + 12);
+            const pillH = 16;
+            const candidates = [0, -18, 18, -36, 36, -54, 54];
+            let chosenX = anchorX + rawOffsetX;
+            let chosenY = anchorY;
+            let align: CanvasTextAlign = preferRight ? 'left' : 'right';
+
+            for (const dy of candidates) {
+              const tryY = Math.max(36, Math.min(h - 62, anchorY + dy));
+              const tryX = anchorX + rawOffsetX;
+              const rx1 = align === 'left' ? tryX : tryX - pillW;
+              const rx2 = rx1 + pillW;
+              const ry1 = tryY - pillH * 0.5;
+              const ry2 = tryY + pillH * 0.5;
+              const collides = placedRects.some(
+                (r) => !(rx2 + 4 < r.x1 || rx1 - 4 > r.x2 || ry2 + 2 < r.y1 || ry1 - 2 > r.y2)
+              );
+              if (!collides) {
+                chosenX = tryX;
+                chosenY = tryY;
+                break;
+              }
+            }
+
+            const fx1 = align === 'left' ? chosenX : chosenX - pillW;
+            placedRects.push({ x1: fx1, y1: chosenY - pillH * 0.5, x2: fx1 + pillW, y2: chosenY + pillH * 0.5 });
+
+            if (Math.hypot(chosenX - anchorX, chosenY - anchorY) > 10) {
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+              ctx.lineWidth = 0.85;
+              ctx.beginPath();
+              ctx.moveTo(anchorX, anchorY);
+              ctx.lineTo(chosenX, chosenY);
+              ctx.stroke();
+            }
+            drawCanvasTag(ctx, chosenX, chosenY, text, color, align, borderColor);
+          };
+
           const visibleBodies = SOLAR_SYSTEM_BODIES.filter(
             (b) => !(st.viewScope === 'inner' && b.semiMajorAu > 2.2)
           );
@@ -438,7 +482,6 @@ export const SolarSystemLab: React.FC = () => {
               ctx.arc(px, py, pDotR + 5, 0, Math.PI * 2);
               ctx.stroke();
             } else if (isHovered) {
-              // Crisp HUD target reticle corners on hover
               const br = pDotR + 7;
               ctx.strokeStyle = '#00E5FF';
               ctx.lineWidth = 1.3;
@@ -482,26 +525,15 @@ export const SolarSystemLab: React.FC = () => {
               ctx.stroke();
             }
 
-            // Smart label side & alternate stagger so inner planets never overlap at 40 AU scale
             const onRightHalf = Math.cos(ang) >= 0;
-            const staggerY = st.viewScope === 'all' && bIdx < 4 ? (bIdx % 2 === 0 ? -11 : 12) : 0;
-            const labelX = px + (onRightHalf ? pDotR + 8 : -(pDotR + 8));
-            const labelY = py + staggerY;
-            if (Math.abs(staggerY) > 0) {
-              ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-              ctx.lineWidth = 0.8;
-              ctx.beginPath();
-              ctx.moveTo(px, py);
-              ctx.lineTo(labelX, labelY);
-              ctx.stroke();
-            }
-            drawCanvasTag(
-              ctx,
-              labelX,
-              labelY,
-              isHovered ? `${b.name.toUpperCase()} (${bState.instantSpeedKmS.toFixed(1)} km/s)` : b.name.toUpperCase(),
+            const staggerY = st.viewScope === 'all' && bIdx < 4 ? (bIdx % 2 === 0 ? -12 : 13) : 0;
+            placeCleanTag(
+              px,
+              py + staggerY,
+              onRightHalf ? pDotR + 9 : -(pDotR + 9),
+              isHovered ? `${b.name.toUpperCase()} (${bState.instantSpeedKmS.toFixed(1)} km/s)` : b.name.replace(' (Kuiper)', '').toUpperCase(),
               isSel ? '#FFFFFF' : isHovered ? '#00E5FF' : '#CBD5E1',
-              onRightHalf ? 'left' : 'right',
+              onRightHalf,
               isSel ? b.colorHex : isHovered ? '#00E5FF' : undefined
             );
           });
@@ -526,15 +558,15 @@ export const SolarSystemLab: React.FC = () => {
                 st.viewScope === 'inner' || probe.id === 'voyager-1' || probe.id === 'voyager-2';
               if (showLabel) {
                 const onRight = Math.cos(pAng) >= 0;
-                const dy = (pIdx % 2 === 0 ? -1 : 1) * 10;
-                drawCanvasTag(
-                  ctx,
-                  sx + (onRight ? 7 : -7),
+                const dy = (pIdx % 2 === 0 ? -1 : 1) * 12;
+                placeCleanTag(
+                  sx,
                   sy + dy,
+                  onRight ? 8 : -8,
                   `${probe.name.split(' ')[0]} (${probe.distanceAu} AU)`,
                   '#00FF66',
-                  onRight ? 'left' : 'right',
-                  'rgba(0, 255, 102, 0.35)'
+                  onRight,
+                  'rgba(0, 255, 102, 0.4)'
                 );
               }
             });
@@ -557,13 +589,15 @@ export const SolarSystemLab: React.FC = () => {
           stripTop + 20
         );
 
-        // Top Left Badge
-        ctx.fillStyle = '#FFE600';
-        ctx.font = '600 10px monospace';
-        ctx.fillText(
-          `NASA JPL ORRERY // DAY +${Math.round(days)} · CLICK ANY PLANET TO INSPECT`,
-          16,
-          20
+        // Top Left Badge (inset cleanly inside corner fiducial bracket)
+        drawCanvasTag(
+          ctx,
+          18,
+          22,
+          `NASA JPL ORRERY // DAY +${Math.round(days)} · CLICK PLANET TO INSPECT`,
+          '#FFE600',
+          'left',
+          'rgba(255, 230, 0, 0.4)'
         );
       }
 
@@ -618,6 +652,7 @@ export const SolarSystemLab: React.FC = () => {
   return (
     <div className="space-y-5">
       <Eli5Card
+        betContextId="solar-system"
         title="ELI5: The Solar System — Cosmic Racetrack, Goldilocks Zone & 2026 Deep-Space Fleet"
         analogy="Think of gravity as a glowing whirlpool around the Sun: planets close to the center (Mercury at 47.4 km/s) have to whip fastest around the drain so they don’t fall in, while distant ice worlds (Neptune at 5.4 km/s) take 164 Earth years for just one lap! Earth sits right inside the green Goldilocks Zone where oceans stay liquid."
         keyPoints={[
@@ -682,7 +717,7 @@ export const SolarSystemLab: React.FC = () => {
                     style={{ backgroundColor: b.colorHex }}
                   />
                 </div>
-                <span className="text-[9.5px] opacity-80 block mt-0.5 tabular-nums">
+                <span className="text-[9px] opacity-85 block mt-0.5 tabular-nums whitespace-nowrap">
                   {b.semiMajorAu} AU · {b.meanOrbitalSpeedKmS} km/s
                 </span>
               </button>
@@ -808,23 +843,87 @@ export const SolarSystemLab: React.FC = () => {
             </div>
           </div>
 
-          {/* Vis-Viva Speed vs AU Curve */}
-          <div className="p-2.5 bg-canvas-sub border border-black space-y-1.5">
-            <div className="flex items-center justify-between text-[10px] font-mono text-text-muted">
-              <span>Kepler Orbital Velocity v = √(μ/r) Across Solar System</span>
-              <span className="text-cern-cyan">{bodyState.instantSpeedKmS.toFixed(1)} km/s</span>
-            </div>
-            <svg viewBox="0 0 280 96" className="w-full h-24 bg-[#040812] border border-black">
-              <path d={keplerCurveSvg.path} fill="none" stroke="#00E5FF" strokeWidth="2.2" />
-              <circle cx={keplerCurveSvg.dotX} cy={keplerCurveSvg.dotY} r="4.5" fill="#FFE600" stroke="#000" strokeWidth="1.2" />
-            </svg>
-          </div>
+          {/* Vis-Viva Speed vs AU Calibrated Chart */}
+          <TelemetryChart
+            title="Kepler Orbital Velocity v = √(μ/r) Across Solar System"
+            legend={`${bodyState.instantSpeedKmS.toFixed(1)} km/s`}
+            points={keplerChartPoints}
+            xRange={[0.38, 40]}
+            yRange={[0, 52]}
+            logX
+            xTicks={[
+              { value: 0.4, label: '0.4' },
+              { value: 1, label: '1 AU' },
+              { value: 5.2, label: '5.2' },
+              { value: 19.2, label: '19' },
+              { value: 40, label: '40' },
+            ]}
+            yTicks={[
+              { value: 0, label: '0' },
+              { value: 15, label: '15' },
+              { value: 30, label: '30' },
+              { value: 50, label: '50' },
+            ]}
+            xUnit="Distance (log AU)"
+            yUnit="km/s"
+            markers={[
+              { x: 1, y: 29.78, label: 'Earth', color: '#38BDF8' },
+              { x: 5.2, y: 13.07, label: 'Jup', color: '#F59E0B' },
+            ]}
+            cursor={{
+              x: bodyState.distanceAu,
+              y: bodyState.instantSpeedKmS,
+              label: `${bodyState.body.name.replace(' (Kuiper)', '')} ${bodyState.instantSpeedKmS.toFixed(1)}`,
+            }}
+            heightClass="h-40"
+          />
 
           <div className="p-3 bg-canvas-sub border border-black">
             <MathFormula
               tex="v^2 = GM_\odot\!\left(\frac{2}{r} - \frac{1}{a}\right), \qquad T^2 = \frac{4\pi^2}{GM_\odot}a^3"
               displayMode
             />
+          </div>
+
+          {/* Planetary Surface Gravity Comparison Bar Chart (eliminates dead vertical gap) */}
+          <div className="p-3 bg-canvas-sub border border-black space-y-2">
+            <div className="flex items-center justify-between font-mono text-[10px] text-text-muted">
+              <span>PLANETARY SURFACE GRAVITY SCALE (m/s²)</span>
+              <span className="text-cern-cyan font-bold tabular-nums">
+                {bodyState.body.name}: {bodyState.body.gravityMS2} m/s² ({(bodyState.body.gravityMS2 / 9.81).toFixed(2)} g₀)
+              </span>
+            </div>
+            <div className="space-y-1.5 font-mono text-[10px]">
+              {SOLAR_SYSTEM_BODIES.map((pl) => {
+                const active = pl.id === selectedId;
+                const wPct = Math.max(6, Math.min(100, (pl.gravityMS2 / 24.79) * 100));
+                return (
+                  <button
+                    key={pl.id}
+                    type="button"
+                    onClick={() => setSelectedId(pl.id)}
+                    className="w-full flex items-center gap-2 text-left cursor-pointer group"
+                  >
+                    <span className={`w-16 truncate ${active ? 'text-white font-bold' : 'text-text-muted group-hover:text-white'}`}>
+                      {pl.name.replace(' (Kuiper)', '')}
+                    </span>
+                    <div className="flex-1 h-2 bg-black border border-black overflow-hidden">
+                      <div
+                        className="h-full transition-all"
+                        style={{
+                          width: `${wPct}%`,
+                          backgroundColor: active ? '#00E5FF' : pl.colorHex,
+                          opacity: active ? 1 : 0.72,
+                        }}
+                      />
+                    </div>
+                    <span className={`w-14 text-right tabular-nums ${active ? 'text-cern-cyan font-bold' : 'text-text-secondary'}`}>
+                      {pl.gravityMS2}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

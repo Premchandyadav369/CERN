@@ -76,6 +76,8 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
         setResolvedCtxId('engineering');
       } else if (window.location.pathname.includes('detectors')) {
         setResolvedCtxId('collision-director');
+      } else if (window.location.pathname.includes('nasa')) {
+        setResolvedCtxId('nasa-centre');
       }
     }
   }, [betContextId, hydrateBets]);
@@ -250,7 +252,9 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                 <div className="flex items-center gap-2">
                   <Trophy className="w-4 h-4 text-[#FFE600]" />
                   <span className="text-xs font-black uppercase text-[#FFE600]">
-                    PREDICT THE CERN EXPERIMENT &amp; WAGER BEAM CREDITS
+                    {['nasa-centre', 'solar-system', 'space-missions', 'planetary-survival', 'rocket-aero', 'universe-laws'].includes(spec.id)
+                      ? 'PREDICT THE MISSION OUTCOME & WAGER CREDITS'
+                      : 'PREDICT THE CERN EXPERIMENT & WAGER BEAM CREDITS'}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px]">
@@ -343,7 +347,10 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
               </div>
               <div className="p-3 bg-emerald-950 text-emerald-100 border-2 border-black space-y-1">
                 <div className="text-[10px] font-black uppercase text-emerald-300 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Real CERN Physics
+                  <CheckCircle2 className="w-3.5 h-3.5" />{' '}
+                  {['nasa-centre', 'solar-system', 'space-missions', 'planetary-survival', 'rocket-aero', 'universe-laws'].includes(spec.id)
+                    ? 'Real NASA & Astrophysics'
+                    : 'Real CERN Physics'}
                 </div>
                 <p className="text-xs font-sans font-bold leading-relaxed">{spec.reality}</p>
               </div>

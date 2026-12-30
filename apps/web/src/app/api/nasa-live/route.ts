@@ -97,34 +97,34 @@ export async function GET(req: NextRequest) {
   const safeQuery = rawQuery.slice(0, 60);
 
   const exoSql =
-    'select+top+8+pl_name,hostname,disc_facility,disc_year,pl_orbper,pl_rade,pl_eqt,sy_dist+from+pscomppars+where+pl_rade+is+not+null+and+pl_orbper+is+not+null+and+pl_eqt+is+not+null+and+disc_year+%3E%3D+2024+order+by+disc_year+desc,pl_rade+asc';
+    'select+top+10+pl_name,hostname,disc_facility,disc_year,pl_orbper,pl_rade,pl_eqt,sy_dist+from+pscomppars+where+pl_rade+is+not+null+and+pl_orbper+is+not+null+and+pl_eqt+is+not+null+and+disc_year+%3E%3D+2022+order+by+disc_year+desc,pl_rade+asc';
 
   const [epicRes, neoRes, cadRes, eonetRes, exoRes, cmeRes, imgRes, kpRes, f107Res] =
     await Promise.allSettled([
-      fetchJsonWithTimeout<unknown[]>('https://epic.gsfc.nasa.gov/api/natural', 4500),
+      fetchJsonWithTimeout<unknown[]>('https://epic.gsfc.nasa.gov/api/natural', 5500),
       fetchJsonWithTimeout<Record<string, unknown>>(
         `https://api.nasa.gov/neo/rest/v1/feed?start_date=${today}&end_date=${today}&api_key=${apiKey}`,
-        4500
+        5500
       ),
       fetchJsonWithTimeout<Record<string, unknown>>(
         'https://ssd-api.jpl.nasa.gov/cad.api?dist-max=0.05&sort=date&limit=6',
-        4500
+        5500
       ),
       fetchJsonWithTimeout<Record<string, unknown>>(
         'https://eonet.gsfc.nasa.gov/api/v3/events?limit=6&status=open',
-        4500
-      ),
-      fetchJsonWithTimeout<Record<string, unknown>[]>(
-        `https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=${exoSql}&format=json`,
         5500
       ),
       fetchJsonWithTimeout<Record<string, unknown>[]>(
+        `https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=${exoSql}&format=json`,
+        8500
+      ),
+      fetchJsonWithTimeout<Record<string, unknown>[]>(
         `https://api.nasa.gov/DONKI/CME?startDate=${start14}&api_key=${apiKey}`,
-        4500
+        5500
       ),
       fetchJsonWithTimeout<Record<string, unknown>>(
-        `https://images-api.nasa.gov/search?q=${encodeURIComponent(safeQuery)}&media_type=image&page_size=6`,
-        4500
+        `https://images-api.nasa.gov/search?q=${encodeURIComponent(safeQuery)}&media_type=image&page_size=24`,
+        5500
       ),
       fetchJsonWithTimeout<unknown[]>(
         'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
@@ -364,7 +364,7 @@ export async function GET(req: NextRequest) {
       });
   }
 
-  // 7. NASA Image & Video Library
+  // 7. NASA Image & Video Library (prioritize real mission photos, filter white logos & duplicate titles)
   let imagesLive = false;
   let images: LiveNasaImageItem[] = [];
   if (imgRes.status === 'fulfilled' && imgRes.value && typeof imgRes.value === 'object') {
@@ -372,22 +372,33 @@ export async function GET(req: NextRequest) {
     const items = (col?.items as Record<string, unknown>[]) ?? [];
     if (Array.isArray(items) && items.length > 0) {
       imagesLive = true;
-      images = items
+      const seenTitles = new Set<string>();
+      const mapped = items
         .map((it) => {
           const d = ((it.data as Record<string, unknown>[]) ?? [])[0] ?? {};
           const links = (it.links as Record<string, unknown>[]) ?? [];
           const nasaId = String(d.nasa_id ?? '');
           return {
             nasaId,
-            title: String(d.title ?? 'NASA Mission Archive'),
+            title: String(d.title ?? 'NASA Mission Archive').trim(),
             center: String(d.center ?? 'NASA'),
             dateCreated: String(d.date_created ?? today).slice(0, 10),
             thumbUrl: String(links[0]?.href ?? ''),
             detailUrl: nasaId ? `https://images.nasa.gov/details/${encodeURIComponent(nasaId)}` : 'https://images.nasa.gov/',
           };
         })
-        .filter((x) => x.thumbUrl.length > 0)
-        .slice(0, 6);
+        .filter((x) => {
+          if (!x.thumbUrl) return false;
+          const key = x.title.toLowerCase().replace(/\s+/g, ' ');
+          if (seenTitles.has(key)) return false;
+          seenTitles.add(key);
+          return true;
+        });
+
+      const nonLogos = mapped.filter(
+        (x) => !/\b(logo|wordmark|patch|insignia|lockup|emblem|white\s*rgb)\b/i.test(x.title)
+      );
+      images = (nonLogos.length >= 6 ? nonLogos : mapped).slice(0, 6);
     }
   }
 
@@ -434,7 +445,7 @@ export async function GET(req: NextRequest) {
       solarF107: f107Live,
     },
     epic,
-    neoCount,
+    neoCount: neos.length || neoCount,
     neos,
     eonet,
     exoplanets,

@@ -768,6 +768,7 @@ export const PlanetarySurvivalLab: React.FC = () => {
       {/* ELI5 Banner */}
       {subTab === 'survival' ? (
         <Eli5Card
+          betContextId="planetary-survival"
           title="ELI5: Why Blood Boils at 19 km & Why Titan Freezes Suits Faster Than Space"
           analogy="Your blood boils like a kettle lid popping off if air pressure drops below 6.25 kPa (the Armstrong Limit)—so on Mars or in empty space you pass out in 15 seconds without a suit. Meanwhile, vacuum has no air to touch your suit so it leaks heat slowly, whereas Titan's freezing -180°C thick nitrogen soup pulls heat out fast like falling into an icy lake!"
           keyPoints={[
@@ -779,6 +780,7 @@ export const PlanetarySurvivalLab: React.FC = () => {
         />
       ) : (
         <Eli5Card
+          betContextId="planetary-survival"
           title="ELI5: How Astronauts Brew Water, Breathable Oxygen & Rocket Hydrogen Out of Alien Rocks & Air"
           analogy="On Mars you don't fly heavy tanks of air and fuel from Earth—you scoop frozen glacier ice or split Mars's 95% CO₂ sky with electricity! Electricity snaps H₂O into breathing oxygen + hydrogen gas, and the Sabatier reactor combines that hydrogen with Mars air to cook methane rocket fuel plus recycled water."
           keyPoints={[

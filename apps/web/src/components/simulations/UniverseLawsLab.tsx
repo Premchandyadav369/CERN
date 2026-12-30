@@ -266,12 +266,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'GR Deflection α = 2 r_s / b vs Impact Parameter',
-        legend: 'Degrees (°)',
+        legend: `${lensing.deflectionDeg.toFixed(1)}°`,
         path: pts.join(' '),
         dotX: 14 + ((impactParamRs - 1.6) / 6.4) * 252,
         dotY: 84 - Math.min(72, (lensing.deflectionDeg / 75) * 72),
         threshX: 14 + ((2.598 - 1.6) / 6.4) * 252,
         threshLabel: '2.60 r_s Capture',
+        xLabels: ['1.6 r_s', '4.8', '8.0 r_s'] as [string, string, string],
+        yLabels: ['0°', '37°', '75°'] as [string, string, string],
       };
     }
     if (mode === 'black-hole') {
@@ -284,12 +286,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'Clock Tick Rate √(1 − r_s/r) vs Orbit Radius',
-        legend: 'Time Flow dτ/dt',
+        legend: `dτ/dt ${bh.timeDilationFactor.toFixed(3)}`,
         path: pts.join(' '),
         dotX: 14 + ((observerRadiusRs - 1.02) / 8.98) * 252,
         dotY: 84 - bh.timeDilationFactor * 70,
         threshX: 14 + ((1.5 - 1.02) / 8.98) * 252,
         threshLabel: '1.5 r_s Photon',
+        xLabels: ['1.0 r_s', '5.5', '10.0 r_s'] as [string, string, string],
+        yLabels: ['0.0', '0.5', '1.0×'] as [string, string, string],
       };
     }
     if (mode === 'wormhole') {
@@ -303,12 +307,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: `Morris-Thorne Flare r(l) = √(b₀² + l²)`,
-        legend: `Throat b₀=${throatRadiusKm.toFixed(1)}km`,
+        legend: `b₀ = ${throatRadiusKm.toFixed(1)} km`,
         path: pts.join(' '),
         dotX: 140,
         dotY: 84 - ((throatRadiusKm / Math.sqrt(throatRadiusKm * throatRadiusKm + 25)) * 62 + 8),
         threshX: 140,
         threshLabel: 'Neck l = 0',
+        xLabels: ['-5 km', '0', '+5 km'] as [string, string, string],
+        yLabels: ['0', 'mid', 'r_max'] as [string, string, string],
       };
     }
     if (mode === 'gw-merger') {
@@ -321,12 +327,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'GW Chirp Frequency f_GW vs Binary Separation',
-        legend: 'Freq (Hz)',
+        legend: `${gw.frequencyHz.toFixed(1)} Hz`,
         path: pts.join(' '),
         dotX: 14 + ((gwSepKm - 220) / 980) * 252,
         dotY: 84 - Math.min(72, (gw.frequencyHz / 260) * 72),
         threshX: 14 + ((Math.max(220, Math.min(1150, gw.iscoSeparationKm)) - 220) / 980) * 252,
         threshLabel: 'ISCO Merge',
+        xLabels: ['220 km', '710', '1200 km'] as [string, string, string],
+        yLabels: ['0', '130', '260 Hz'] as [string, string, string],
       };
     }
     if (mode === 'pulsar-stars') {
@@ -339,12 +347,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: `Escape Speed v_esc / c (R = ${pulsarRadiusKm} km)`,
-        legend: 'Fraction of c',
+        legend: `${(pulsar.escapeFractionC * 100).toFixed(0)}% c`,
         path: pts.join(' '),
         dotX: 14 + ((pulsarMassSolar - 0.5) / 2.3) * 252,
         dotY: 84 - Math.min(72, pulsar.escapeFractionC * 72),
         threshX: 14 + ((2.17 - 0.5) / 2.3) * 252,
         threshLabel: '2.17 M☉ TOV',
+        xLabels: ['0.5 M☉', '1.6', '2.8 M☉'] as [string, string, string],
+        yLabels: ['0.0 c', '0.5 c', '1.0 c'] as [string, string, string],
       };
     }
     if (mode === 'kerr-bh') {
@@ -357,12 +367,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'Prograde ISCO Shrinkage r_ISCO / r_g vs Spin a*',
-        legend: 'r_g = GM/c²',
+        legend: `${kerr.progradeIscoRg.toFixed(2)} r_g`,
         path: pts.join(' '),
         dotX: 14 + (kerrSpinAStar / 0.998) * 252,
         dotY: 84 - Math.min(72, (kerr.progradeIscoRg / 6.5) * 70),
         threshX: 14 + (0.9 / 0.998) * 252,
         threshLabel: 'a* = 0.90 Rapid',
+        xLabels: ['0.0', '0.5', '1.0 a*'] as [string, string, string],
+        yLabels: ['0', '3.2', '6.5 r_g'] as [string, string, string],
       };
     }
     if (mode === 'lagrange-orbits') {
@@ -375,12 +387,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'Hohmann Transfer Total Δv from LEO vs Target Altitude',
-        legend: 'km/s',
+        legend: `${lagrange.hohmannTotalDeltaVKmS.toFixed(2)} km/s`,
         path: pts.join(' '),
         dotX: 14 + ((Math.max(200, targetOrbitKm) - 200) / 35586) * 252,
         dotY: 84 - Math.min(72, (lagrange.hohmannTotalDeltaVKmS / 4.6) * 70),
         threshX: 14 + ((35786 - 200) / 35586) * 252,
         threshLabel: 'GEO 35,786km',
+        xLabels: ['200 km', '18k', '35.8k km'] as [string, string, string],
+        yLabels: ['0', '2.3', '4.6 km/s'] as [string, string, string],
       };
     }
     if (mode === 'supernova') {
@@ -393,12 +407,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'Compact Remnant Mass (WD -> NS -> BH) vs Star Mass',
-        legend: 'M☉ Remnant',
+        legend: `${supernova.remnantMassSolar.toFixed(1)} M☉`,
         path: pts.join(' '),
         dotX: 14 + ((Math.min(40, starMassSolar) - 0.8) / 39.2) * 252,
         dotY: 84 - Math.min(72, (supernova.remnantMassSolar / 15) * 70),
         threshX: 14 + ((8.0 - 0.8) / 39.2) * 252,
         threshLabel: '8 M☉ SN Trigger',
+        xLabels: ['0.8 M☉', '20', '40 M☉'] as [string, string, string],
+        yLabels: ['0', '7.5', '15 M☉'] as [string, string, string],
       };
     }
     if (mode === 'spaghettification') {
@@ -411,12 +427,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'Log10 Tidal Acceleration Gradient (1/r³) vs Distance',
-        legend: 'log10(g)',
+        legend: `${tidal.tidalGradientG.toFixed(0)} g`,
         path: pts.join(' '),
         dotX: 14 + Math.min(1, tidalDistKm / 9000) * 252,
         dotY: 84 - Math.min(72, (Math.log10(Math.max(1, tidal.tidalGradientG)) / 7) * 70),
         threshX: 14 + Math.min(1, tidal.rocheLimitKm / 9000) * 252,
         threshLabel: 'Tidal Disruption',
+        xLabels: ['0 km', '4.5k', '9.0k km'] as [string, string, string],
+        yLabels: ['1 g', '10³', '10⁷ g'] as [string, string, string],
       };
     }
     if (mode === 'exoplanets') {
@@ -429,12 +447,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'Starlight Transit Dip ΔF = (Rp/R*)² vs Planet Radius',
-        legend: '% Light Dip',
+        legend: `${exoplanet.transitDepthPct.toFixed(3)}% Dip`,
         path: pts.join(' '),
         dotX: 14 + ((Math.min(12, exoPlanetRe) - 0.5) / 11.5) * 252,
         dotY: 84 - Math.min(72, (exoplanet.transitDepthPct / 2.5) * 70),
         threshX: 14 + ((1.0 - 0.5) / 11.5) * 252,
         threshLabel: '1.0 R⊕ Earth',
+        xLabels: ['0.5 R⊕', '6.2', '12 R⊕'] as [string, string, string],
+        yLabels: ['0%', '1.2%', '2.5%'] as [string, string, string],
       };
     }
     if (mode === 'alcubierre') {
@@ -447,12 +467,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'Proxima Centauri (4.25 ly) Transit Days vs Warp Factor',
-        legend: 'Days',
+        legend: `${Math.round(warp.proximaCentauriDays)} days`,
         path: pts.join(' '),
         dotX: 14 + ((Math.min(50, warpFactorC) - 1) / 49) * 252,
         dotY: 84 - Math.min(72, (warp.proximaCentauriDays / 1600) * 70),
         threshX: 14 + ((10 - 1) / 49) * 252,
         threshLabel: '10c Cruise',
+        xLabels: ['1 c', '25 c', '50 c'] as [string, string, string],
+        yLabels: ['0 d', '800', '1600 d'] as [string, string, string],
       };
     }
     if (mode === 'space-weather') {
@@ -465,12 +487,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'Magnetopause Standoff (R_E) vs CME Solar Wind Speed',
-        legend: 'Earth Radii',
+        legend: `${spaceWeather.magnetopauseEarthRadii.toFixed(1)} R_E`,
         path: pts.join(' '),
         dotX: 14 + ((Math.min(3000, cmeSpeedKmS) - 300) / 2700) * 252,
         dotY: 84 - Math.min(72, (spaceWeather.magnetopauseEarthRadii / 13) * 70),
         threshX: 14 + ((1800 - 300) / 2700) * 252,
         threshLabel: '6.6 R_E GEO Danger',
+        xLabels: ['300 km/s', '1.6k', '3.0k'] as [string, string, string],
+        yLabels: ['0', '6.5', '13 R_E'] as [string, string, string],
       };
     }
     if (mode === 'kessler') {
@@ -483,12 +507,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       }
       return {
         title: 'Debris Reproduction Factor R₀ vs Satellite Count',
-        legend: 'R₀ (>=1 Runaway)',
+        legend: `R₀ = ${kessler.reproductionNumberR0.toFixed(2)}`,
         path: pts.join(' '),
         dotX: 14 + ((Math.min(40000, kesslerSats) - 1000) / 39000) * 252,
         dotY: 84 - Math.min(72, (kessler.reproductionNumberR0 / 4.0) * 70),
         threshX: 140,
         threshLabel: 'R₀ = 1.0 Runaway',
+        xLabels: ['1k sats', '20k', '40k'] as [string, string, string],
+        yLabels: ['0', '2.0', '4.0 R₀'] as [string, string, string],
       };
     }
     // cosmos-hawking: H(a) evolution
@@ -501,12 +527,14 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
     }
     return {
       title: 'Friedmann Expansion H(a) vs Scale Factor a',
-      legend: 'km/s/Mpc',
+      legend: `${expansion.hubbleRateKmSMpc.toFixed(1)} km/s/Mpc`,
       path: pts.join(' '),
       dotX: 14 + ((scaleFactorA - 0.25) / 1.45) * 252,
       dotY: 84 - Math.min(72, (expansion.hubbleRateKmSMpc / 320) * 72),
       threshX: 14 + ((1.0 - 0.25) / 1.45) * 252,
       threshLabel: 'Today a=1.0',
+      xLabels: ['0.25 a', '0.98', '1.70 a'] as [string, string, string],
+      yLabels: ['0', '160', '320'] as [string, string, string],
     };
   }, [
     mode,
@@ -2055,6 +2083,7 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
       {showNativeCanvas ? (
       <div className="space-y-5">
       <Eli5Card
+        betContextId="universe-laws"
         title={
           mode === 'lensing'
             ? 'ELI5: Why Gravity Bends Light (Even Though Photons Have Zero Mass!)'
@@ -2866,34 +2895,66 @@ export const UniverseLawsLab: React.FC<{ initialMode?: UniverseMode }> = ({ init
             </>
           )}
 
-          {/* Quantitative SVG Plot */}
+          {/* Calibrated Quantitative Telemetry Plot */}
           <div className="p-2.5 bg-canvas-sub border border-black space-y-1.5">
-            <div className="flex items-center justify-between text-[10px] font-mono text-text-muted">
-              <span>{curveSvg.title}</span>
-              <span className="text-cern-cyan">{curveSvg.legend}</span>
+            <div className="flex items-center justify-between text-[10px] font-mono">
+              <span className="text-text-secondary font-semibold truncate">{curveSvg.title}</span>
+              <span className="text-cern-cyan font-bold shrink-0">{curveSvg.legend}</span>
             </div>
-            <svg viewBox="0 0 280 96" className="w-full h-24 bg-[#040812] border border-black">
-              <line
-                x1={curveSvg.threshX}
-                y1={8}
-                x2={curveSvg.threshX}
-                y2={88}
-                stroke="#FF0055"
-                strokeWidth="1"
-                strokeDasharray="3 3"
-              />
-              <text
-                x={curveSvg.threshX > 185 ? curveSvg.threshX - 4 : curveSvg.threshX + 4}
-                y={17}
-                textAnchor={curveSvg.threshX > 185 ? 'end' : 'start'}
-                fill="#FF0055"
-                fontSize="8"
-                fontFamily="monospace"
-              >
-                {curveSvg.threshLabel}
-              </text>
-              <path d={curveSvg.path} fill="none" stroke="#00E5FF" strokeWidth="2.2" />
-              <circle cx={curveSvg.dotX} cy={curveSvg.dotY} r="4.5" fill="#FFE600" stroke="#000" strokeWidth="1.2" />
+            <svg viewBox="0 0 318 112" className="w-full h-32 bg-[#030712] border border-black block">
+              <defs>
+                <linearGradient id="universe-chart-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.30" />
+                  <stop offset="100%" stopColor="#00E5FF" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+              {[
+                { y: 12, label: curveSvg.yLabels[2] },
+                { y: 48, label: curveSvg.yLabels[1] },
+                { y: 84, label: curveSvg.yLabels[0] },
+              ].map((tk) => (
+                <g key={tk.y}>
+                  <line x1={44} y1={tk.y} x2={296} y2={tk.y} stroke="rgba(148,163,184,0.14)" strokeWidth="0.8" />
+                  <text x={40} y={tk.y + 3} textAnchor="end" fill="#94A3B8" fontSize="7.5" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              {[
+                { x: 44, label: curveSvg.xLabels[0], anchor: 'start' as const },
+                { x: 170, label: curveSvg.xLabels[1], anchor: 'middle' as const },
+                { x: 296, label: curveSvg.xLabels[2], anchor: 'end' as const },
+              ].map((tk) => (
+                <g key={tk.x}>
+                  <line x1={tk.x} y1={12} x2={tk.x} y2={84} stroke="rgba(148,163,184,0.12)" strokeWidth="0.8" />
+                  <text x={tk.x} y={98} textAnchor={tk.anchor} fill="#94A3B8" fontSize="7.5" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              <rect x={44} y={12} width={252} height={72} fill="none" stroke="rgba(0,229,255,0.35)" strokeWidth="1" />
+              <g transform="translate(30, 0)">
+                <path d={`${curveSvg.path} L 266 84 L 14 84 Z`} fill="url(#universe-chart-fill)" />
+                <line
+                  x1={curveSvg.threshX}
+                  y1={12}
+                  x2={curveSvg.threshX}
+                  y2={84}
+                  stroke="#FF0055"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={curveSvg.threshX > 185 ? curveSvg.threshX - 4 : curveSvg.threshX + 4}
+                  y={21}
+                  textAnchor={curveSvg.threshX > 185 ? 'end' : 'start'}
+                  fill="#FF0055"
+                  fontSize="7.5"
+                  fontFamily="monospace"
+                >
+                  {curveSvg.threshLabel}
+                </text>
+                <line x1={curveSvg.dotX} y1={12} x2={curveSvg.dotX} y2={84} stroke="rgba(255,230,0,0.32)" strokeWidth="0.9" strokeDasharray="2 2" />
+                <path d={curveSvg.path} fill="none" stroke="#00E5FF" strokeWidth="2.1" strokeLinecap="round" />
+                <circle cx={curveSvg.dotX} cy={curveSvg.dotY} r="6" fill="rgba(255,230,0,0.22)" />
+                <circle cx={curveSvg.dotX} cy={curveSvg.dotY} r="3.8" fill="#FFE600" stroke="#000" strokeWidth="1.2" />
+              </g>
             </svg>
           </div>
 

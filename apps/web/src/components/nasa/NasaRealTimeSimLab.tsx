@@ -12,6 +12,7 @@ import type {
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { MathFormula } from '@/components/ui/MathFormula';
+import { TelemetryChart } from '@/components/ui/TelemetryChart';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
 import {
@@ -19,7 +20,7 @@ import {
   drawCanvasTag,
   drawCernGridBackdrop,
   drawLuminousStarfield,
-  drawShadedSphere,
+  drawPhosphorCurve,
   drawVectorArrow,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
@@ -83,6 +84,114 @@ const ARTEMIS_PHASES = [
   { min: 86, max: 101, name: '06 · Orion Skip Re-Entry & Splashdown', altKm: 75, speedKmS: 11.08, state: '11.1 KM/S PLASMA' },
 ];
 
+/** Renders a realistic limb-darkened star / Sun with animated corona loops & rays */
+function drawRealisticStar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  t: number,
+  palette: { core: string; mid: string; rim: string; glowRgb: string }
+) {
+  ctx.save();
+  drawAdditiveGlowDot(ctx, x, y, r * 2.5, palette.glowRgb, 0.72);
+  // Subtle rotating solar corona streamers
+  for (let i = 0; i < 10; i++) {
+    const ang = (i / 10) * Math.PI * 2 + t * 0.22;
+    const tip = r * (1.28 + 0.18 * Math.sin(t * 2.4 + i * 1.9));
+    ctx.strokeStyle = `rgba(${palette.glowRgb}, 0.28)`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(ang) * r * 0.92, y + Math.sin(ang) * r * 0.92);
+    ctx.lineTo(x + Math.cos(ang) * tip, y + Math.sin(ang) * tip);
+    ctx.stroke();
+  }
+  const grad = ctx.createRadialGradient(x - r * 0.15, y - r * 0.15, r * 0.08, x, y, r);
+  grad.addColorStop(0, palette.core);
+  grad.addColorStop(0.58, palette.mid);
+  grad.addColorStop(0.92, palette.rim);
+  grad.addColorStop(1, 'rgba(234, 88, 12, 0.95)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Renders Earth with ocean gradient, clipped landmass silhouettes, and Rayleigh atmosphere rim */
+function drawEarthSphere(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.save();
+  drawAdditiveGlowDot(ctx, x, y, r * 1.75, '56, 189, 248', 0.45);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  const ocean = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.08, x, y, r);
+  ocean.addColorStop(0, '#BAE6FD');
+  ocean.addColorStop(0.28, '#0EA5E9');
+  ocean.addColorStop(0.75, '#0369A1');
+  ocean.addColorStop(1, '#082F49');
+  ctx.fillStyle = ocean;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+  // Subtle stylized landmass bands + clouds
+  ctx.fillStyle = 'rgba(52, 211, 153, 0.36)';
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.28, y - r * 0.18, r * 0.34, r * 0.22, -0.35, 0, Math.PI * 2);
+  ctx.ellipse(x + r * 0.26, y + r * 0.22, r * 0.28, r * 0.3, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+  ctx.beginPath();
+  ctx.ellipse(x + r * 0.1, y - r * 0.45, r * 0.48, r * 0.11, 0.12, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Soft night terminator shading on lower-right limb
+  const night = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+  night.addColorStop(0, 'rgba(0,0,0,0)');
+  night.addColorStop(0.65, 'rgba(2,6,23,0.12)');
+  night.addColorStop(1, 'rgba(2,6,23,0.68)');
+  ctx.fillStyle = night;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+
+  // Crisp Rayleigh atmospheric limb ring
+  ctx.save();
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.78)';
+  ctx.lineWidth = Math.max(1.2, r * 0.08);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Renders Moon with highland/mare shading */
+function drawMoonSphere(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.save();
+  const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.08, x, y, r);
+  grad.addColorStop(0, '#F8FAFC');
+  grad.addColorStop(0.45, '#CBD5E1');
+  grad.addColorStop(1, '#334155');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Maria dark patches
+  ctx.fillStyle = 'rgba(51, 65, 85, 0.45)';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.25, y - r * 0.15, r * 0.22, 0, Math.PI * 2);
+  ctx.arc(x + r * 0.18, y + r * 0.2, r * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 export const NasaRealTimeSimLab: React.FC<{
   data: NasaLivePayload | null;
   loading: boolean;
@@ -135,10 +244,8 @@ export const NasaRealTimeSimLab: React.FC<{
 
   const cmeMetrics = useMemo(() => {
     const transitHours = 149_597_871 / (Math.max(200, cmeSpeedKmS) * 3600);
-    // Ram pressure P_ram ≈ n_p * m_p * v^2 [Pa -> nPa]
     const ramPressureNpa = (cmeDensityCm3 * 1e6) * 1.6726e-27 * (cmeSpeedKmS * 1000) ** 2 * 1e9;
-    // Chapman-Ferraro standoff radius R_mp (R_Earth) ~ 10.7 * (2.0 / P_ram)^(1/6)
-    const standoffRe = Math.max(4.5, Math.min(13.5, 10.7 * Math.pow(2.0 / Math.max(0.4, ramPressureNpa), 1 / 6)));
+    const standoffRe = Math.max(4.2, Math.min(13.5, 10.7 * Math.pow(2.0 / Math.max(0.4, ramPressureNpa), 1 / 6)));
     const geoCompressed = standoffRe <= 6.6;
     return { transitHours, ramPressureNpa, standoffRe, geoCompressed };
   }, [cmeSpeedKmS, cmeDensityCm3]);
@@ -160,7 +267,6 @@ export const NasaRealTimeSimLab: React.FC<{
   }, [activeExo]);
 
   const exoMetrics = useMemo(() => {
-    // Transit depth = (Rp / R*)^2; R_sun ≈ 109.1 R_earth
     const ratio = exoRadiusRe / (starRadiusRsun * 109.1);
     const transitDipPct = ratio ** 2 * 100;
     const transitPpm = ratio ** 2 * 1e6;
@@ -174,18 +280,24 @@ export const NasaRealTimeSimLab: React.FC<{
   const [dishMeters, setDishMeters] = useState<34 | 70>(70);
   const [txWatts, setTxWatts] = useState(40);
 
-  const dsnMetrics = useMemo(() => {
-    const band = RF_BANDS.find((b) => b.id === bandId) ?? RF_BANDS[1];
-    const distKm = Math.max(400, distAu * 149_597_870.7);
+  const computeDsnStats = (dAu: number, bId: 'S' | 'X' | 'Ka', dMeters: 34 | 70, txW: number) => {
+    const band = RF_BANDS.find((b) => b.id === bId) ?? RF_BANDS[1];
+    const distKm = Math.max(400, dAu * 149_597_870.7);
     const oneWaySec = distKm / 299792.458;
     const lambdaM = 299792458 / (band.freqGhz * 1e9);
     const fsplDb = 20 * Math.log10((4 * Math.PI * distKm * 1000) / lambdaM);
-    const rxGainDb = 10 * Math.log10(0.62 * ((Math.PI * dishMeters) / lambdaM) ** 2);
-    const rxPowerDbm = 10 * Math.log10(txWatts * 1000) + (band.id === 'Ka' ? 48 : band.id === 'X' ? 42 : 34) + rxGainDb - fsplDb;
+    const rxGainDb = 10 * Math.log10(0.62 * ((Math.PI * dMeters) / lambdaM) ** 2);
+    const rxPowerDbm =
+      10 * Math.log10(txW * 1000) + (band.id === 'Ka' ? 48 : band.id === 'X' ? 42 : 34) + rxGainDb - fsplDb;
     const snrMarginHz = rxPowerDbm - (-174 + 10 * Math.log10(25 / 290)) - 6;
     const bitrateBps = Math.max(40, Math.min(150_000_000, Math.pow(10, snrMarginHz / 10)));
     return { band, distKm, oneWaySec, fsplDb, bitrateBps };
-  }, [distAu, bandId, dishMeters, txWatts]);
+  };
+
+  const dsnMetrics = useMemo(
+    () => computeDsnStats(distAu, bandId, dishMeters, txWatts),
+    [distAu, bandId, dishMeters, txWatts]
+  );
 
   // 5) Artemis End-to-End Flight Director
   const [missionPct, setMissionPct] = useState(38);
@@ -205,6 +317,236 @@ export const NasaRealTimeSimLab: React.FC<{
         : 0;
     return { phase, tliSufficient, radMsvHr, heatFluxWcm2 };
   }, [missionPct, tliDvKmS, kpNow]);
+
+  // Calibrated mode-specific TelemetryChart data below the animated viewport
+  const chartModel = useMemo(() => {
+    if (simMode === 'neo-defense') {
+      const pts = Array.from({ length: 24 }, (_, i) => {
+        const yrs = 0.5 + (i / 23) * 14.5;
+        const db = (3 * (dartDvMmS * 1e-3) * (yrs * 365.25 * 86400)) / 1000;
+        return { x: yrs, y: Math.min(20000, db) };
+      });
+      return {
+        title: 'DART Deflection Shift Δb (km) vs Warning Lead Time',
+        legend: `Δb = +${neoMetrics.deflectionKm.toFixed(0)} km`,
+        points: pts,
+        xRange: [0.5, 15] as [number, number],
+        yRange: [0, 15000] as [number, number],
+        xTicks: [
+          { value: 0.5, label: '0.5y' },
+          { value: 4, label: '4y' },
+          { value: 8, label: '8y' },
+          { value: 12, label: '12y' },
+          { value: 15, label: '15y' },
+        ],
+        yTicks: [
+          { value: 0, label: '0' },
+          { value: 6371, label: '6.4k' },
+          { value: 10000, label: '10k' },
+          { value: 15000, label: '15k' },
+        ],
+        xUnit: 'Lead Time (yr)',
+        yUnit: 'km',
+        logX: false,
+        threshold: { y: 6371, label: '1 R⊕ (6,371 km Earth Radius)', color: '#00FF66' },
+        cursor: {
+          x: leadYears,
+          y: Math.min(15000, neoMetrics.deflectionKm),
+          label: `${leadYears}y → ${neoMetrics.deflectionKm.toFixed(0)} km`,
+        },
+        color: '#00E5FF',
+      };
+    }
+
+    if (simMode === 'donki-cme') {
+      const pts = Array.from({ length: 28 }, (_, i) => {
+        const v = 250 + (i / 27) * 2350;
+        const pRam = (cmeDensityCm3 * 1e6) * 1.6726e-27 * (v * 1000) ** 2 * 1e9;
+        const rMp = Math.max(4.0, Math.min(13.5, 10.7 * Math.pow(2.0 / Math.max(0.4, pRam), 1 / 6)));
+        return { x: v, y: rMp };
+      });
+      return {
+        title: 'Magnetopause Standoff Radius R_mp vs CME Shock Speed',
+        legend: `R_mp = ${cmeMetrics.standoffRe.toFixed(2)} R⊕`,
+        points: pts,
+        xRange: [250, 2600] as [number, number],
+        yRange: [4, 13.5] as [number, number],
+        xTicks: [
+          { value: 300, label: '300' },
+          { value: 900, label: '900' },
+          { value: 1500, label: '1500' },
+          { value: 2100, label: '2100' },
+          { value: 2600, label: '2600' },
+        ],
+        yTicks: [
+          { value: 4, label: '4 R⊕' },
+          { value: 6.6, label: '6.6 GEO' },
+          { value: 10, label: '10 R⊕' },
+          { value: 13.5, label: '13.5' },
+        ],
+        xUnit: 'CME Speed (km/s)',
+        yUnit: 'R⊕',
+        logX: false,
+        threshold: { y: 6.6, label: 'GEO Ring Danger (6.6 R⊕)', color: '#FF0055' },
+        cursor: {
+          x: cmeSpeedKmS,
+          y: cmeMetrics.standoffRe,
+          label: `${cmeSpeedKmS} km/s · ${cmeMetrics.standoffRe.toFixed(1)} R⊕`,
+        },
+        color: '#FBBF24',
+      };
+    }
+
+    if (simMode === 'exoplanet-live') {
+      // Auto-scaled transit dip chart in ppm drop so tiny 160 ppm dips & giant 10,000 ppm dips both fill cleanly!
+      const dipPpm = Math.max(10, exoMetrics.transitPpm);
+      const scaleMaxPpm = Math.max(100, Math.ceil((dipPpm * 1.35) / 10) * 10);
+      const pts = Array.from({ length: 65 }, (_, i) => {
+        const phase = -0.18 + (i / 64) * 0.36;
+        const dNorm = Math.abs(phase) / 0.058;
+        const fluxDropPpm = dipPpm * Math.exp(-Math.pow(dNorm, 4.2));
+        return { x: phase, y: -fluxDropPpm };
+      });
+      return {
+        title: `Auto-Scaled TESS/JWST Photometric Transit Curve (ΔF = ${dipPpm.toFixed(0)} ppm)`,
+        legend: `${activeExo?.name ?? 'Exoplanet'} · ${(exoMetrics.transitDipPct).toFixed(4)}%`,
+        points: pts,
+        xRange: [-0.18, 0.18] as [number, number],
+        yRange: [-scaleMaxPpm, Math.round(scaleMaxPpm * 0.12)] as [number, number],
+        xTicks: [
+          { value: -0.15, label: '-0.15' },
+          { value: -0.06, label: 'T1' },
+          { value: 0, label: '0.0 Mid' },
+          { value: 0.06, label: 'T4' },
+          { value: 0.15, label: '+0.15' },
+        ],
+        yTicks: [
+          { value: -scaleMaxPpm, label: `-${scaleMaxPpm}` },
+          { value: -Math.round(scaleMaxPpm * 0.5), label: `-${Math.round(scaleMaxPpm * 0.5)}` },
+          { value: 0, label: '0 ppm' },
+        ],
+        xUnit: 'Orbital Phase',
+        yUnit: 'ΔFlux (ppm)',
+        logX: false,
+        threshold: { y: 0, label: 'Stellar Baseline (1.0000 Flux)', color: '#94A3B8' },
+        cursor: {
+          x: 0,
+          y: -dipPpm,
+          label: `Mid-Transit -${dipPpm.toFixed(0)} ppm`,
+        },
+        color: '#34D399',
+      };
+    }
+
+    if (simMode === 'dscovr-dsn') {
+      const pts = Array.from({ length: 28 }, (_, i) => {
+        const dAu = Math.pow(10, -2 + (i / 27) * 4.24); // 0.01 -> 173.8 AU
+        const stats = computeDsnStats(dAu, bandId, dishMeters, txWatts);
+        return { x: dAu, y: Math.log10(Math.max(10, stats.bitrateBps)) };
+      });
+      return {
+        title: `DSN ${dishMeters}m ${bandId}-Band Downlink Bitrate (log10 bps) vs Range`,
+        legend:
+          dsnMetrics.bitrateBps >= 1e6
+            ? `${(dsnMetrics.bitrateBps / 1e6).toFixed(2)} Mbps`
+            : dsnMetrics.bitrateBps >= 1e3
+            ? `${(dsnMetrics.bitrateBps / 1e3).toFixed(1)} kbps`
+            : `${dsnMetrics.bitrateBps.toFixed(0)} bps`,
+        points: pts,
+        xRange: [0.01, 175] as [number, number],
+        yRange: [1.5, 8.3] as [number, number],
+        xTicks: [
+          { value: 0.01, label: '0.01 L1' },
+          { value: 0.1, label: '0.1' },
+          { value: 1, label: '1 AU' },
+          { value: 10, label: '10' },
+          { value: 173, label: '173 V1' },
+        ],
+        yTicks: [
+          { value: 2, label: '100 bps' },
+          { value: 4, label: '10 kbps' },
+          { value: 6, label: '1 Mbps' },
+          { value: 8, label: '100M' },
+        ],
+        xUnit: 'Range (log AU)',
+        yUnit: 'Rate',
+        logX: true,
+        threshold: { y: 3, label: 'Telemetry Lock Floor (~1 kbps)', color: '#FBBF24' },
+        cursor: {
+          x: distAu,
+          y: Math.log10(Math.max(10, dsnMetrics.bitrateBps)),
+          label: `${distAu} AU`,
+        },
+        color: RF_BANDS.find((b) => b.id === bandId)?.color ?? '#00E5FF',
+      };
+    }
+
+    // Artemis End-to-End Mission Speed Profile
+    const pts = Array.from({ length: 35 }, (_, i) => {
+      const pct = (i / 34) * 100;
+      const spd =
+        pct < 14
+          ? 1.2 + (pct / 14) * 6.6
+          : pct < 26
+          ? 7.8 + Math.sin(((pct - 14) / 12) * Math.PI) * 3.1
+          : pct < 54
+          ? Math.max(1.4, 7.6 - (pct - 26) * 0.22)
+          : pct < 72
+          ? 1.68
+          : pct < 88
+          ? 1.68 + ((pct - 72) / 16) * 9.4
+          : Math.max(0.2, 11.08 * (1 - (pct - 88) / 13));
+      return { x: pct, y: spd };
+    });
+    return {
+      title: 'Artemis Orion Mission Speed Profile (0% Launch → 100% Splashdown)',
+      legend: `${artemisMetrics.phase.speedKmS.toFixed(2)} km/s`,
+      points: pts,
+      xRange: [0, 100] as [number, number],
+      yRange: [0, 12] as [number, number],
+      xTicks: [
+        { value: 0, label: '0%' },
+        { value: 20, label: 'TLI' },
+        { value: 58, label: 'NRHO' },
+        { value: 88, label: 'Entry' },
+        { value: 100, label: '100%' },
+      ],
+      yTicks: [
+        { value: 0, label: '0' },
+        { value: 4, label: '4' },
+        { value: 8, label: '8' },
+        { value: 11.2, label: '11.2' },
+      ],
+      xUnit: 'Mission Elapsed (%)',
+      yUnit: 'km/s',
+      logX: false,
+      threshold: { y: 11.0, label: 'Skip Re-Entry Corridor (11.1 km/s)', color: '#FF5500' },
+      cursor: {
+        x: missionPct,
+        y: artemisMetrics.phase.speedKmS,
+        label: `MET ${Math.round(missionPct)}%`,
+      },
+      color: '#00E5FF',
+    };
+  }, [
+    simMode,
+    dartDvMmS,
+    leadYears,
+    neoMetrics.deflectionKm,
+    cmeDensityCm3,
+    cmeSpeedKmS,
+    cmeMetrics.standoffRe,
+    exoMetrics.transitPpm,
+    exoMetrics.transitDipPct,
+    activeExo?.name,
+    bandId,
+    dishMeters,
+    txWatts,
+    distAu,
+    dsnMetrics.bitrateBps,
+    artemisMetrics.phase.speedKmS,
+    missionPct,
+  ]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef(0);
@@ -287,128 +629,215 @@ export const NasaRealTimeSimLab: React.FC<{
         }
       }
 
-      const vp = setupHiDpiCanvas(canvas, 680, 340);
+      const vp = setupHiDpiCanvas(canvas, 700, 390);
       if (!vp) return;
       const { ctx, width, height } = vp;
       const t = phaseRef.current;
 
-      drawCernGridBackdrop(ctx, width, height, { showCrosshair: false, gridStep: 32 });
-      drawLuminousStarfield(ctx, width, height, 60, t * 0.4, 2026);
+      drawCernGridBackdrop(ctx, width, height, { showCrosshair: false, gridStep: 32, showScanlines: true });
+      drawLuminousStarfield(ctx, 10, 10, width - 20, height - 20, t * 0.45, 72, 2026);
 
       if (s.simMode === 'neo-defense') {
-        const cx = width * 0.42;
+        const cx = width * 0.38;
         const cy = height * 0.54;
-        const moonOrbitR = Math.min(width, height) * 0.34;
+        const moonOrbitR = Math.min(width, height) * 0.35;
         ctx.save();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+
+        // Gravity well & Moon 1.0 LD orbit ring
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.14)';
+        ctx.lineWidth = 1;
+        for (const frac of [0.38, 0.68]) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, moonOrbitR * frac, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
         ctx.setLineDash([4, 5]);
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(cx, cy, moonOrbitR, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
-        drawShadedSphere(ctx, cx, cy, 20, '#38BDF8', '#0C4A6E', '#00E5FF');
-        ctx.fillStyle = '#E0F2FE';
-        ctx.font = 'bold 10px monospace';
-        ctx.fillText('EARTH', cx - 16, cy + 32);
 
-        const mAng = t * 0.38;
+        drawEarthSphere(ctx, cx, cy, 22);
+        drawCanvasTag(ctx, cx, cy + 34, 'EARTH (R⊕ = 6,371 km)', '#E0F2FE', 'center', 'rgba(56,189,248,0.45)');
+
+        const mAng = t * 0.35 - 0.6;
         const mx = cx + Math.cos(mAng) * moonOrbitR;
         const my = cy + Math.sin(mAng) * moonOrbitR;
-        drawShadedSphere(ctx, mx, my, 7.5, '#E2E8F0', '#475569');
-        ctx.fillStyle = '#94A3B8';
-        ctx.font = '9px monospace';
-        ctx.fillText('MOON (1.0 LD)', mx + 10, my + 3);
+        drawMoonSphere(ctx, mx, my, 8.5);
+        drawCanvasTag(ctx, mx + (Math.cos(mAng) >= 0 ? 12 : -12), my, 'MOON (1.0 LD)', '#CBD5E1', Math.cos(mAng) >= 0 ? 'left' : 'right');
 
-        const normBase = Math.min(1.6, Math.max(0.16, Math.log10(s.missLd + 1.2) * 0.72));
-        const shiftNorm = Math.min(0.45, (s.neoMetrics.deflectionKm / Math.max(4000, s.neoMetrics.baseMissKm)) * 0.8 + s.dartDvMmS * 0.035);
+        const normBase = Math.min(1.38, Math.max(0.16, Math.log10(s.missLd + 1.2) * 0.72));
+        const shiftNorm = Math.min(0.42, (s.neoMetrics.deflectionKm / Math.max(4000, s.neoMetrics.baseMissKm)) * 0.8 + s.dartDvMmS * 0.035);
         const yPassBase = cy - moonOrbitR * normBase * 0.72;
         const yPassDefl = yPassBase - moonOrbitR * shiftNorm;
 
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        // Approach Uncertainty Corridor Cone
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(30, yPassBase + 54);
+        ctx.quadraticCurveTo(cx, yPassBase - 26, width - 25, yPassBase - 42);
+        ctx.lineTo(width - 25, yPassBase - 8);
+        ctx.quadraticCurveTo(cx, yPassBase + 4, 30, yPassBase + 72);
+        ctx.closePath();
+        ctx.fill();
+
+        // Nominal Un-deflected Trajectory
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
         ctx.setLineDash([5, 4]);
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(30, yPassBase + 52);
-        ctx.quadraticCurveTo(cx, yPassBase - 14, width - 25, yPassBase - 26);
+        ctx.moveTo(30, yPassBase + 62);
+        ctx.quadraticCurveTo(cx, yPassBase - 12, width - 25, yPassBase - 24);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.strokeStyle = '#00E5FF';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(30, yPassBase + 52);
-        ctx.quadraticCurveTo(cx, yPassDefl - 18, width - 25, yPassDefl - 54);
-        ctx.stroke();
+        // Post-DART Deflected Phosphor Trajectory
+        const deflPts = Array.from({ length: 28 }, (_, i) => {
+          const u = i / 27;
+          const p0x = 30, p0y = yPassBase + 62;
+          const p1x = cx, p1y = yPassDefl - 18;
+          const p2x = width - 25, p2y = yPassDefl - 56;
+          return {
+            x: (1 - u) ** 2 * p0x + 2 * (1 - u) * u * p1x + u ** 2 * p2x,
+            y: (1 - u) ** 2 * p0y + 2 * (1 - u) * u * p1y + u ** 2 * p2y,
+          };
+        });
+        drawPhosphorCurve(ctx, deflPts, '#00E5FF', 2.4, 0.95);
 
+        // Moving NEO + DART Impact Intercept Flash
         const u = (t * (0.14 + s.velKmS * 0.008)) % 1;
-        const p0x = 30, p0y = yPassBase + 52;
+        const p0x = 30, p0y = yPassBase + 62;
         const p1x = cx, p1y = yPassDefl - 18;
-        const p2x = width - 25, p2y = yPassDefl - 54;
+        const p2x = width - 25, p2y = yPassDefl - 56;
         const ax = (1 - u) ** 2 * p0x + 2 * (1 - u) * u * p1x + u ** 2 * p2x;
         const ay = (1 - u) ** 2 * p0y + 2 * (1 - u) * u * p1y + u ** 2 * p2y;
 
-        drawAdditiveGlowDot(ctx, ax, ay, Math.max(8, Math.min(18, 6 + Math.log10(s.diamM) * 4)), '255, 210, 40', 1.1);
-        drawVectorArrow(ctx, cx, yPassBase - 2, cx, yPassDefl - 4, '#00FF66', 2.0, 6);
+        // DART intercept pulse ring near u = 0.28
+        const dartIx = (1 - 0.26) ** 2 * p0x + 2 * (1 - 0.26) * 0.26 * p1x + 0.26 ** 2 * p2x;
+        const dartIy = (1 - 0.26) ** 2 * p0y + 2 * (1 - 0.26) * 0.26 * p1y + 0.26 ** 2 * p2y;
+        const pulseR = 6 + ((t * 14) % 16);
+        ctx.strokeStyle = `rgba(0, 255, 102, ${Math.max(0, 1 - (pulseR - 6) / 16)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(dartIx, dartIy, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+        drawCanvasTag(ctx, dartIx, dartIy + 18, `DART NUDGE (${s.dartDvMmS.toFixed(1)} mm/s)`, '#00FF66', 'center');
+
+        drawAdditiveGlowDot(ctx, ax, ay, Math.max(9, Math.min(20, 6 + Math.log10(s.diamM) * 4)), '255, 210, 40', 1.15);
+        ctx.fillStyle = '#FDE68A';
+        ctx.beginPath();
+        ctx.arc(ax, ay, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawVectorArrow(ctx, cx, yPassBase - 2, cx, yPassDefl - 4, '#00FF66', 2.2, 6);
         drawCanvasTag(ctx, cx + 10, (yPassBase + yPassDefl) * 0.5, `Δb +${s.neoMetrics.deflectionKm.toFixed(0)} km`, '#00FF66', 'left', '#00FF66');
-        drawCanvasTag(ctx, 14, 18, `NEAR-EARTH FLYBY · E_kin ≈ ${s.neoMetrics.energyMtTnt.toFixed(1)} MT TNT`, '#FFE600', 'left', '#FFE600');
+
+        const eLabel =
+          s.neoMetrics.energyMtTnt < 0.1
+            ? `${(s.neoMetrics.energyMtTnt * 1000).toFixed(0)} kt TNT`
+            : `${s.neoMetrics.energyMtTnt.toFixed(1)} MT TNT`;
+        drawCanvasTag(ctx, 18, 22, `NEAR-EARTH FLYBY · Ø ${s.diamM} m · E_kin ≈ ${eLabel}`, '#FFE600', 'left', '#FFE600');
         ctx.restore();
       } else if (s.simMode === 'donki-cme') {
-        // Sun erupting DONKI CME Wavefront toward Earth + Magnetopause compression
         const sunX = width * 0.14;
         const sunY = height * 0.52;
-        const earthX = width * 0.82;
+        const earthX = width * 0.80;
         const earthY = height * 0.52;
         ctx.save();
-        drawAdditiveGlowDot(ctx, sunX, sunY, 52, '255, 160, 20', 0.9);
-        drawShadedSphere(ctx, sunX, sunY, 26, '#FDE047', '#EA580C', '#FFE600');
-        ctx.fillStyle = '#FEF08A';
-        ctx.font = 'bold 10px monospace';
-        ctx.fillText('SUN (DONKI)', sunX - 28, sunY + 42);
+
+        // Solar Magnetic Parker Spiral Wind Streams
+        for (let arm = -2; arm <= 2; arm++) {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.16)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          for (let i = 0; i <= 24; i++) {
+            const frac = i / 24;
+            const px = sunX + frac * (earthX - sunX + 55);
+            const py = sunY + arm * 34 * frac + Math.sin(frac * 5 - t * 2.5 + arm) * 9 * frac;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+
+        drawRealisticStar(ctx, sunX, sunY, 32, t, {
+          core: '#FFFBEB',
+          mid: '#FDE047',
+          rim: '#F59E0B',
+          glowRgb: '251, 191, 36',
+        });
+        drawCanvasTag(ctx, sunX, sunY + 48, 'SUN · DONKI', '#FEF08A', 'center', 'rgba(251,191,36,0.45)');
 
         const halfRad = (s.cmeHalfAngleDeg * Math.PI) / 180;
         const waveProg = (t * (s.cmeSpeedKmS / 1200)) % 1;
-        const waveR = 32 + waveProg * (earthX - sunX + 30);
+        const waveR = 40 + waveProg * (earthX - sunX + 20);
 
-        // CME shock cone arc
-        ctx.strokeStyle = s.cmeMetrics.geoCompressed ? '#FF0055' : '#FBBF24';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.arc(sunX, sunY, waveR, -halfRad, halfRad);
-        ctx.stroke();
-
-        ctx.fillStyle = s.cmeMetrics.geoCompressed ? 'rgba(255, 0, 85, 0.14)' : 'rgba(251, 191, 36, 0.12)';
+        // CME Volumetric Plasma Wedge + Bright Shock Front
+        const coneGrad = ctx.createRadialGradient(sunX, sunY, Math.max(10, waveR * 0.4), sunX, sunY, waveR);
+        coneGrad.addColorStop(0, 'rgba(251, 191, 36, 0)');
+        coneGrad.addColorStop(0.75, s.cmeMetrics.geoCompressed ? 'rgba(255, 0, 85, 0.16)' : 'rgba(251, 191, 36, 0.14)');
+        coneGrad.addColorStop(1, s.cmeMetrics.geoCompressed ? 'rgba(255, 0, 85, 0.42)' : 'rgba(253, 224, 71, 0.36)');
+        ctx.fillStyle = coneGrad;
         ctx.beginPath();
         ctx.moveTo(sunX, sunY);
         ctx.arc(sunX, sunY, waveR, -halfRad, halfRad);
         ctx.closePath();
         ctx.fill();
 
-        // Magnetopause bow shock ahead of Earth
-        const bowR = 16 + s.cmeMetrics.standoffRe * 3.4;
-        ctx.strokeStyle = s.cmeMetrics.geoCompressed ? '#FF5555' : '#00E5FF';
-        ctx.lineWidth = 2.2;
+        const shockPts = Array.from({ length: 24 }, (_, k) => {
+          const ang = -halfRad + (k / 23) * (halfRad * 2);
+          return { x: sunX + Math.cos(ang) * waveR, y: sunY + Math.sin(ang) * waveR };
+        });
+        drawPhosphorCurve(ctx, shockPts, s.cmeMetrics.geoCompressed ? '#FF0055' : '#FBBF24', 2.8, 0.95);
+
+        // Earth Dipolar Magnetosphere & Nightside Magnetotail
+        const bowR = 16 + s.cmeMetrics.standoffRe * 3.8;
+        ctx.strokeStyle = s.cmeMetrics.geoCompressed ? 'rgba(255, 85, 85, 0.85)' : 'rgba(0, 229, 255, 0.72)';
+        ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.arc(earthX, earthY, bowR, Math.PI * 0.58, Math.PI * 1.42);
+        ctx.moveTo(earthX + 82, earthY - bowR * 0.9);
+        ctx.quadraticCurveTo(earthX - bowR * 1.15, earthY, earthX + 82, earthY + bowR * 0.9);
         ctx.stroke();
 
+        // Inner dipolar field loops
+        for (const scale of [0.55, 0.8]) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(earthX - bowR * scale * 0.2, earthY, bowR * scale * 0.75, bowR * scale * 0.55, 0, Math.PI * 0.4, Math.PI * 1.6);
+          ctx.stroke();
+        }
+
         // GEO Ring (6.6 R_Earth)
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        const geoR = 16 + 6.6 * 3.8;
+        ctx.strokeStyle = s.cmeMetrics.geoCompressed ? 'rgba(255, 0, 85, 0.75)' : 'rgba(148, 163, 184, 0.45)';
         ctx.setLineDash([3, 4]);
         ctx.beginPath();
-        ctx.arc(earthX, earthY, 16 + 6.6 * 3.4, 0, Math.PI * 2);
+        ctx.arc(earthX, earthY, geoR, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        drawShadedSphere(ctx, earthX, earthY, 16, '#38BDF8', '#082F49', '#00E5FF');
-        ctx.fillStyle = '#E0F2FE';
-        ctx.font = 'bold 10px monospace';
-        ctx.fillText(`MP ${s.cmeMetrics.standoffRe.toFixed(1)} R_E`, earthX - 30, earthY + bowR + 16);
+        drawEarthSphere(ctx, earthX, earthY, 18);
+        // Aurora oval pulse on poles
+        drawAdditiveGlowDot(ctx, earthX, earthY - 15, s.cmeMetrics.geoCompressed ? 11 : 7, '0, 255, 102', 0.85);
+        drawAdditiveGlowDot(ctx, earthX, earthY + 15, s.cmeMetrics.geoCompressed ? 11 : 7, '0, 255, 102', 0.85);
 
         drawCanvasTag(
           ctx,
-          14,
+          earthX,
+          earthY + geoR + 18,
+          `MP ${s.cmeMetrics.standoffRe.toFixed(1)} R_E (GEO 6.6)`,
+          s.cmeMetrics.geoCompressed ? '#FF5555' : '#00E5FF',
+          'center',
+          s.cmeMetrics.geoCompressed ? '#FF0055' : 'rgba(0,229,255,0.5)'
+        );
+
+        drawCanvasTag(
+          ctx,
           18,
+          22,
           `CME ${s.cmeSpeedKmS} km/s · 1 AU TRANSIT ${s.cmeMetrics.transitHours.toFixed(1)} hr · ${s.cmeMetrics.geoCompressed ? 'GEO COMPRESSED!' : 'SHIELD HOLDING'}`,
           s.cmeMetrics.geoCompressed ? '#FF0055' : '#FFE600',
           'left',
@@ -416,65 +845,82 @@ export const NasaRealTimeSimLab: React.FC<{
         );
         ctx.restore();
       } else if (s.simMode === 'exoplanet-live') {
-        // Host Star + Transiting Planet + Real Photometric Light Curve
         const starX = width * 0.5;
-        const starY = height * 0.36;
-        const starR = Math.max(24, Math.min(62, 38 * s.starRadiusRsun));
+        const starY = height * 0.46;
+        const starR = Math.max(30, Math.min(68, 42 * s.starRadiusRsun));
         ctx.save();
-        const starColor = s.exoEqTempK > 900 ? '#FDE047' : s.exoEqTempK > 350 ? '#FDBA74' : '#93C5FD';
-        drawAdditiveGlowDot(ctx, starX, starY, starR * 1.8, '253, 224, 71', 0.45);
-        drawShadedSphere(ctx, starX, starY, starR, starColor, '#9A3412');
 
-        const orbPhase = (t * (0.28 + Math.min(1.5, 4 / Math.max(1, s.exoPeriodDays)))) % 1;
-        const px = width * 0.16 + orbPhase * (width * 0.68);
-        const py = starY + Math.sin(orbPhase * Math.PI) * 6;
-        const pRad = Math.max(3.5, Math.min(18, (s.exoRadiusRe / 109.1) * starR * 8));
-        const inTransit = Math.abs(px - starX) < starR + pRad;
+        // Host Star Palette based on Radius / Class
+        const starPal =
+          s.starRadiusRsun < 0.55
+            ? { core: '#FEF2F2', mid: '#FB923C', rim: '#DC2626', glowRgb: '249, 115, 22' }
+            : s.starRadiusRsun > 1.4
+            ? { core: '#F8FAFC', mid: '#BAE6FD', rim: '#0284C7', glowRgb: '56, 189, 248' }
+            : { core: '#FFFBEB', mid: '#FDE047', rim: '#F59E0B', glowRgb: '253, 224, 71' };
 
-        drawShadedSphere(
-          ctx,
-          px,
-          py,
-          pRad,
-          s.exoMetrics.isHabitableTemp ? '#34D399' : '#FB7185',
-          '#0F172A'
-        );
-
-        // Live Photometry Light Curve Strip at Bottom
-        const plotX = 36;
-        const plotW = width - 72;
-        const plotTop = height * 0.66;
-        const plotH = height * 0.24;
-        ctx.fillStyle = 'rgba(4, 9, 20, 0.85)';
-        ctx.fillRect(plotX, plotTop, plotW, plotH);
-        ctx.strokeStyle = '#1E293B';
-        ctx.strokeRect(plotX, plotTop, plotW, plotH);
-
-        const dipPx = Math.min(plotH * 0.72, Math.max(6, Math.sqrt(s.exoMetrics.transitDipPct) * 28));
-        ctx.strokeStyle = '#00E5FF';
-        ctx.lineWidth = 2.2;
+        // Inclined Elliptical Planetary Orbit + Habitable Band Cue
+        const orbRx = width * 0.34;
+        const orbRy = starR * 0.55 + 22;
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
+        ctx.setLineDash([4, 5]);
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        for (let i = 0; i <= 120; i++) {
-          const u = i / 120;
-          const lx = plotX + u * plotW;
-          const d = Math.abs(u - 0.5) * 4.5;
-          const drop = Math.exp(-Math.pow(d / 0.42, 4)) * dipPx;
-          const ly = plotTop + 14 + drop;
-          if (i === 0) ctx.moveTo(lx, ly);
-          else ctx.lineTo(lx, ly);
-        }
+        ctx.ellipse(starX, starY, orbRx, orbRy, 0, Math.PI, Math.PI * 2);
         ctx.stroke();
 
-        // Live cursor dot matching planet transit progress
-        const dNow = Math.abs(orbPhase - 0.5) * 4.5;
-        const dropNow = Math.exp(-Math.pow(dNow / 0.42, 4)) * dipPx;
-        drawAdditiveGlowDot(ctx, plotX + orbPhase * plotW, plotTop + 14 + dropNow, 6, '0, 255, 102', 1.0);
+        const orbAng = t * (0.65 + Math.min(1.6, 4 / Math.max(1, s.exoPeriodDays)));
+        const px = starX + Math.cos(orbAng) * orbRx;
+        const py = starY + Math.sin(orbAng) * orbRy;
+        const inFront = Math.sin(orbAng) >= 0;
+        const pRad = Math.max(5, Math.min(20, (s.exoRadiusRe / 109.1) * starR * 9));
+        const inTransit = inFront && Math.abs(px - starX) < starR + pRad * 0.6;
+
+        const drawPlanet = () => {
+          const pGlow = s.exoMetrics.isHabitableTemp ? '52, 211, 153' : s.exoEqTempK > 900 ? '251, 113, 133' : '56, 189, 248';
+          drawAdditiveGlowDot(ctx, px, py, pRad * 2.2, pGlow, 0.75);
+          const pGrad = ctx.createRadialGradient(px - pRad * 0.3, py - pRad * 0.3, pRad * 0.1, px, py, pRad);
+          pGrad.addColorStop(0, inTransit ? '#0F172A' : '#FFFFFF');
+          pGrad.addColorStop(0.45, inTransit ? '#1E293B' : s.exoMetrics.isHabitableTemp ? '#10B981' : '#FB7185');
+          pGrad.addColorStop(1, '#020617');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(px, py, pRad, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = s.exoMetrics.isHabitableTemp ? '#34D399' : '#FDA4AF';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        };
+
+        if (!inFront) drawPlanet();
+        drawRealisticStar(ctx, starX, starY, starR, t, starPal);
+
+        // Front half of orbit ellipse in front of star
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.48)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(starX, starY, orbRx, orbRy, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (inFront) drawPlanet();
+
+        // Live Photometric Flux Meter inside Canvas bottom
+        const liveDip = inTransit ? s.exoMetrics.transitDipPct : 0;
+        drawCanvasTag(
+          ctx,
+          starX,
+          height - 24,
+          `${s.activeExo?.name ?? 'EXOPLANET'} · T_eq ${s.exoEqTempK} K · Stellar Flux ${(100 - liveDip).toFixed(4)}%`,
+          inTransit ? '#00FF66' : '#CBD5E1',
+          'center',
+          inTransit ? '#00FF66' : 'rgba(148,163,184,0.35)'
+        );
 
         drawCanvasTag(
           ctx,
-          14,
           18,
-          `${s.activeExo?.name ?? 'EXOPLANET'} · ΔF=${s.exoMetrics.transitDipPct.toFixed(3)}% · ${inTransit ? 'IN TRANSIT' : 'ORBITING'}`,
+          22,
+          `TESS/JWST TRANSIT · R_p ${s.exoRadiusRe.toFixed(1)} R⊕ · ΔF=${s.exoMetrics.transitPpm.toFixed(0)} ppm`,
           inTransit ? '#00FF66' : '#FFE600',
           'left',
           inTransit ? '#00FF66' : '#FFE600'
@@ -482,45 +928,65 @@ export const NasaRealTimeSimLab: React.FC<{
         ctx.restore();
       } else if (s.simMode === 'dscovr-dsn') {
         const ex = width * 0.22;
-        const ey = height * 0.54;
+        const ey = height * 0.56;
         const sx = width * 0.78;
         const sy = height * 0.44;
         ctx.save();
-        drawShadedSphere(ctx, ex, ey, 34, '#38BDF8', '#082F49', '#00E5FF');
-        ctx.fillStyle = '#00FF66';
-        ctx.font = 'bold 9px monospace';
-        const epicCoords = s.epic ? `EPIC ${s.epic.lat.toFixed(1)}°, ${s.epic.lon.toFixed(1)}°` : 'L1 DSCOVR';
-        ctx.fillText('DSN 70m ANTENNA', ex - 42, ey + 52);
 
-        const haloX = sx + Math.cos(t * 1.1) * 14;
-        const haloY = sy + Math.sin(t * 0.85) * 18;
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.35)';
+        drawEarthSphere(ctx, ex, ey, 36);
+
+        // 70m / 34m DSN Parabolic Antenna Silhouette anchored near limb
+        const dishX = ex + 26;
+        const dishY = ey - 24;
+        ctx.strokeStyle = '#00FF66';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.ellipse(sx, sy, 16, 20, 0, 0, Math.PI * 2);
+        ctx.arc(dishX, dishY, 13, Math.PI * 0.65, Math.PI * 1.45);
         ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(dishX, dishY);
+        ctx.lineTo(dishX + 10, dishY - 6);
+        ctx.stroke();
+        drawCanvasTag(ctx, ex, ey + 52, 'EARTH + DSN 70M COMPLEX', '#00FF66', 'center', 'rgba(0,255,102,0.4)');
 
-        drawAdditiveGlowDot(ctx, haloX, haloY, 12, s.dsnMetrics.band.rgb, 1.0);
-        ctx.fillStyle = '#E2E8F0';
-        ctx.font = 'bold 10px monospace';
-        ctx.fillText(epicCoords, haloX - 40, haloY - 18);
+        // DSCOVR L1 Halo Lissajous Ring + Probe
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.45)';
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 22, 32, 0.15, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
 
-        ctx.strokeStyle = `${s.dsnMetrics.band.color}44`;
-        ctx.lineWidth = 1.5;
+        const haloX = sx + Math.cos(t * 1.1) * 22;
+        const haloY = sy + Math.sin(t * 1.1) * 32;
+        drawAdditiveGlowDot(ctx, haloX, haloY, 13, s.dsnMetrics.band.rgb, 1.0);
+        // Spacecraft solar panels glyph
+        ctx.fillStyle = '#00E5FF';
+        ctx.fillRect(haloX - 11, haloY - 2, 7, 4);
+        ctx.fillRect(haloX + 4, haloY - 2, 7, 4);
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(haloX - 3, haloY - 3, 6, 6);
+
+        const epicCoords = s.epic ? `L1 EPIC (${s.epic.lat.toFixed(1)}°, ${s.epic.lon.toFixed(1)}°)` : 'L1 SPACECRAFT';
+        drawCanvasTag(ctx, sx, sy + 52, epicCoords, '#E2E8F0', 'center', 'rgba(192,132,252,0.45)');
+
+        // RF Telemetry Beam Cone + Wavefront Arcs
+        ctx.fillStyle = `${s.dsnMetrics.band.color}18`;
         ctx.beginPath();
         ctx.moveTo(haloX, haloY);
-        ctx.lineTo(ex + 24, ey - 18);
-        ctx.lineTo(ex + 24, ey + 18);
+        ctx.lineTo(dishX - 6, dishY + 24);
+        ctx.lineTo(dishX + 6, dishY - 12);
         ctx.closePath();
-        ctx.stroke();
+        ctx.fill();
 
-        for (let k = 0; k < 5; k++) {
-          const p = (t * 0.65 + k * 0.2) % 1;
-          const wx = haloX + (ex + 22 - haloX) * p;
-          const wy = haloY + (ey - haloY) * p;
+        for (let k = 0; k < 6; k++) {
+          const p = (t * 0.72 + k / 6) % 1;
+          const wx = haloX + (dishX - haloX) * p;
+          const wy = haloY + (dishY - haloY) * p;
           ctx.strokeStyle = s.dsnMetrics.band.color;
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.1;
           ctx.beginPath();
-          ctx.arc(wx, wy, 6 + (1 - p) * 14, Math.PI * 0.72, Math.PI * 1.28);
+          ctx.arc(wx, wy, 7 + (1 - p) * 18, Math.PI * 0.74, Math.PI * 1.26);
           ctx.stroke();
         }
 
@@ -530,55 +996,101 @@ export const NasaRealTimeSimLab: React.FC<{
             : s.dsnMetrics.oneWaySec >= 60
             ? `${(s.dsnMetrics.oneWaySec / 60).toFixed(1)} min`
             : `${s.dsnMetrics.oneWaySec.toFixed(2)} s`;
-        drawCanvasTag(ctx, 14, 18, `${s.dsnMetrics.band.label} · 1-WAY LIGHT ${timeLabel} · FSPL ${s.dsnMetrics.fsplDb.toFixed(1)} dB`, s.dsnMetrics.band.color, 'left', s.dsnMetrics.band.color);
+        drawCanvasTag(ctx, 18, 22, `${s.dsnMetrics.band.label} · 1-WAY LIGHT ${timeLabel} · FSPL ${s.dsnMetrics.fsplDb.toFixed(1)} dB`, s.dsnMetrics.band.color, 'left', s.dsnMetrics.band.color);
         ctx.restore();
       } else {
-        const ex = width * 0.2;
-        const ey = height * 0.56;
-        const mx = width * 0.78;
-        const my = height * 0.44;
+        const ex = width * 0.20;
+        const ey = height * 0.54;
+        const mx = width * 0.79;
+        const my = height * 0.45;
         const pFrac = Math.max(0, Math.min(1, s.missionPct / 100));
         ctx.save();
-        ctx.strokeStyle = s.artemisMetrics.tliSufficient ? 'rgba(0, 229, 255, 0.55)' : 'rgba(239, 68, 68, 0.65)';
-        ctx.lineWidth = 2;
+
+        // Earth Parking Orbit + Moon NRHO Halo Ellipse
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(ex + 22, ey - 10);
-        ctx.bezierCurveTo(width * 0.45, height * 0.14, width * 0.72, height * 0.16, mx + 22, my);
+        ctx.arc(ex, ey, 38, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(255, 230, 0, 0.55)';
-        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.5)';
         ctx.beginPath();
-        ctx.moveTo(mx + 22, my);
-        ctx.bezierCurveTo(width * 0.68, height * 0.84, width * 0.42, height * 0.82, ex + 24, ey + 14);
+        ctx.ellipse(mx, my, 24, 42, -0.25, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Outbound TLI Arc (Phosphor)
+        const outPts = Array.from({ length: 30 }, (_, i) => {
+          const u = i / 29;
+          const x0 = ex + 24, y0 = ey - 14, x1 = width * 0.45, y1 = height * 0.14, x2 = width * 0.72, y2 = height * 0.18, x3 = mx + 22, y3 = my - 12;
+          return {
+            x: (1 - u) ** 3 * x0 + 3 * (1 - u) ** 2 * u * x1 + 3 * (1 - u) * u ** 2 * x2 + u ** 3 * x3,
+            y: (1 - u) ** 3 * y0 + 3 * (1 - u) ** 2 * u * y1 + 3 * (1 - u) * u ** 2 * y2 + u ** 3 * y3,
+          };
+        });
+        drawPhosphorCurve(ctx, outPts, s.artemisMetrics.tliSufficient ? '#00E5FF' : '#EF4444', 2.0, 0.85);
+
+        // Return TEI Arc
+        ctx.strokeStyle = 'rgba(255, 230, 0, 0.65)';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(mx + 22, my + 12);
+        ctx.bezierCurveTo(width * 0.68, height * 0.86, width * 0.42, height * 0.84, ex + 24, ey + 18);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        drawShadedSphere(ctx, ex, ey, 28, '#38BDF8', '#082F49', '#00E5FF');
-        drawShadedSphere(ctx, mx, my, 15, '#E2E8F0', '#475569');
-        ctx.fillStyle = '#E0F2FE';
-        ctx.font = 'bold 10px monospace';
-        ctx.fillText('EARTH', ex - 16, ey + 42);
-        ctx.fillText('MOON (NRHO)', mx - 30, my + 30);
+        drawEarthSphere(ctx, ex, ey, 28);
+        drawMoonSphere(ctx, mx, my, 16);
+
+        // Staggered static body labels anchored below Earth/Moon (never overlap flight track)
+        drawCanvasTag(ctx, ex, ey + 46, 'EARTH (KSC LC-39B)', '#E0F2FE', 'center', 'rgba(56,189,248,0.45)');
+        drawCanvasTag(ctx, mx, my + 56, 'MOON (NRHO HALO)', '#E2E8F0', 'center', 'rgba(168,85,247,0.45)');
 
         let sx = ex, sy = ey;
         if (pFrac <= 0.58) {
           const u = pFrac / 0.58;
-          const x0 = ex + 22, y0 = ey - 10, x1 = width * 0.45, y1 = height * 0.14, x2 = width * 0.72, y2 = height * 0.16, x3 = mx + 22, y3 = my;
+          const x0 = ex + 24, y0 = ey - 14, x1 = width * 0.45, y1 = height * 0.14, x2 = width * 0.72, y2 = height * 0.18, x3 = mx + 22, y3 = my - 12;
           sx = (1 - u) ** 3 * x0 + 3 * (1 - u) ** 2 * u * x1 + 3 * (1 - u) * u ** 2 * x2 + u ** 3 * x3;
           sy = (1 - u) ** 3 * y0 + 3 * (1 - u) ** 2 * u * y1 + 3 * (1 - u) * u ** 2 * y2 + u ** 3 * y3;
         } else {
           const u = (pFrac - 0.58) / 0.42;
-          const x0 = mx + 22, y0 = my, x1 = width * 0.68, y1 = height * 0.84, x2 = width * 0.42, y2 = height * 0.82, x3 = ex + 24, y3 = ey + 14;
+          const x0 = mx + 22, y0 = my + 12, x1 = width * 0.68, y1 = height * 0.86, x2 = width * 0.42, y2 = height * 0.84, x3 = ex + 24, y3 = ey + 18;
           sx = (1 - u) ** 3 * x0 + 3 * (1 - u) ** 2 * u * x1 + 3 * (1 - u) * u ** 2 * x2 + u ** 3 * x3;
           sy = (1 - u) ** 3 * y0 + 3 * (1 - u) ** 2 * u * y1 + 3 * (1 - u) * u ** 2 * y2 + u ** 3 * y3;
         }
+
         const isReentry = s.missionPct >= 86;
-        drawAdditiveGlowDot(ctx, sx, sy, isReentry ? 15 : 10, isReentry ? '255, 85, 0' : '0, 255, 102', 1.1);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 10px monospace';
-        ctx.fillText(isReentry ? 'ORION PLASMA ENTRY' : 'ORION MPCV', sx + 12, sy - 6);
-        drawCanvasTag(ctx, 14, 18, `${s.artemisMetrics.phase.state} · MET ${s.missionPct.toFixed(0)}%`, isReentry ? '#FF5500' : '#00E5FF', 'left', isReentry ? '#FF5500' : '#00E5FF');
+        const isBurning = s.missionPct >= 12 && s.missionPct <= 28;
+        if (isBurning) {
+          drawAdditiveGlowDot(ctx, sx - 8, sy + 4, 16, '0, 229, 255', 0.9);
+        }
+        drawAdditiveGlowDot(ctx, sx, sy, isReentry ? 18 : 11, isReentry ? '255, 85, 0' : '0, 255, 102', 1.15);
+
+        // Orion + 4-wing ESM glyph
+        ctx.fillStyle = '#00E5FF';
+        ctx.fillRect(sx - 9, sy - 6, 5, 2);
+        ctx.fillRect(sx - 9, sy + 4, 5, 2);
+        ctx.fillRect(sx + 4, sy - 6, 5, 2);
+        ctx.fillRect(sx + 4, sy + 4, 5, 2);
+        ctx.fillStyle = isReentry ? '#FB923C' : '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Auto-position Orion tag above outbound & below/left on return so it NEVER overlaps MOON label!
+        const tagAbove = pFrac <= 0.58;
+        const nearMoon = Math.hypot(sx - mx, sy - my) < 55;
+        drawCanvasTag(
+          ctx,
+          nearMoon ? sx - 16 : sx + 12,
+          tagAbove ? sy - 16 : sy + 18,
+          isReentry ? 'ORION PLASMA ENTRY' : 'ORION MPCV',
+          isReentry ? '#FB923C' : '#00FF66',
+          nearMoon ? 'right' : 'left',
+          isReentry ? '#FF5500' : '#00FF66'
+        );
+
+        drawCanvasTag(ctx, 18, 22, `${s.artemisMetrics.phase.state} · MET ${s.missionPct.toFixed(0)}%`, isReentry ? '#FF5500' : '#00E5FF', 'left', isReentry ? '#FF5500' : '#00E5FF');
         ctx.restore();
       }
     };
@@ -630,14 +1142,14 @@ export const NasaRealTimeSimLab: React.FC<{
         </div>
       </div>
 
-      {/* 5 Top Real-Time NASA Simulation Mode Tabs */}
+      {/* 5 Non-Truncating NASA Simulation Mode Tabs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 font-mono text-xs">
         {[
-          { id: 'neo-defense' as SimMode, label: 'Asteroids & DART', icon: ShieldAlert, tag: `${neos.length} Live` },
-          { id: 'donki-cme' as SimMode, label: 'DONKI Solar CME', icon: Flame, tag: `${cmes.length} CMEs` },
-          { id: 'exoplanet-live' as SimMode, label: 'TESS Exoplanets', icon: Orbit, tag: `${exoplanets.length} Live` },
-          { id: 'dscovr-dsn' as SimMode, label: 'DSCOVR & DSN RF', icon: Telescope, tag: data?.liveSources.epic ? 'EPIC Live' : 'L1' },
-          { id: 'artemis-end-to-end' as SimMode, label: 'Artemis Mission', icon: Rocket, tag: `Kp ${kpNow.toFixed(1)}` },
+          { id: 'neo-defense' as SimMode, label: 'Asteroids & DART', icon: ShieldAlert, tag: `${neos.length} Tracked` },
+          { id: 'donki-cme' as SimMode, label: 'Solar CME Storm', icon: Flame, tag: `${cmes.length} CMEs` },
+          { id: 'exoplanet-live' as SimMode, label: 'TESS Exoplanets', icon: Orbit, tag: `${exoplanets.length} Worlds` },
+          { id: 'dscovr-dsn' as SimMode, label: 'DSCOVR & DSN RF', icon: Telescope, tag: data?.liveSources.epic ? 'L1 EPIC' : 'L1 Ref' },
+          { id: 'artemis-end-to-end' as SimMode, label: 'Artemis Flight', icon: Rocket, tag: `Kp ${kpNow.toFixed(1)}` },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = simMode === tab.id;
@@ -646,32 +1158,50 @@ export const NasaRealTimeSimLab: React.FC<{
               key={tab.id}
               type="button"
               onClick={() => setSimMode(tab.id)}
-              className={`p-3 border-2 border-black text-left transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
+              className={`p-2.5 border-2 border-black text-left transition-colors cursor-pointer flex flex-col justify-between gap-1.5 ${
                 active ? 'bg-cern-cyan text-black font-bold shadow-[3px_3px_0px_#000]' : 'bg-canvas-sub text-text-secondary hover:text-white'
               }`}
             >
-              <span className="flex items-center gap-1.5 truncate">
+              <div className="flex items-center justify-between gap-1">
                 <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{tab.label}</span>
-              </span>
-              <span className={`text-[10px] px-1.5 py-0.5 border border-black shrink-0 ${active ? 'bg-black text-cern-cyan' : 'bg-canvas-surface text-emerald-400'}`}>
-                {tab.tag}
-              </span>
+                <span className={`text-[10px] px-1.5 py-0.5 border border-black shrink-0 ${active ? 'bg-black text-cern-cyan' : 'bg-canvas-surface text-emerald-400'}`}>
+                  {tab.tag}
+                </span>
+              </div>
+              <span className="font-bold leading-tight whitespace-nowrap">{tab.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Canvas + Live Parameter Controls */}
+      {/* Balanced 2-Column Theater + Integrated Calibrated Plot + Controls */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-7 space-y-3">
           <div className="bg-black border-2 border-black shadow-[4px_4px_0px_#000]">
             <div className="px-3 py-1.5 bg-canvas-raised border-b-2 border-black flex items-center justify-between font-mono text-[10px] text-text-muted">
-              <span>60 FPS HiDPI NASA TELEMETRY VIEWPORT</span>
+              <span>60 FPS HiDPI NASA MISSION THEATER</span>
               <span className="text-emerald-400 uppercase">{simMode.replace(/-/g, ' ')}</span>
             </div>
-            <canvas ref={canvasRef} className="w-full block min-h-[320px]" aria-label="Live NASA Physics Canvas" />
+            <canvas ref={canvasRef} className="w-full h-[390px] block" aria-label="Live NASA Physics Canvas" />
           </div>
+
+          {/* Synchronized Calibrated Quantitative Telemetry Graph */}
+          <TelemetryChart
+            title={chartModel.title}
+            legend={chartModel.legend}
+            points={chartModel.points}
+            xRange={chartModel.xRange}
+            yRange={chartModel.yRange}
+            xTicks={chartModel.xTicks}
+            yTicks={chartModel.yTicks}
+            xUnit={chartModel.xUnit}
+            yUnit={chartModel.yUnit}
+            logX={chartModel.logX}
+            threshold={chartModel.threshold}
+            cursor={chartModel.cursor}
+            color={chartModel.color}
+            heightClass="h-40"
+          />
 
           {simMode === 'dscovr-dsn' && (
             <div className="p-3 bg-canvas-sub border-2 border-black flex flex-col sm:flex-row items-center gap-4">
@@ -728,14 +1258,20 @@ export const NasaRealTimeSimLab: React.FC<{
               <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                 <div className="p-2.5 bg-canvas-surface border border-black">
                   <span className="text-[10px] text-text-muted block">Kinetic Energy</span>
-                  <span className="text-amber-300 font-bold">{neoMetrics.energyMtTnt.toFixed(1)} MT TNT</span>
+                  <span className="text-amber-300 font-bold">
+                    {neoMetrics.energyMtTnt < 0.1
+                      ? `${(neoMetrics.energyMtTnt * 1000).toFixed(0)} kt TNT`
+                      : `${neoMetrics.energyMtTnt.toFixed(1)} MT TNT`}
+                  </span>
                 </div>
                 <div className="p-2.5 bg-canvas-surface border border-black">
                   <span className="text-[10px] text-text-muted block">DART Deflection Δb</span>
                   <span className="text-emerald-400 font-bold">+{neoMetrics.deflectionKm.toFixed(0)} km</span>
                 </div>
               </div>
-              <MathFormula tex="E_{\text{kin}} = \tfrac{1}{2}mv^2, \qquad \Delta b \approx 3\,\Delta v\,t_{\text{lead}}" />
+              <div className="p-2.5 bg-canvas-surface border border-black">
+                <MathFormula tex="E_{\text{kin}} = \tfrac{1}{2}mv^2, \qquad \Delta b \approx 3\,\Delta v\,t_{\text{lead}}" displayMode />
+              </div>
             </>
           )}
 
@@ -773,7 +1309,9 @@ export const NasaRealTimeSimLab: React.FC<{
                   </span>
                 </div>
               </div>
-              <MathFormula tex="P_{\text{ram}} = n_p m_p v^2, \qquad r_{\text{mp}} \propto P_{\text{ram}}^{-1/6}" />
+              <div className="p-2.5 bg-canvas-surface border border-black">
+                <MathFormula tex="P_{\text{ram}} = n_p m_p v^2, \qquad r_{\text{mp}} \propto P_{\text{ram}}^{-1/6}" displayMode />
+              </div>
             </>
           )}
 
@@ -813,7 +1351,9 @@ export const NasaRealTimeSimLab: React.FC<{
                   </span>
                 </div>
               </div>
-              <MathFormula tex="\Delta F = \left(\frac{R_p}{R_*}\right)^2" />
+              <div className="p-2.5 bg-canvas-surface border border-black">
+                <MathFormula tex="\Delta F = \left(\frac{R_p}{R_*}\right)^2" displayMode />
+              </div>
             </>
           )}
 
@@ -863,7 +1403,9 @@ export const NasaRealTimeSimLab: React.FC<{
                   </span>
                 </div>
               </div>
-              <MathFormula tex="L_{\text{fs}} = 20\log_{10}\!\left(\frac{4\pi d}{\lambda}\right)" />
+              <div className="p-2.5 bg-canvas-surface border border-black">
+                <MathFormula tex="L_{\text{fs}} = 20\log_{10}\!\left(\frac{4\pi d}{\lambda}\right)" displayMode />
+              </div>
             </>
           )}
 
@@ -896,20 +1438,23 @@ export const NasaRealTimeSimLab: React.FC<{
                   SKIP RE-ENTRY HEAT FLUX: ~{artemisMetrics.heatFluxWcm2} W/cm² on Avcoat Shield
                 </div>
               )}
-              <MathFormula tex="\Delta v_{\text{TLI}} \approx 3.12\text{ km/s}, \qquad q_{\text{conv}} \propto v^3/\sqrt{R_n}" />
+              <div className="p-2.5 bg-canvas-surface border border-black">
+                <MathFormula tex="\Delta v_{\text{TLI}} \approx 3.12\text{ km/s}, \qquad q_{\text{conv}} \propto v^3/\sqrt{R_n}" displayMode />
+              </div>
             </>
           )}
         </div>
       </div>
 
       <Eli5Card
+        betContextId="nasa-centre"
         title="ELI5: Why Real-Time Spacecraft Telemetry Feeds Matter"
         analogy="Just like pilots check live radar before takeoff, NASA mission directors combine live asteroid tracking (NeoWs + JPL CAD), solar CME eruptions (DONKI), TESS/JWST exoplanet transits, L1 Earth cameras (DSCOVR EPIC), and Earth-hazard satellites (EONET) so rockets, astronauts, and dishes stay safe every second!"
         keyPoints={[
           'A tiny 2 mm/s push years ahead of time shifts an asteroid sideways by thousands of kilometers—the exact principle NASA proved with the DART impactor!',
           'Even a fast 1,500 km/s Coronal Mass Ejection takes ~27 hours to cross 1 AU, giving astronauts and satellites critical warning time.',
         ]}
-        whatToTry="Switch between the 5 live-data modes above—inspect today’s actual DONKI solar CMEs, TESS exoplanets, or NeoWs/JPL asteroids!"
+        whatToTry="Switch between the 5 live-data modes above—inspect today’s actual DONKI solar CMEs, TESS exoplanets, or NeoWs/JPL asteroids and watch the synchronized telemetry chart react!"
         citationLabel="NASA EPIC · NeoWs · JPL CAD · DONKI · Exoplanet Archive · EONET"
       />
     </section>

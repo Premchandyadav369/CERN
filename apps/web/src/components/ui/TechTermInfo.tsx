@@ -358,9 +358,61 @@ export const TECH_TERMS: Record<string, TechTermEntry> = {
     tex: '\\frac{d^2 x}{ds^2} + K(s)\\,x = 0, \\quad \\sigma(s) = \\sqrt{\\varepsilon\\,\\beta(s)}',
     cernUse: 'Foundational beam optics geometry across PS, SPS, LHC, and FCC.',
   },
+  vis_viva: {
+    id: 'vis_viva',
+    term: 'Vis-Viva Orbital Speed Law',
+    symbol: 'v(r)',
+    units: 'km/s',
+    eli5: 'Planets and rockets trade altitude for speed smoothly: swing closer to the Sun or planet and you whip around faster!',
+    definition: 'Exact conservation of specific mechanical energy relating instantaneous orbital velocity v to radius r and semi-major axis a.',
+    tex: 'v^2 = GM\\left(\\frac{2}{r} - \\frac{1}{a}\\right)',
+    cernUse: 'Drives NASA JPL Horizons ephemerides, Mars transfers, and Keplerian planet tracking across 0.4–40 AU.',
+  },
+  hohmann_dv: {
+    id: 'hohmann_dv',
+    term: 'Hohmann Transfer & C3 Energy',
+    symbol: 'Δv',
+    units: 'km/s',
+    eli5: 'The two-kick elliptical highway connecting two circular planetary orbits using the minimum possible rocket fuel.',
+    definition: 'Fuel-optimal cotangential transfer ellipse requiring an injection burn Δv₁ and capture burn Δv₂.',
+    tex: '\\Delta v_1 = \\sqrt{\\frac{\\mu}{r_1}}\\left(\\sqrt{\\frac{2r_2}{r_1+r_2}} - 1\\right), \\quad C_3 = v_\\infty^2',
+    cernUse: 'Sizes NASA Mars Porkchop launch windows (~3.6–4.3 km/s Earth departure Δv) and Artemis TLI burns.',
+  },
+  tsiolkovsky: {
+    id: 'tsiolkovsky',
+    term: 'Tsiolkovsky Rocket Equation',
+    symbol: 'Δv',
+    units: 'm/s',
+    eli5: 'How much velocity a rocket gains depends exponentially on carrying enough propellant mass and throwing exhaust fast (I_sp).',
+    definition: 'Momentum-conservation law linking ideal Δv to specific impulse I_sp, standard gravity g₀, and wet-to-dry mass ratio.',
+    tex: '\\Delta v = I_{\\text{sp}}\\,g_0\\,\\ln\\left(\\frac{m_{\\text{wet}}}{m_{\\text{dry}}}\\right)',
+    cernUse: 'Governs SLS RS-25 (452s vacuum I_sp), Starship Raptor staging, and DART kinetic momentum transfer.',
+  },
+  transit_depth: {
+    id: 'transit_depth',
+    term: 'Exoplanet Transit Depth',
+    symbol: 'ΔF',
+    units: '% or ppm',
+    eli5: 'When a distant planet crosses its star, it blocks a tiny fraction of starlight equal to the ratio of their silhouettes!',
+    definition: 'Fractional photometric brightness drop equal to the squared planet-to-star radius ratio.',
+    tex: '\\Delta F = \\left(\\frac{R_p}{R_*}\\right)^2 \\approx 84\\text{ ppm for Earth–Sun}',
+    cernUse: 'Primary detection observable of NASA TESS, Kepler, and JWST atmospheric transmission spectroscopy.',
+  },
+  chapman_ferraro: {
+    id: 'chapman_ferraro',
+    term: 'Magnetopause Standoff & Ram Pressure',
+    symbol: 'R_mp',
+    units: 'R⊕',
+    eli5: 'Fast solar storm clouds push inward against Earth’s invisible magnetic shield until magnetic pressure balances solar blast pressure.',
+    definition: 'Dynamic equilibrium distance where Earth dipolar magnetic pressure B²/(2μ₀) matches CME plasma ram pressure ρv².',
+    tex: 'P_{\\text{ram}} = n_p m_p v^2, \\qquad r_{\\text{mp}} \\propto P_{\\text{ram}}^{-1/6}',
+    cernUse: 'Forecasts when NASA DONKI Halo CMEs compress Earth’s magnetosphere inside geostationary satellites (6.6 R⊕).',
+  },
 };
 
 export const MODULE_TERM_MAP: Record<string, string[]> = {
+  'solar-system': ['vis_viva', 'hohmann_dv', 'tsiolkovsky', 'transit_depth', 'chapman_ferraro'],
+  'nasa-centre': ['vis_viva', 'hohmann_dv', 'tsiolkovsky', 'transit_depth', 'chapman_ferraro'],
   lhc: ['luminosity', 'magnetic_rigidity', 'beta_star', 'stored_energy', 'rf_cavity'],
   'lhc-fill': ['stored_energy', 'luminosity', 'beta_star', 'cryo_he2'],
   'tva-timeline': ['lambda_vacuum', 'ewsb_vev', 'displaced_llp', 'invariant_mass'],
@@ -541,7 +593,10 @@ export const TechnicalTermDeck: React.FC<TechnicalTermDeckProps> = ({
             )}
 
             <div className="text-[11px] text-emerald-400 font-bold">
-              CERN Context: <span className="text-text-secondary font-normal">{card.cernUse}</span>
+              {['vis_viva', 'hohmann_dv', 'tsiolkovsky', 'transit_depth', 'chapman_ferraro'].includes(card.id)
+                ? 'Mission Context:'
+                : 'CERN Context:'}{' '}
+              <span className="text-text-secondary font-normal">{card.cernUse}</span>
             </div>
           </div>
         ))}

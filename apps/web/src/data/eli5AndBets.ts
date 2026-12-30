@@ -947,6 +947,94 @@ export const LAB_ELI5_AND_BETS: Record<string, LabEli5AndBetSpec> = {
       'Correct! At 13–13.6 TeV, gluon-gluon fusion (gg -> H) dominates LHC Higgs production thanks to the huge low-x gluon PDF!',
     experimentPrompt: 'Switch between Higgs gg→H, Z⁰, and 1.5 TeV BSM Presets and watch how typical momentum fraction x and sea gluons scale!',
   },
+  'nasa-centre': {
+    id: 'nasa-centre',
+    headline: 'How NASA Links L1 Observatories, Asteroid Radar & Deep Space Navigation',
+    kidAnalogy:
+      'Think of NASA as a planetary air-traffic control network spanning billions of kilometers: DSCOVR guards Earth from the L1 gravity balance point, DONKI watches solar storms erupt, TESS hunts alien worlds by measuring tiny starlight dips, and the Deep Space Network catches whisper-faint radio signals from Voyager 1 one full light-day away!',
+    steps: [
+      { label: 'Watch & Track', detail: 'EPIC (L1), NeoWs, and JPL CAD pinpoint Earth weather and passing near-Earth asteroids daily.' },
+      { label: 'Measure Space Weather', detail: 'DONKI CME alerts and NOAA Kp indices forecast solar shock arrivals and radiation exposure.' },
+      { label: 'Navigate Deep Space', detail: 'Tsiolkovsky staging, Vis-Viva transfers, and 70 m DSN dishes guide Artemis, Mars rovers, and outer probes.' },
+    ],
+    myth: 'Deflecting a threatening asteroid requires blasting it apart at the last minute like in Hollywood.',
+    reality: 'Even a tiny 2 mm/s kinetic push from a spacecraft like NASA DART applied years early lets orbital divergence move an asteroid safely past Earth!',
+    betQuestion: 'Why does a tiny 2 mm/s velocity nudge applied years before an asteroid flyby shift its miss distance by thousands of kilometers?',
+    options: [
+      'Small Δv compounds continuously over years of orbital travel: Δb ≈ 3 · Δv · t_lead',
+      'Asteroids stop obeying gravity once hit by a probe',
+      'Space friction slows the Earth down while speeding the asteroid up',
+    ],
+    correctIndex: 0,
+    winExplanation: 'Spot on! Changing orbital period slightly accumulates huge along-track displacement across thousands of hours of flight!',
+    experimentPrompt: 'Pick any live asteroid or DONKI CME below and adjust DART Δv or shock speed to watch the trajectory & graph update live.',
+  },
+  'solar-system': {
+    id: 'solar-system',
+    headline: 'Kepler’s Cosmic Racetrack, Lagrange L1/L2 & Deep-Space Transfers',
+    kidAnalogy:
+      'Planets roll around the Sun like marbles inside a curved funnel: closer worlds like Mercury sprint at 47 km/s so gravity doesn’t pull them in, while outer ice giants like Neptune glide smoothly at 5.4 km/s!',
+    steps: [
+      { label: 'Sweep Equal Areas', detail: 'Kepler’s 2nd Law speeds up worlds at perihelion and slows them at aphelion.' },
+      { label: 'Transfer on Ellipses', detail: 'Hohmann transfer burns tangent to Earth’s orbit minimize fuel cost to Mars or Jupiter.' },
+      { label: 'Surf Light & Gravity', detail: 'Solar wind pushes comet ion tails outward while probes slingshot past giant planets.' },
+    ],
+    myth: 'Spacecraft fly in straight laser-like lines between Earth and Mars.',
+    reality: 'Every interplanetary spacecraft follows curved elliptical Keplerian orbits warped by the Sun’s gravity!',
+    betQuestion: 'Moving outward from Earth (1 AU) toward Mars (1.52 AU) and Jupiter (5.2 AU), what happens to a planet’s orbital speed?',
+    options: [
+      'It increases linearly with distance from the Sun',
+      'It drops inversely with the square root of distance: v ∝ 1/√r',
+      'All planets orbit at the exact same speed',
+    ],
+    correctIndex: 1,
+    winExplanation: 'Correct! Vis-viva balance requires centripetal v²/r = GM☉/r², giving v = √(GM☉/r).',
+    experimentPrompt: 'Click planets inside the orrery and trace how the Kepler Velocity vs AU curve tracks Earth, Jupiter, and Kuiper worlds.',
+  },
+  'space-missions': {
+    id: 'space-missions',
+    headline: 'Mars Porkchop Windows, NRHO Moon Orbits & JWST’s 5-Layer Shield',
+    kidAnalogy:
+      'Flying to Mars or the Moon is like throwing a pass to a running receiver: you aim where Mars WILL be months later! Meanwhile JWST parks a million miles behind Earth hiding behind five kite-thin silver umbrellas so its infrared mirrors stay colder than liquid nitrogen.',
+    steps: [
+      { label: 'Launch Window (C3)', detail: 'Earth and Mars align optimally only once every ~26 months for low-energy transit.' },
+      { label: 'Cislunar & NRHO', detail: 'Artemis Orion loops into a Near-Rectilinear Halo Orbit conserving delta-v for polar landings.' },
+      { label: 'Thermal Shielding', detail: 'Each mirror-coated Kapton layer cuts incoming Sun heat exponentially down to 39 K.' },
+    ],
+    myth: 'Rockets can launch to Mars on any random day at the exact same fuel cost.',
+    reality: 'Planetary alignments swing required launch energy C3 dramatically—visualized on JPL Porkchop contour charts!',
+    betQuestion: 'Why is the James Webb Space Telescope (JWST) parked at Sun–Earth L2 (1.5 million km away) instead of low Earth orbit?',
+    options: [
+      'So its 5-layer sunshield blocks Earth + Sun heat simultaneously in one stable direction',
+      'Because gravity is zero at L2 and fuel tanks weigh nothing',
+      'To stay closer to Jupiter’s magnetosphere',
+    ],
+    correctIndex: 0,
+    winExplanation: 'Nailed it! Keeping the Sun, Earth, and Moon all on the hot side lets the 5-layer sunshield drop the telescope side below 40 K!',
+    experimentPrompt: 'Switch mission sub-labs to test Mars C3 contours, Artemis NRHO burns, and JWST sunshield layer attenuation.',
+  },
+  'planetary-survival': {
+    id: 'planetary-survival',
+    headline: 'Human Limits Beyond Earth & Off-World Water/Oxygen Factories (ISRU)',
+    kidAnalogy:
+      'Earth spoils us with free air pressure, breathable oxygen, and magnetic radiation armor. On Mars, vacuum boils lung water in seconds unless protected by an xEMU suit—or an ISRU chemical reactor zapping Martian CO₂ and buried water ice into breathable oxygen and rocket fuel!',
+    steps: [
+      { label: 'Armstrong Limit', detail: 'Below 6.25 kPa pressure, human blood and lung moisture boil at 37 °C body heat.' },
+      { label: 'Spacesuit Bubble', detail: 'NASA’s xEMU suit maintains ~29.6 kPa pure O₂ + thermal cooling loops for 8+ hour EVAs.' },
+      { label: 'MOXIE & Sabatier', detail: 'Solid-oxide electrolysis splits Mars CO₂ → O₂ while Sabatier turns CO₂ + H₂ into CH₄ + H₂O.' },
+    ],
+    myth: 'Freezing cold is what kills an unprotected astronaut immediately in space vacuum.',
+    reality: 'Vacuum lacks air to conduct heat fast; ebullism and 15-second O₂ loss (hypoxia) become lethal long before freezing!',
+    betQuestion: 'What happens first to an astronaut exposed to near-vacuum (like Mars at 0.6 kPa or deep space) without a pressure suit?',
+    options: [
+      'Instant solid freezing in less than 1 second',
+      'Rapid decompression & ebullism (boiling moisture), causing unconsciousness within ~15 seconds',
+      'Gravity immediately crushes bones flat',
+    ],
+    correctIndex: 1,
+    winExplanation: 'Correct! Below the 6.25 kPa Armstrong Limit, decompression and hypoxia occur within 15 seconds while radiative freezing takes far longer.',
+    experimentPrompt: 'Select Mars, Venus 52 km Cloud City, or Titan and vary suit O₂/power to compare survival hours and MOXIE output.',
+  },
 };
 
 

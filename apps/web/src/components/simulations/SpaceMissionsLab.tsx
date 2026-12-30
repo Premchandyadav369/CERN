@@ -418,6 +418,7 @@ export const SpaceMissionsLab: React.FC = () => {
   return (
     <div className="space-y-5">
       <Eli5Card
+        betContextId="space-missions"
         title="ELI5: Interplanetary Windows, Moon Landings, Rendezvous, Spinning Habitats & JWST Shields"
         analogy="Space travel is all about timing and counter-intuitive physics: wait for Mars and Earth to line up like runner lanes (Porkchop Plot), drop LOWER to catch up ahead of the Space Station (Rendezvous), and stack 5 shiny space blankets to drop Webb's temperature from boiling water to -235°C!"
         keyPoints={[

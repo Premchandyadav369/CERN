@@ -271,28 +271,37 @@ function NasaCentreContent() {
         </div>
 
         {/* 9-Feed Live Status Strip */}
-        <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
-          {[
-            { label: 'DSCOVR EPIC', ok: liveData?.liveSources.epic },
-            { label: 'NeoWs Asteroids', ok: liveData?.liveSources.neo },
-            { label: 'JPL SBDB CAD', ok: liveData?.liveSources.jplCad },
-            { label: 'EONET Earth', ok: liveData?.liveSources.eonet },
-            { label: 'Exoplanet Archive', ok: liveData?.liveSources.exoplanets },
-            { label: 'DONKI CME', ok: liveData?.liveSources.donkiCme },
-            { label: 'NASA Images', ok: liveData?.liveSources.images },
-            { label: 'NOAA Kp', ok: liveData?.liveSources.noaaKp },
-            { label: 'NOAA F10.7', ok: liveData?.liveSources.solarF107 },
-          ].map((feed) => (
-            <span
-              key={feed.label}
-              className={`px-2 py-0.5 border border-black ${
-                feed.ok ? 'bg-emerald-950/70 text-emerald-300' : 'bg-canvas-sub text-text-muted'
-              }`}
-            >
-              {feed.ok ? '● ' : '○ '}
-              {feed.label}
-            </span>
-          ))}
+        <div className="p-2.5 bg-canvas-sub border-2 border-black flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px]">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { label: 'DSCOVR EPIC', ok: liveData?.liveSources.epic },
+              { label: 'NeoWs Asteroids', ok: liveData?.liveSources.neo },
+              { label: 'JPL SBDB CAD', ok: liveData?.liveSources.jplCad },
+              { label: 'EONET Earth', ok: liveData?.liveSources.eonet },
+              { label: 'Exoplanet Archive', ok: liveData?.liveSources.exoplanets },
+              { label: 'DONKI CME', ok: liveData?.liveSources.donkiCme },
+              { label: 'NASA Images', ok: liveData?.liveSources.images },
+              { label: 'NOAA Kp', ok: liveData?.liveSources.noaaKp },
+              { label: 'NOAA F10.7', ok: liveData?.liveSources.solarF107 },
+            ].map((feed) => (
+              <span
+                key={feed.label}
+                className={`px-2 py-0.5 border border-black font-semibold ${
+                  feed.ok
+                    ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
+                    : 'bg-amber-950/60 text-amber-200 border-amber-500/40'
+                }`}
+              >
+                {feed.ok ? '● LIVE ' : '◐ REF '}
+                {feed.label}
+              </span>
+            ))}
+          </div>
+          <span className="text-cern-cyan font-bold shrink-0">
+            {liveData
+              ? `${Object.values(liveData.liveSources).filter(Boolean).length}/9 LIVE TELEMETRY`
+              : 'SYNCING FEEDS...'}
+          </span>
         </div>
 
         <div className="p-3 bg-amber-300/10 border-l-4 border-amber-300 text-xs font-sans text-text-secondary">
@@ -303,6 +312,7 @@ function NasaCentreContent() {
 
       {/* ELI5 Card */}
       <Eli5Card
+        betContextId="nasa-centre"
         title="ELI5: How NASA Tracks Asteroids, Watches Earth From L1 & Flies Artemis to the Moon"
         analogy="Think of NASA as a planetary air-traffic tower watching the whole Solar System: one camera sits a million miles toward the Sun taking Earth selfies (DSCOVR), radar telescopes track passing asteroids every day, and rockets fly precise figure-8 arcs to reach the Moon and Mars!"
         keyPoints={[
@@ -418,21 +428,36 @@ function NasaCentreContent() {
             </span>
           </div>
           <div className="space-y-2">
-            {(liveData?.eonet ?? []).map((ev) => (
-              <div
-                key={ev.id}
-                className="p-2.5 bg-canvas-sub border border-black flex items-start justify-between gap-2 text-xs"
-              >
-                <div className="space-y-0.5 min-w-0">
-                  <div className="font-mono font-bold text-white truncate">{ev.title}</div>
-                  <div className="font-mono text-[10px] text-text-muted tabular-nums">
-                    {ev.category} · {ev.date}
-                    {ev.lat !== null && ev.lon !== null ? ` · (${ev.lat}°, ${ev.lon}°)` : ''}
+            {(liveData?.eonet ?? []).map((ev) => {
+              const cat = ev.category.toLowerCase();
+              const catCls = cat.includes('fire')
+                ? 'bg-orange-950 text-orange-300 border-orange-500/50'
+                : cat.includes('storm') || cat.includes('cyclone')
+                ? 'bg-sky-950 text-sky-300 border-sky-500/50'
+                : cat.includes('volcan')
+                ? 'bg-red-950 text-red-300 border-red-500/50'
+                : 'bg-emerald-950 text-emerald-300 border-emerald-500/50';
+              return (
+                <div
+                  key={ev.id}
+                  className="p-2.5 bg-canvas-sub border border-black flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="font-mono font-bold text-white truncate">{ev.title}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] tabular-nums">
+                      <span className={`px-1.5 py-0.5 border font-bold ${catCls}`}>{ev.category}</span>
+                      <span className="text-text-secondary">{ev.date}</span>
+                      {ev.lat !== null && ev.lon !== null && (
+                        <span className="text-cern-cyan font-semibold">
+                          ({ev.lat.toFixed(1)}°, {ev.lon.toFixed(1)}°)
+                        </span>
+                      )}
+                    </div>
                   </div>
+                  <Activity className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 </div>
-                <Activity className="w-3.5 h-3.5 text-cern-cyan shrink-0 mt-0.5" />
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -453,25 +478,30 @@ function NasaCentreContent() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {SOLAR_SYSTEM_PROBES.map((probe) => (
-              <div
-                key={probe.id}
-                className="p-3.5 bg-canvas-surface border-2 border-black shadow-[3px_3px_0px_#000] space-y-1"
-              >
-                <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                  <span className="px-2 py-0.5 bg-canvas-sub border border-white/15 text-sky-300 font-bold">
-                    {probe.agency}
-                  </span>
-                  <span className="text-emerald-400 tabular-nums">
-                    {probe.distanceAu.toFixed(2)} AU · {probe.lightTimeLabel}
-                  </span>
+            {SOLAR_SYSTEM_PROBES.map((probe, idx) => {
+              const isOddLast = SOLAR_SYSTEM_PROBES.length % 2 === 1 && idx === SOLAR_SYSTEM_PROBES.length - 1;
+              return (
+                <div
+                  key={probe.id}
+                  className={`p-3.5 bg-canvas-surface border-2 border-black shadow-[3px_3px_0px_#000] space-y-1 ${
+                    isOddLast ? 'sm:col-span-2 bg-gradient-to-r from-canvas-surface via-[#071529] to-canvas-surface border-cern-cyan/60' : ''
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <span className="px-2 py-0.5 bg-canvas-sub border border-white/15 text-sky-300 font-bold">
+                      {probe.agency}
+                    </span>
+                    <span className="text-emerald-400 tabular-nums">
+                      {probe.distanceAu.toFixed(2)} AU · {probe.lightTimeLabel}
+                    </span>
+                  </div>
+                  <div className="font-display font-bold text-sm text-white">{probe.name}</div>
+                  <p className={`text-[11px] text-text-secondary font-sans leading-relaxed ${isOddLast ? '' : 'line-clamp-2'}`}>
+                    {probe.milestone2026}
+                  </p>
                 </div>
-                <div className="font-display font-bold text-sm text-white">{probe.name}</div>
-                <p className="text-[11px] text-text-secondary font-sans leading-relaxed line-clamp-2">
-                  {probe.milestone2026}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>
@@ -589,7 +619,7 @@ function NasaCentreContent() {
       </section>
 
       <TechnicalTermDeck
-        contextId="solar-system"
+        contextId="nasa-centre"
         heading="Astrodynamics, Orbital Windows & Propulsion Terms"
       />
     </div>

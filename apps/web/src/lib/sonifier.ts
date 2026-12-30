@@ -1,6 +1,17 @@
 import { useGlobalStore } from '@/lib/store';
 
 let audioCtx: AudioContext | null = null;
+let captionClearTimer: ReturnType<typeof setTimeout> | null = null;
+
+function emitCaption(label: string) {
+  const state = useGlobalStore.getState();
+  if (!state.audioCaptions || !state.soundEnabled) return;
+  state.announceAudioCaption(label);
+  if (captionClearTimer) clearTimeout(captionClearTimer);
+  captionClearTimer = setTimeout(() => {
+    useGlobalStore.getState().announceAudioCaption('');
+  }, 2400);
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -31,6 +42,7 @@ export function playParticlePulse(freqHz = 520, durationSec = 0.045, gainVal = 0
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + durationSec);
+    emitCaption(`♪ Telemetry pulse (${Math.round(freqHz)} Hz)`);
   } catch {
     // Ignore audio context restrictions cleanly
   }
@@ -40,6 +52,7 @@ export function playParticlePulse(freqHz = 520, durationSec = 0.045, gainVal = 0
 export function playResonanceTone(massGev: number): void {
   const mappedFreq = Math.max(180, Math.min(1320, 220 + massGev * 4.2));
   playParticlePulse(mappedFreq, 0.09, 0.06);
+  emitCaption(`♪ Collision resonance (${massGev.toFixed(1)} GeV)`);
 }
 
 /** 5-sigma / mission discovery ascending arpeggio */
@@ -49,6 +62,7 @@ export function playDiscoveryChime(): void {
   [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
     setTimeout(() => playParticlePulse(freq, 0.14, 0.06), idx * 75);
   });
+  emitCaption('♪ Discovery chime: verification target unlocked!');
 }
 
 /** Crisp TVA TemPad CRT confirmation chirp */
@@ -57,6 +71,7 @@ export function playTemPadClick(): void {
   if (!ctx) return;
   playParticlePulse(880, 0.035, 0.045);
   setTimeout(() => playParticlePulse(1174.66, 0.04, 0.04), 38);
+  emitCaption('♪ Interface click chirp');
 }
 
 /** Descending amber Time-Charge prune chord sweep */
@@ -75,6 +90,7 @@ export function playTimeChargeSweep(): void {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.46);
+    emitCaption('♪ Time-charge frequency sweep');
   } catch {
     // Ignore audio errors cleanly
   }
@@ -87,4 +103,5 @@ export function playQuenchAlarm(): void {
   [260, 195].forEach((freq, idx) => {
     setTimeout(() => playParticlePulse(freq, 0.14, 0.055), idx * 130);
   });
+  emitCaption('♪ Threshold alert alarm (quench / limit warning)');
 }

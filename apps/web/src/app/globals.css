@@ -582,3 +582,58 @@ h2 {
     outline-offset: 2px !important;
   }
 }
+
+/* ========================================================
+   WCAG AAA HIGH CONTRAST, OKABE-ITO COLORBLIND & DYSLEXIA MODES
+   ======================================================== */
+html.parton-high-contrast {
+  --bg-canvas: #000000;
+  --bg-surface: #070b14;
+  --bg-raised: #111827;
+  --bg-subsurface: #04070d;
+  --text-primary: #ffffff;
+  --text-secondary: #e2ecff;
+  --text-muted: #b7c8e6;
+}
+
+html.parton-high-contrast :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #ffe600 !important;
+  outline-offset: 3px !important;
+}
+
+html.parton-cb-safe {
+  /* Okabe-Ito high-discrimination safe accents for deuteranopia / protanopia */
+  --neon-lime: #56b4e9;
+  --ion-magenta: #d55e00;
+  --success: #56b4e9;
+  --error: #e69f00;
+}
+
+html.parton-cb-safe .text-emerald-400,
+html.parton-cb-safe .text-emerald-300 {
+  color: #56b4e9 !important;
+}
+
+html.parton-cb-safe .bg-emerald-400 {
+  background-color: #56b4e9 !important;
+}
+
+html.parton-cb-safe .text-red-400,
+html.parton-cb-safe .text-red-300 {
+  color: #f0e442 !important;
+}
+
+html.parton-scaled header .parton-top-nav-link {
+  font-size: 13px !important;
+  padding-left: 7px !important;
+  padding-right: 7px !important;
+}
+
+html.parton-dyslexia body,
+html.parton-dyslexia p,
+html.parton-dyslexia li,
+html.parton-dyslexia span {
+  letter-spacing: 0.025em;
+  word-spacing: 0.09em;
+  line-height: 1.65;
+}

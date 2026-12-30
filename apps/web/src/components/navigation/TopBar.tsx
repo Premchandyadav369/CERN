@@ -3,7 +3,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useGlobalStore, UserLevel, OPERATOR_MISSIONS } from '@/lib/store';
+import { useGlobalStore, UserLevel, OPERATOR_MISSIONS, type FontScalePct } from '@/lib/store';
+import type { UnitSystem } from '@/lib/units';
+import { LOCALE_CATALOG, getLocaleStrings, type LocaleCode } from '@/lib/i18n';
 import {
   Search,
   Eye,
@@ -19,6 +21,10 @@ import {
   BookOpen,
   Menu,
   X,
+  Bot,
+  Accessibility,
+  Globe,
+  Gauge,
 } from 'lucide-react';
 import { AppLogo } from '@/components/ui/AppLogo';
 import { playTemPadClick } from '@/lib/sonifier';
@@ -206,6 +212,23 @@ export const TopBar: React.FC = () => {
   const companionOpen = useGlobalStore((s) => s.companionOpen);
   const toggleCompanion = useGlobalStore((s) => s.toggleCompanion);
   const setCommandPaletteOpen = useGlobalStore((s) => s.setCommandPaletteOpen);
+  const aiDrawerOpen = useGlobalStore((s) => s.aiDrawerOpen);
+  const toggleAiDrawer = useGlobalStore((s) => s.toggleAiDrawer);
+  const highContrast = useGlobalStore((s) => s.highContrast);
+  const setHighContrast = useGlobalStore((s) => s.setHighContrast);
+  const colorblindSafe = useGlobalStore((s) => s.colorblindSafe);
+  const setColorblindSafe = useGlobalStore((s) => s.setColorblindSafe);
+  const fontScale = useGlobalStore((s) => s.fontScale);
+  const setFontScale = useGlobalStore((s) => s.setFontScale);
+  const dyslexiaFriendly = useGlobalStore((s) => s.dyslexiaFriendly);
+  const setDyslexiaFriendly = useGlobalStore((s) => s.setDyslexiaFriendly);
+  const audioCaptions = useGlobalStore((s) => s.audioCaptions);
+  const setAudioCaptions = useGlobalStore((s) => s.setAudioCaptions);
+  const unitSystem = useGlobalStore((s) => s.unitSystem);
+  const setUnitSystem = useGlobalStore((s) => s.setUnitSystem);
+  const locale = useGlobalStore((s) => s.locale);
+  const setLocale = useGlobalStore((s) => s.setLocale);
+  const tLoc = getLocaleStrings(locale);
 
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [lhcStatusOpen, setLhcStatusOpen] = useState(false);
@@ -282,7 +305,7 @@ export const TopBar: React.FC = () => {
       className="sticky top-0 z-40 w-full border-b-2 border-black bg-[#060A12] shadow-[0_4px_16px_rgba(0,0,0,0.65)]"
       onMouseLeave={scheduleClose}
     >
-      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 px-4 lg:px-6 h-14 relative">
+      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2 px-3 lg:px-5 h-14 relative">
         {/* Left: Brand Wordmark + LHC Live Telemetry Chip */}
         <div className="flex items-center gap-2.5 shrink-0">
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
@@ -378,8 +401,16 @@ export const TopBar: React.FC = () => {
                   href={group.href}
                   aria-current={isActive ? 'page' : undefined}
                   aria-expanded={hasMenu ? isOpen : undefined}
+                  aria-haspopup={hasMenu ? 'menu' : undefined}
                   onClick={() => setOpenMenuId(null)}
-                  className={`relative h-full whitespace-nowrap px-3 text-[13px] font-medium tracking-[-0.01em] transition-colors flex items-center gap-1 ${
+                  onKeyDown={(e) => {
+                    if (!hasMenu) return;
+                    if (e.key === 'ArrowDown' || (e.key === 'Enter' && !isOpen)) {
+                      e.preventDefault();
+                      openMenu(group.id);
+                    }
+                  }}
+                  className={`parton-top-nav-link relative h-full whitespace-nowrap px-2 xl:px-2.5 text-[12.5px] font-medium tracking-[-0.01em] transition-colors flex items-center gap-1 ${
                     isActive || isOpen
                       ? 'text-white'
                       : 'text-text-secondary hover:text-white'
@@ -482,7 +513,7 @@ export const TopBar: React.FC = () => {
             title="Search labs, formulas & particles (Ctrl+K)"
           >
             <Search className="w-3.5 h-3.5 text-cern-cyan" strokeWidth={1.75} />
-            <span className="hidden xl:inline">Search</span>
+            <span className="hidden 2xl:inline">Search</span>
             <kbd className="hidden 2xl:inline-block px-1 py-0.5 bg-black/70 border border-white/15 font-mono text-[9.5px] text-text-muted leading-none">
               ⌘K
             </kbd>
@@ -516,6 +547,7 @@ export const TopBar: React.FC = () => {
           <button
             type="button"
             onClick={toggleEli5Mode}
+            aria-pressed={eli5Mode}
             className={`flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
               eli5Mode
                 ? 'bg-amber-300 text-black border-black shadow-[2px_2px_0px_#000]'
@@ -527,7 +559,27 @@ export const TopBar: React.FC = () => {
             <span>ELI5</span>
           </button>
 
-          {/* Lab Controls & Accessibility Popover (includes Credits, Guide, Missions, TVA, Audio) */}
+          {/* AI Physics & End-to-End Sim Chatbot Button (Shift+A) */}
+          <button
+            type="button"
+            onClick={() => {
+              playTemPadClick();
+              toggleAiDrawer();
+            }}
+            aria-expanded={aiDrawerOpen}
+            aria-label={tLoc.askAiLabel}
+            className={`flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+              aiDrawerOpen
+                ? 'bg-cern-cyan text-black border-black shadow-[2px_2px_0px_#000]'
+                : 'bg-[#0D1628] text-cern-cyan border-cern-cyan/40 hover:bg-[#142038]'
+            }`}
+            title="AI Physics & End-to-End Simulator Bot (Shift+A)"
+          >
+            <Bot className="w-3.5 h-3.5" strokeWidth={2} />
+            <span className="hidden md:inline">AI Sim</span>
+          </button>
+
+          {/* Lab Controls, Accessibility, Units & Language Popover */}
           <div className="relative">
             <button
               type="button"
@@ -537,21 +589,24 @@ export const TopBar: React.FC = () => {
                 setLhcStatusOpen(false);
               }}
               aria-expanded={controlsOpen}
-              className={`p-1.5 border transition-colors cursor-pointer ${
-                controlsOpen
+              className={`p-1.5 border transition-colors cursor-pointer flex items-center gap-1 ${
+                controlsOpen || highContrast || colorblindSafe
                   ? 'bg-cern-cyan text-black border-black'
                   : 'bg-[#0D1628] text-text-secondary border-white/15 hover:text-white hover:bg-[#142038]'
               }`}
-              aria-label="Lab controls and accessibility settings"
-              title="Beam Credits, Guide, Missions, TVA theme, audio & motion"
+              aria-label={tLoc.a11yMenuLabel}
+              title="Accessibility (AAA Contrast, Colorblind, Font Scale), Units, Language & Lab Controls"
             >
               <SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />
             </button>
 
             {controlsOpen && (
-              <div className="absolute right-0 top-full mt-2 w-[272px] bg-[#0B1220] border-2 border-black ring-1 ring-white/15 shadow-[0_18px_40px_rgba(0,0,0,0.85),6px_6px_0px_#000] p-3 text-xs font-mono space-y-2 z-50">
+              <div className="absolute right-0 top-full mt-2 w-[310px] max-h-[82vh] overflow-y-auto bg-[#0B1220] border-2 border-black ring-1 ring-white/15 shadow-[0_18px_40px_rgba(0,0,0,0.85),6px_6px_0px_#000] p-3 text-xs font-mono space-y-2.5 z-50">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <span className="text-[11px] font-semibold text-white">Lab Controls</span>
+                  <span className="text-[11px] font-semibold text-white flex items-center gap-1.5">
+                    <Accessibility className="w-3.5 h-3.5 text-cern-cyan" />
+                    A11y, Units &amp; Lab Controls
+                  </span>
                   <Link
                     href="/challenges"
                     onClick={() => setControlsOpen(false)}
@@ -560,6 +615,121 @@ export const TopBar: React.FC = () => {
                     <Zap className="w-3 h-3" />
                     {betCredits} CR
                   </Link>
+                </div>
+
+                {/* WCAG Accessibility Suite */}
+                <div className="space-y-1.5 pb-2 border-b border-white/10">
+                  <div className="text-[10px] uppercase tracking-wider text-cern-cyan font-bold">
+                    Accessibility (WCAG 2.2)
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={highContrast}
+                    onClick={() => setHighContrast(!highContrast)}
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-white/10 text-white cursor-pointer"
+                  >
+                    <span>High-Contrast AAA</span>
+                    <span className={highContrast ? 'text-[#FFE600] font-bold' : 'text-text-muted'}>
+                      {highContrast ? 'On' : 'Off'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={colorblindSafe}
+                    onClick={() => setColorblindSafe(!colorblindSafe)}
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-white/10 text-white cursor-pointer"
+                  >
+                    <span>Colorblind-Safe (Okabe-Ito)</span>
+                    <span className={colorblindSafe ? 'text-cern-cyan font-bold' : 'text-text-muted'}>
+                      {colorblindSafe ? 'On' : 'Off'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={dyslexiaFriendly}
+                    onClick={() => setDyslexiaFriendly(!dyslexiaFriendly)}
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-white/10 text-white cursor-pointer"
+                  >
+                    <span>Dyslexia Reading Spacing</span>
+                    <span className={dyslexiaFriendly ? 'text-cern-cyan font-bold' : 'text-text-muted'}>
+                      {dyslexiaFriendly ? 'On' : 'Off'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={audioCaptions}
+                    onClick={() => setAudioCaptions(!audioCaptions)}
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 bg-canvas-raised hover:bg-black border border-white/10 text-white cursor-pointer"
+                  >
+                    <span>Visual Audio Captions</span>
+                    <span className={audioCaptions ? 'text-emerald-400 font-bold' : 'text-text-muted'}>
+                      {audioCaptions ? 'On' : 'Off'}
+                    </span>
+                  </button>
+
+                  <div className="space-y-1 pt-0.5">
+                    <span className="text-[10.5px] text-text-muted block">Text Scale</span>
+                    <div className="grid grid-cols-3 gap-1">
+                      {([100, 115, 130] as FontScalePct[]).map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          aria-pressed={fontScale === sz}
+                          onClick={() => setFontScale(sz)}
+                          className={`py-1 text-[11px] font-bold border cursor-pointer ${
+                            fontScale === sz ? 'bg-cern-cyan text-black border-white ring-1 ring-white' : 'bg-canvas-raised text-text-secondary border-black hover:text-white'
+                          }`}
+                        >
+                          {sz}%
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Global Units & Multi-Language */}
+                <div className="space-y-1.5 pb-2 border-b border-white/10">
+                  <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold flex items-center gap-1">
+                    <Gauge className="w-3 h-3" /> Units &amp; <Globe className="w-3 h-3" /> Language
+                  </div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {([
+                      { id: 'SI' as UnitSystem, label: 'SI' },
+                      { id: 'AEROSPACE' as UnitSystem, label: 'Aero' },
+                      { id: 'NATURAL' as UnitSystem, label: 'c=ħ=1' },
+                    ]).map((u) => (
+                      <button
+                        key={u.id}
+                        type="button"
+                        aria-pressed={unitSystem === u.id}
+                        onClick={() => setUnitSystem(u.id)}
+                        className={`py-1 text-[10.5px] font-bold border cursor-pointer ${
+                          unitSystem === u.id ? 'bg-[#FFE600] text-black border-white ring-1 ring-white' : 'bg-canvas-raised text-text-secondary border-black hover:text-white'
+                        }`}
+                      >
+                        {u.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-4 gap-1">
+                    {(['en', 'fr', 'hi', 'es'] as LocaleCode[]).map((lc) => (
+                      <button
+                        key={lc}
+                        type="button"
+                        aria-pressed={locale === lc}
+                        onClick={() => setLocale(lc)}
+                        title={LOCALE_CATALOG[lc].nativeName}
+                        className={`py-1 text-[10.5px] font-bold border uppercase cursor-pointer ${
+                          locale === lc ? 'bg-emerald-400 text-black border-white ring-1 ring-white' : 'bg-canvas-raised text-text-secondary border-black hover:text-white'
+                        }`}
+                      >
+                        {lc}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Mobile Depth Switcher */}

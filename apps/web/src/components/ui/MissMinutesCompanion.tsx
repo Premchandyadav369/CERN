@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useEffect, useState, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useGlobalStore } from '@/lib/store';
+import { useFocusTrap } from '@/lib/a11y';
 import { playTemPadClick } from '@/lib/sonifier';
 import { PartonAiCopilot } from '@/components/ai/PartonAiCopilot';
 import { Clock, X, ArrowRight, Sparkles } from 'lucide-react';
@@ -19,19 +20,13 @@ function MissMinutesInner() {
   const hydrateTvaMode = useGlobalStore((s) => s.hydrateTvaMode);
   const open = useGlobalStore((s) => s.companionOpen);
   const setOpen = useGlobalStore((s) => s.setCompanionOpen);
+  const drawerRef = useRef<HTMLElement | null>(null);
+
+  useFocusTrap(open, drawerRef, () => setOpen(false));
 
   useEffect(() => {
     hydrateTvaMode();
   }, [hydrateTvaMode]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, setOpen]);
 
   const tip = (() => {
     if (pathname.startsWith('/simulations')) {
@@ -191,7 +186,9 @@ function MissMinutesInner() {
 
   return (
       <aside
+      ref={drawerRef}
       role="dialog"
+      aria-modal="true"
       aria-label="O.B. and TVA Interactive Guide"
       className="fixed top-16 right-4 z-50 w-80 sm:w-[28rem] max-h-[85vh] overflow-y-auto bg-[#1A1006] border-3 border-black shadow-[6px_6px_0px_#000] p-4 space-y-3 font-mono cern-tva-scanlines"
     >

@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Award, CheckCircle2, Download, GraduationCap } from 'lucide-react';
+import { Award, CheckCircle2, Download, GraduationCap, Rocket } from 'lucide-react';
 import { useGlobalStore } from '@/lib/store';
+
+const TRACKS_KEY = 'parton_mastery_steps_v1';
 
 const TRACKS = [
   {
@@ -29,8 +31,19 @@ const TRACKS = [
     ],
   },
   {
+    id: 'nasa-aero',
+    name: 'Track 3 · NASA Spaceflight & Propulsion',
+    badge: 'AEROSPACE',
+    href: '/nasa',
+    steps: [
+      { label: '9-Feed Live NASA Defense & CME Lab', href: '/nasa' },
+      { label: 'Solar System Orrery & Hohmann', href: '/simulations?module=solar-system' },
+      { label: 'Starship Catch & xEMU Survival', href: '/simulations?module=rocket-aero&sub=landing' },
+    ],
+  },
+  {
     id: 'fellow',
-    name: 'Track 3 · Accelerator & BSM Researcher',
+    name: 'Track 4 · Accelerator & BSM Frontier',
     badge: 'PhD / FRONTIER',
     href: '/frontiers',
     steps: [
@@ -43,8 +56,28 @@ const TRACKS = [
 
 export function MasteryTracksBanner() {
   const completedChallenges = useGlobalStore((s) => s.completedChallenges);
-  const [learnerName, setLearnerName] = useState<string>('Future CERN Scientist');
+  const [learnerName, setLearnerName] = useState<string>('Future CERN & NASA Engineer');
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(TRACKS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, boolean>;
+        if (parsed && typeof parsed === 'object') setCheckedSteps(parsed);
+      }
+    } catch {}
+  }, []);
+
+  const toggleStep = (key: string) => {
+    setCheckedSteps((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        window.localStorage.setItem(TRACKS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   const totalChecked = useMemo(
     () => Object.values(checkedSteps).filter(Boolean).length + completedChallenges.length,
@@ -101,12 +134,12 @@ export function MasteryTracksBanner() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
         {TRACKS.map((tr) => (
           <div key={tr.id} className="p-3.5 bg-canvas-surface border-2 border-black space-y-2.5">
             <div className="flex items-center justify-between gap-1">
               <span className="px-1.5 py-0.5 bg-[#FFE600] text-black text-[10px] font-black">{tr.badge}</span>
-              <Award className="w-4 h-4 text-cern-cyan" />
+              {tr.id === 'nasa-aero' ? <Rocket className="w-4 h-4 text-amber-300" /> : <Award className="w-4 h-4 text-cern-cyan" />}
             </div>
             <div className="font-display font-bold text-sm text-white">{tr.name}</div>
             <div className="space-y-1.5">
@@ -117,7 +150,8 @@ export function MasteryTracksBanner() {
                   <div key={key} className="flex items-center justify-between gap-2 text-[11px] bg-canvas-sub px-2 py-1.5 border border-white/10">
                     <button
                       type="button"
-                      onClick={() => setCheckedSteps((prev) => ({ ...prev, [key]: !prev[key] }))}
+                      aria-pressed={done}
+                      onClick={() => toggleStep(key)}
                       className="flex items-center gap-1.5 text-left cursor-pointer"
                     >
                       <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${done ? 'text-emerald-400' : 'text-text-muted'}`} />

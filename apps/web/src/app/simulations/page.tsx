@@ -11,6 +11,7 @@ import { BeginnerWelcomeCard } from '@/components/ui/BeginnerWelcomeCard';
 import { SiteOrchestratorStrip } from '@/components/navigation/SiteOrchestratorStrip';
 import { PhysicsBetArena } from '@/components/simulations/PhysicsBetArena';
 import { useGlobalStore } from '@/lib/store';
+import { handleTablistKeyDown } from '@/lib/a11y';
 import {
   Zap,
   Gauge,
@@ -359,7 +360,7 @@ function SimulationsContent() {
           aria-label="CERN Simulation Modules"
           className="hidden sm:flex flex-wrap items-center gap-2 pb-1 text-xs font-mono"
         >
-          {visibleTabs.map((tab) => {
+          {visibleTabs.map((tab, idx) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
@@ -371,7 +372,17 @@ function SimulationsContent() {
                 type="button"
                 role="tab"
                 aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
                 onClick={() => handleTabChange(tab.id)}
+                onKeyDown={(e) =>
+                  handleTablistKeyDown(
+                    e,
+                    idx,
+                    visibleTabs.length,
+                    (nextIdx) => handleTabChange(visibleTabs[nextIdx].id),
+                    (nextIdx) => tabRefs.current[visibleTabs[nextIdx].id]?.focus()
+                  )
+                }
                 className={`relative flex-none flex items-center gap-1.5 px-3.5 py-2 border-2 border-black font-mono font-medium transition-colors duration-150 active:translate-y-px whitespace-nowrap cursor-pointer ${
                   isActive
                     ? 'bg-canvas-raised text-white border-cern-cyan shadow-[3px_3px_0px_#000]'

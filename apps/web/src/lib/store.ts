@@ -1,6 +1,9 @@
 import { create } from 'zustand';
+import type { UnitSystem } from './units';
+import type { LocaleCode } from './i18n';
 
 export type UserLevel = 'BEGINNER' | 'UNDERGRAD' | 'RESEARCHER';
+export type FontScalePct = 100 | 115 | 130;
 
 export interface OperatorMission {
   id: string;
@@ -161,7 +164,76 @@ function loadSavedChallenges(): SavedChallengeState {
   }
 }
 
+export interface A11yAndPrefsState {
+  highContrast: boolean;
+  colorblindSafe: boolean;
+  fontScale: FontScalePct;
+  dyslexiaFriendly: boolean;
+  audioCaptions: boolean;
+  unitSystem: UnitSystem;
+  locale: LocaleCode;
+}
+
+const DEFAULT_PREFS: A11yAndPrefsState = {
+  highContrast: false,
+  colorblindSafe: false,
+  fontScale: 100,
+  dyslexiaFriendly: false,
+  audioCaptions: true,
+  unitSystem: 'SI',
+  locale: 'en',
+};
+
+function loadSavedPrefs(): A11yAndPrefsState {
+  if (typeof window === 'undefined') return DEFAULT_PREFS;
+  try {
+    const raw = window.localStorage.getItem('parton_a11y_prefs_v1');
+    if (!raw) return DEFAULT_PREFS;
+    const p = JSON.parse(raw) as Partial<A11yAndPrefsState>;
+    return {
+      highContrast: Boolean(p.highContrast),
+      colorblindSafe: Boolean(p.colorblindSafe),
+      fontScale: p.fontScale === 115 || p.fontScale === 130 ? p.fontScale : 100,
+      dyslexiaFriendly: Boolean(p.dyslexiaFriendly),
+      audioCaptions: p.audioCaptions !== undefined ? Boolean(p.audioCaptions) : true,
+      unitSystem: p.unitSystem === 'AEROSPACE' || p.unitSystem === 'NATURAL' ? p.unitSystem : 'SI',
+      locale: p.locale === 'fr' || p.locale === 'hi' || p.locale === 'es' ? p.locale : 'en',
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+function savePrefsToStorage(next: A11yAndPrefsState) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem('parton_a11y_prefs_v1', JSON.stringify(next));
+  } catch {}
+}
+
 export interface GlobalState {
+  highContrast: boolean;
+  setHighContrast: (v: boolean) => void;
+  colorblindSafe: boolean;
+  setColorblindSafe: (v: boolean) => void;
+  fontScale: FontScalePct;
+  setFontScale: (v: FontScalePct) => void;
+  dyslexiaFriendly: boolean;
+  setDyslexiaFriendly: (v: boolean) => void;
+  audioCaptions: boolean;
+  setAudioCaptions: (v: boolean) => void;
+  lastAudioCaption: string | null;
+  announceAudioCaption: (caption: string) => void;
+  unitSystem: UnitSystem;
+  setUnitSystem: (u: UnitSystem) => void;
+  locale: LocaleCode;
+  setLocale: (loc: LocaleCode) => void;
+  aiDrawerOpen: boolean;
+  setAiDrawerOpen: (open: boolean) => void;
+  toggleAiDrawer: () => void;
+  liveSrAnnouncement: string;
+  setLiveSrAnnouncement: (msg: string) => void;
+  hydrateAccessibilityPrefs: () => void;
   userLevel: UserLevel;
   setUserLevel: (level: UserLevel) => void;
   complexityLevel?: 'beginner' | 'undergrad' | 'researcher';
@@ -207,7 +279,116 @@ export interface GlobalState {
   recordLawViolation: (lawId: string) => void;
 }
 
-export const useGlobalStore = create<GlobalState>((set) => ({
+export const useGlobalStore = create<GlobalState>((set, get) => ({
+  highContrast: false,
+  setHighContrast: (v) => {
+    set({ highContrast: v });
+    const s = get();
+    savePrefsToStorage({
+      highContrast: v,
+      colorblindSafe: s.colorblindSafe,
+      fontScale: s.fontScale,
+      dyslexiaFriendly: s.dyslexiaFriendly,
+      audioCaptions: s.audioCaptions,
+      unitSystem: s.unitSystem,
+      locale: s.locale,
+    });
+  },
+  colorblindSafe: false,
+  setColorblindSafe: (v) => {
+    set({ colorblindSafe: v });
+    const s = get();
+    savePrefsToStorage({
+      highContrast: s.highContrast,
+      colorblindSafe: v,
+      fontScale: s.fontScale,
+      dyslexiaFriendly: s.dyslexiaFriendly,
+      audioCaptions: s.audioCaptions,
+      unitSystem: s.unitSystem,
+      locale: s.locale,
+    });
+  },
+  fontScale: 100,
+  setFontScale: (v) => {
+    set({ fontScale: v });
+    const s = get();
+    savePrefsToStorage({
+      highContrast: s.highContrast,
+      colorblindSafe: s.colorblindSafe,
+      fontScale: v,
+      dyslexiaFriendly: s.dyslexiaFriendly,
+      audioCaptions: s.audioCaptions,
+      unitSystem: s.unitSystem,
+      locale: s.locale,
+    });
+  },
+  dyslexiaFriendly: false,
+  setDyslexiaFriendly: (v) => {
+    set({ dyslexiaFriendly: v });
+    const s = get();
+    savePrefsToStorage({
+      highContrast: s.highContrast,
+      colorblindSafe: s.colorblindSafe,
+      fontScale: s.fontScale,
+      dyslexiaFriendly: v,
+      audioCaptions: s.audioCaptions,
+      unitSystem: s.unitSystem,
+      locale: s.locale,
+    });
+  },
+  audioCaptions: true,
+  setAudioCaptions: (v) => {
+    set({ audioCaptions: v });
+    const s = get();
+    savePrefsToStorage({
+      highContrast: s.highContrast,
+      colorblindSafe: s.colorblindSafe,
+      fontScale: s.fontScale,
+      dyslexiaFriendly: s.dyslexiaFriendly,
+      audioCaptions: v,
+      unitSystem: s.unitSystem,
+      locale: s.locale,
+    });
+  },
+  lastAudioCaption: null,
+  announceAudioCaption: (caption) => set({ lastAudioCaption: caption }),
+  unitSystem: 'SI',
+  setUnitSystem: (u) => {
+    set({ unitSystem: u });
+    const s = get();
+    savePrefsToStorage({
+      highContrast: s.highContrast,
+      colorblindSafe: s.colorblindSafe,
+      fontScale: s.fontScale,
+      dyslexiaFriendly: s.dyslexiaFriendly,
+      audioCaptions: s.audioCaptions,
+      unitSystem: u,
+      locale: s.locale,
+    });
+  },
+  locale: 'en',
+  setLocale: (loc) => {
+    set({ locale: loc });
+    const s = get();
+    savePrefsToStorage({
+      highContrast: s.highContrast,
+      colorblindSafe: s.colorblindSafe,
+      fontScale: s.fontScale,
+      dyslexiaFriendly: s.dyslexiaFriendly,
+      audioCaptions: s.audioCaptions,
+      unitSystem: s.unitSystem,
+      locale: loc,
+    });
+  },
+  aiDrawerOpen: false,
+  setAiDrawerOpen: (open) => set({ aiDrawerOpen: open }),
+  toggleAiDrawer: () => set((state) => ({ aiDrawerOpen: !state.aiDrawerOpen })),
+  liveSrAnnouncement: '',
+  setLiveSrAnnouncement: (msg) => set({ liveSrAnnouncement: msg }),
+  hydrateAccessibilityPrefs: () => {
+    const p = loadSavedPrefs();
+    set(p);
+  },
   userLevel: 'BEGINNER',
   complexityLevel: 'beginner',
   setUserLevel: (level) =>

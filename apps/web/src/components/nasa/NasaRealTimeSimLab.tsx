@@ -15,6 +15,8 @@ import { MathFormula } from '@/components/ui/MathFormula';
 import { TelemetryChart } from '@/components/ui/TelemetryChart';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
+import { formatSpeed, formatTempFromC } from '@/lib/units';
+import { handleTablistKeyDown } from '@/lib/a11y';
 import {
   drawAdditiveGlowDot,
   drawCanvasTag,
@@ -198,8 +200,26 @@ export const NasaRealTimeSimLab: React.FC<{
   onRefresh: () => void;
 }> = ({ data, loading, onRefresh }) => {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
+  const unitSystem = useGlobalStore((s) => s.unitSystem);
   const [simMode, setSimMode] = useState<SimMode>('neo-defense');
   const [isPlaying, setIsPlaying] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const modeParam = new URLSearchParams(window.location.search).get('mode') as SimMode | null;
+    if (modeParam && ['neo-defense', 'donki-cme', 'exoplanet-live', 'dscovr-dsn', 'artemis-end-to-end'].includes(modeParam)) {
+      setSimMode(modeParam);
+    }
+  }, []);
+
+  const handleSimModeChange = (next: SimMode) => {
+    setSimMode(next);
+    if (typeof window !== 'undefined') {
+      const u = new URL(window.location.href);
+      u.searchParams.set('mode', next);
+      window.history.replaceState(null, '', u.toString());
+    }
+  };
 
   // 1) NEO + JPL CAD Defense
   const neos = useMemo(() => data?.neos ?? [], [data?.neos]);
@@ -1142,22 +1162,32 @@ export const NasaRealTimeSimLab: React.FC<{
         </div>
       </div>
 
-      {/* 5 Non-Truncating NASA Simulation Mode Tabs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 font-mono text-xs">
+      {/* 5 Non-Truncating NASA Simulation Mode Tabs (WAI-ARIA Keyboard Navigable) */}
+      <div
+        role="tablist"
+        aria-label="Live NASA Physics Simulators"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 font-mono text-xs"
+      >
         {[
           { id: 'neo-defense' as SimMode, label: 'Asteroids & DART', icon: ShieldAlert, tag: `${neos.length} Tracked` },
           { id: 'donki-cme' as SimMode, label: 'Solar CME Storm', icon: Flame, tag: `${cmes.length} CMEs` },
           { id: 'exoplanet-live' as SimMode, label: 'TESS Exoplanets', icon: Orbit, tag: `${exoplanets.length} Worlds` },
           { id: 'dscovr-dsn' as SimMode, label: 'DSCOVR & DSN RF', icon: Telescope, tag: data?.liveSources.epic ? 'L1 EPIC' : 'L1 Ref' },
           { id: 'artemis-end-to-end' as SimMode, label: 'Artemis Flight', icon: Rocket, tag: `Kp ${kpNow.toFixed(1)}` },
-        ].map((tab) => {
+        ].map((tab, idx, arr) => {
           const Icon = tab.icon;
           const active = simMode === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setSimMode(tab.id)}
+              role="tab"
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
+              onClick={() => handleSimModeChange(tab.id)}
+              onKeyDown={(e) =>
+                handleTablistKeyDown(e, idx, arr.length, (ni) => handleSimModeChange(arr[ni].id))
+              }
               className={`p-2.5 border-2 border-black text-left transition-colors cursor-pointer flex flex-col justify-between gap-1.5 ${
                 active ? 'bg-cern-cyan text-black font-bold shadow-[3px_3px_0px_#000]' : 'bg-canvas-sub text-text-secondary hover:text-white'
               }`}
@@ -1174,6 +1204,21 @@ export const NasaRealTimeSimLab: React.FC<{
         })}
       </div>
 
+      {/* Screen-Reader Live Telemetry Summary */}
+      <p className="sr-only" aria-live="polite">
+        {`Active NASA mode ${simMode}: ${
+          simMode === 'neo-defense'
+            ? `Asteroid diameter ${diamM} meters, velocity ${formatSpeed(velKmS, unitSystem)}, DART shift ${neoMetrics.deflectionKm.toFixed(0)} km.`
+            : simMode === 'donki-cme'
+            ? `CME speed ${formatSpeed(cmeSpeedKmS, unitSystem)}, transit ${cmeMetrics.transitHours.toFixed(1)} hours, magnetopause standoff ${cmeMetrics.standoffRe.toFixed(2)} Earth radii.`
+            : simMode === 'exoplanet-live'
+            ? `Exoplanet ${activeExo?.name ?? 'target'}, transit dip ${exoMetrics.transitPpm.toFixed(0)} ppm, equilibrium temperature ${formatTempFromC(exoEqTempK - 273.15, unitSystem)}.`
+            : simMode === 'dscovr-dsn'
+            ? `DSN ${dishMeters}m ${bandId} band downlink at ${distAu} AU, free space loss ${dsnMetrics.fsplDb.toFixed(1)} dB.`
+            : `Artemis mission progress ${missionPct}%, speed ${formatSpeed(artemisMetrics.phase.speedKmS, unitSystem)}.`
+        }`}
+      </p>
+
       {/* Balanced 2-Column Theater + Integrated Calibrated Plot + Controls */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-7 space-y-3">
@@ -1182,7 +1227,12 @@ export const NasaRealTimeSimLab: React.FC<{
               <span>60 FPS HiDPI NASA MISSION THEATER</span>
               <span className="text-emerald-400 uppercase">{simMode.replace(/-/g, ' ')}</span>
             </div>
-            <canvas ref={canvasRef} className="w-full h-[390px] block" aria-label="Live NASA Physics Canvas" />
+            <canvas
+              ref={canvasRef}
+              role="img"
+              aria-label={`Interactive 60 FPS NASA ${simMode.replace(/-/g, ' ')} telemetry simulation viewport`}
+              className="w-full h-[390px] block"
+            />
           </div>
 
           {/* Synchronized Calibrated Quantitative Telemetry Graph */}

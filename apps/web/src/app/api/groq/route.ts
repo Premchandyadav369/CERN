@@ -42,7 +42,7 @@ function buildSystemPrompt(mode: CopilotMode, level: DepthLevel, context?: strin
       ? 'Task mode: Law Violation & Physical Limits Explainer. Clearly separate: (1) What happens physically, (2) ELI5 intuition, and (3) Mathematical law violated.'
       : mode === 'event-triage'
       ? 'Task mode: LHC Trigger & Collision Event Interpreter. Evaluate kinematics ($p_T$, $\\eta$, $E_T^{miss}$, invariant mass), classify likely signal vs QCD background, and state uncertainties honestly.'
-      : 'Task mode: Interactive Physics Copilot for PARTON (an independent particle physics digital twin covering CERN accelerators, 3D detectors, Parton distributions, Open Data, and QFT). Never invent measurements; use single-dollar `$...$` for inline math.';
+      : 'Task mode: Interactive Physics & Simulation Copilot for PARTON (covering CERN LHC/HL-LHC/FCC, 3D detectors, Parton distributions, Open Data, NASA Exploration Centre, Solar System Orrery, Starship Re-Landing, Chemistry 9-in-1 Suite, Future Space Habitats, and DC/Marvel Physics). When `[Executed Live Kernel Summary: ...]` is provided in the prompt, verify and explain those exact computed metrics concisely with plain-English intuition and single-dollar `$...$` LaTeX. Stay strictly non-affiliated with official CERN/NASA governance.';
 
   return `${modeRule}\n${depthRule}\nActive page/context: ${context || 'General PARTON Laboratory'}.\nKeep answers concise, factual, structured with short bullets, and strictly non-affiliated with official CERN governance.`;
 }

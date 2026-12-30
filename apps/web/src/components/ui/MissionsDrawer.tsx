@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useGlobalStore, OPERATOR_MISSIONS } from '@/lib/store';
+import { useFocusTrap } from '@/lib/a11y';
 import { Award, CheckCircle2, Circle, X, ArrowRight, RotateCcw, Radio } from 'lucide-react';
 import { playDiscoveryChime } from '@/lib/sonifier';
 
@@ -14,19 +15,13 @@ export const MissionsDrawer: React.FC = () => {
   const resetMissions = useGlobalStore((s) => s.resetMissions);
   const hydrateMissions = useGlobalStore((s) => s.hydrateMissions);
   const eli5Mode = useGlobalStore((s) => s.eli5Mode);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap(isOpen, dialogRef, () => setIsOpen(false));
 
   useEffect(() => {
     hydrateMissions();
   }, [hydrateMissions]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, setIsOpen]);
 
   if (!isOpen) return null;
 
@@ -46,7 +41,9 @@ export const MissionsDrawer: React.FC = () => {
       onClick={() => setIsOpen(false)}
     >
       <div
+        ref={dialogRef}
         role="dialog"
+        aria-modal="true"
         aria-label="CERN Operator Missions"
         className="w-full max-w-md h-full bg-canvas-surface border-l-3 border-black shadow-[-6px_0px_0px_#000] flex flex-col justify-between p-5 overflow-y-auto"
         onClick={(e) => e.stopPropagation()}

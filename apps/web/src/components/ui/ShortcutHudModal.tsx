@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useGlobalStore } from '@/lib/store';
+import { useFocusTrap } from '@/lib/a11y';
 import { playTemPadClick } from '@/lib/sonifier';
 import { Keyboard, X } from 'lucide-react';
 
 const SHORTCUTS = [
   { keys: ['⌘ / Ctrl', 'K'], label: 'Open PARTON Global Command Palette' },
+  { keys: ['Shift', 'A'], label: 'Open AI Physics & End-to-End Simulator Bot' },
   { keys: ['?'], label: 'Toggle this Operator Keyboard HUD' },
   { keys: ['Shift', '1 / 2 / 3'], label: 'Switch Explanation Depth (101 / BSc / PhD)' },
   { keys: ['Shift', 'T'], label: 'Toggle TVA Amber CRT Terminal Mode' },
@@ -17,11 +19,15 @@ const SHORTCUTS = [
 
 export const ShortcutHudModal: React.FC = () => {
   const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const setUserLevel = useGlobalStore((s) => s.setUserLevel);
   const toggleTvaMode = useGlobalStore((s) => s.toggleTvaMode);
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const setReduceMotion = useGlobalStore((s) => s.setReduceMotion);
   const toggleCompanion = useGlobalStore((s) => s.toggleCompanion);
+  const toggleAiDrawer = useGlobalStore((s) => s.toggleAiDrawer);
+
+  useFocusTrap(open, dialogRef, () => setOpen(false));
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -60,23 +66,32 @@ export const ShortcutHudModal: React.FC = () => {
         e.preventDefault();
         playTemPadClick();
         toggleCompanion();
+      } else if (e.shiftKey && (e.key === 'A' || e.key === 'a')) {
+        e.preventDefault();
+        playTemPadClick();
+        toggleAiDrawer();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, setUserLevel, toggleTvaMode, reduceMotion, setReduceMotion, toggleCompanion]);
+  }, [open, setUserLevel, toggleTvaMode, reduceMotion, setReduceMotion, toggleCompanion, toggleAiDrawer]);
 
   if (!open) return null;
 
   return (
     <div
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="PARTON Operator Keyboard Shortcuts"
+      onClick={() => setOpen(false)}
     >
-      <div className="w-full max-w-lg bg-canvas-surface border-3 border-black shadow-[8px_8px_0px_#00E5FF] p-5 space-y-4 font-mono">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="PARTON Operator Keyboard Shortcuts"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg bg-canvas-surface border-3 border-black shadow-[8px_8px_0px_#00E5FF] p-5 space-y-4 font-mono"
+      >
         <div className="flex items-center justify-between border-b-2 border-black pb-3">
           <div className="flex items-center gap-2">
             <Keyboard className="w-5 h-5 text-cern-cyan" />

@@ -22,6 +22,8 @@ import { MotionProvider } from '@/components/motion/MotionProvider';
 import { ScrollBeamProgress } from '@/components/motion/CernMotionPrimitives';
 import { ShortcutHudModal } from '@/components/ui/ShortcutHudModal';
 import { PwaRegistrar } from '@/components/pwa/PwaRegistrar';
+import { AccessibilityManager } from '@/components/a11y/AccessibilityManager';
+import { AiCopilotDrawer } from '@/components/ai/AiCopilotDrawer';
 import {
   CORE_KEYWORDS,
   DEFAULT_DESCRIPTION,
@@ -122,7 +124,9 @@ export default function RootLayout({
           <CitationDrawer />
           <MissionsDrawer />
           <MissMinutesCompanion />
+          <AiCopilotDrawer />
           <ShortcutHudModal />
+          <AccessibilityManager />
           <PwaRegistrar />
         </MotionProvider>
       </body>

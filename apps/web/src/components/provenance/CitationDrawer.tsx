@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useRef, useCallback } from 'react';
 import { useGlobalStore } from '@/lib/store';
+import { useFocusTrap } from '@/lib/a11y';
 import { getManifestRecord } from '@/lib/manifest';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { X, ExternalLink, ShieldCheck, AlertTriangle, FileCode } from 'lucide-react';
@@ -11,22 +12,14 @@ export const CitationDrawer: React.FC = () => {
   const setIsOpen = useGlobalStore((s) => s.setCitationDrawerOpen);
   const activeId = useGlobalStore((s) => s.activeManifestId);
   const setActiveId = useGlobalStore((s) => s.setActiveManifestId);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setIsOpen(false);
     setActiveId(null);
-  };
+  }, [setIsOpen, setActiveId]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        setIsOpen(false);
-        setActiveId(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, setIsOpen, setActiveId]);
+  useFocusTrap(Boolean(isOpen && activeId), dialogRef, handleClose);
 
   if (!isOpen || !activeId) return null;
 
@@ -38,6 +31,10 @@ export const CitationDrawer: React.FC = () => {
       onClick={handleClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Scientific Provenance and Citation Details"
         className="w-full max-w-lg h-full bg-canvas-surface border-l-3 border-black p-6 overflow-y-auto shadow-[-8px_0px_0px_0px_#000] flex flex-col justify-between"
         onClick={(e) => e.stopPropagation()}
       >

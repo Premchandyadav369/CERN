@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useGlobalStore } from '@/lib/store';
 import { getLabEli5AndBet } from '@/data/eli5AndBets';
+import { getLocaleStrings } from '@/lib/i18n';
+import { handleTablistKeyDown } from '@/lib/a11y';
 import { playDiscoveryChime, playTemPadClick } from '@/lib/sonifier';
 import {
   ChevronDown,
@@ -55,6 +57,8 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
   const settledBets = useGlobalStore((s) => s.settledBets);
   const placePhysicsBet = useGlobalStore((s) => s.placePhysicsBet);
   const hydrateBets = useGlobalStore((s) => s.hydrateBets);
+  const locale = useGlobalStore((s) => s.locale);
+  const tLoc = getLocaleStrings(locale);
 
   const [collapsed, setCollapsed] = useState(false);
   const [innerTab, setInnerTab] = useState<'story' | 'bet' | 'myth'>('story');
@@ -124,7 +128,7 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-black text-amber-300 font-semibold text-xs border border-black">
             <Lightbulb className="w-3.5 h-3.5" strokeWidth={1.5} />
-            {badgeText}
+            {badgeText === 'Simple Guide (ELI5)' ? tLoc.eli5Badge : badgeText}
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-black text-emerald-400 font-semibold text-[11px] border border-black tabular-nums">
             <Zap className="w-3 h-3 text-cern-cyan" strokeWidth={1.5} />
@@ -140,10 +144,10 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
         <div className="flex flex-wrap items-center gap-1.5">
           <div role="tablist" aria-label="ELI5 View Mode" className="flex items-center gap-1">
             {[
-              { id: 'story' as const, label: '3-Step Picture', icon: Lightbulb },
-              { id: 'bet' as const, label: settled ? 'Quiz Done' : 'Predict & Win', icon: Target },
-              { id: 'myth' as const, label: 'Myth vs Real', icon: ShieldAlert },
-            ].map((t) => {
+              { id: 'story' as const, label: tLoc.storyTab, icon: Lightbulb },
+              { id: 'bet' as const, label: settled ? 'Quiz Done' : tLoc.predictTab, icon: Target },
+              { id: 'myth' as const, label: tLoc.mythTab, icon: ShieldAlert },
+            ].map((t, idx, arr) => {
               const selected = innerTab === t.id;
               const TabIcon = t.icon;
               return (
@@ -152,10 +156,17 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  tabIndex={selected ? 0 : -1}
                   onClick={() => {
                     playTemPadClick();
                     setInnerTab(t.id);
                   }}
+                  onKeyDown={(e) =>
+                    handleTablistKeyDown(e, idx, arr.length, (ni) => {
+                      playTemPadClick();
+                      setInnerTab(arr[ni].id);
+                    })
+                  }
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold border-2 border-black cursor-pointer transition-colors duration-150 ${
                     selected
                       ? 'bg-black text-amber-300'
@@ -205,7 +216,7 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                 </p>
                 {spec.kidAnalogy && spec.kidAnalogy !== analogy && (
                   <div className="mt-2 p-2.5 bg-amber-200/90 border-2 border-black text-xs sm:text-sm font-sans text-black leading-relaxed">
-                    <strong className="font-mono text-[11px] uppercase mr-1.5">Everyday picture:</strong>
+                    <strong className="font-mono text-[11px] uppercase mr-1.5">{tLoc.everydayPicture}</strong>
                     {spec.kidAnalogy}
                   </div>
                 )}
@@ -219,7 +230,7 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                     className="p-2.5 bg-canvas text-white border-2 border-black shadow-[2px_2px_0px_rgba(0,0,0,0.35)] space-y-1"
                   >
                     <div className="text-[11px] font-semibold text-cern-cyan tabular-nums">
-                      Step {idx + 1} · {st.label}
+                      {tLoc.stepPrefix} {idx + 1} · {st.label}
                     </div>
                     <p className="text-xs font-sans text-slate-200 leading-snug">{st.detail}</p>
                   </div>
@@ -246,7 +257,7 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                 <div className="p-2.5 bg-black text-amber-300 border-2 border-black text-xs font-mono font-medium flex items-center gap-2 shadow-[2px_2px_0px_#000]">
                   <Play className="w-3.5 h-3.5 text-cern-cyan shrink-0" strokeWidth={1.75} />
                   <span>
-                    <strong className="text-white mr-1.5">Try this right now:</strong>
+                    <strong className="text-white mr-1.5">{tLoc.tryRightNow}</strong>
                     {whatToTry || spec.experimentPrompt}
                   </span>
                 </div>

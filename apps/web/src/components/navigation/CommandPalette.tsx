@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useGlobalStore } from '@/lib/store';
+import { useFocusTrap } from '@/lib/a11y';
 import { Search, X, ChevronRight, Star, Clock } from 'lucide-react';
 
 const FAVORITES_KEY = 'parton-cmd-favorites';
@@ -124,7 +125,11 @@ export const CommandPalette: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recents, setRecents] = useState<string[]>([]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const router = useRouter();
+
+  useFocusTrap(isOpen, dialogRef, () => setIsOpen(false), inputRef);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -212,6 +217,10 @@ export const CommandPalette: React.FC = () => {
       onClick={() => setIsOpen(false)}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="PARTON Command Palette"
         className="w-full max-w-xl bg-canvas-surface border-3 border-black rounded-none shadow-[8px_8px_0px_#000] overflow-hidden font-sans"
         onClick={(e) => e.stopPropagation()}
       >
@@ -219,8 +228,10 @@ export const CommandPalette: React.FC = () => {
         <div className="flex items-center gap-3 px-4 py-3 border-b-3 border-black bg-cern-blue text-white">
           <Search className="w-5 h-5 text-cern-cyan shrink-0" />
           <input
+            ref={inputRef}
             autoFocus
             type="text"
+            aria-label="Search accelerators, experiments, particles, and simulations"
             placeholder="Search accelerators, experiments, particles, simulations..."
             value={query}
             onKeyDown={handleInputKeyDown}
@@ -231,6 +242,8 @@ export const CommandPalette: React.FC = () => {
             className="w-full bg-transparent text-white text-sm font-mono placeholder:text-blue-200 focus:outline-none"
           />
           <button
+            type="button"
+            aria-label="Close search palette"
             onClick={() => setIsOpen(false)}
             className="p-1 border-2 border-black bg-black text-white hover:bg-zinc-800 transition-colors shadow-[2px_2px_0px_#00E5FF]"
           >

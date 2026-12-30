@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { SiteOrchestratorStrip } from '@/components/navigation/SiteOrchestratorStrip';
 import { MasteryTracksBanner } from '@/components/learn/MasteryTracksBanner';
+import { useGlobalStore } from '@/lib/store';
+import { getLocaleStrings } from '@/lib/i18n';
+import { handleTablistKeyDown } from '@/lib/a11y';
 import { BookOpen, Atom, Calendar, FileText, Calculator, Layers, Sparkles } from 'lucide-react';
 
 const TabLoader = () => (
@@ -26,6 +29,9 @@ const VALID_TABS: LearnTab[] = ['formulas', 'periodic', 'create', 'glossary', 'p
 
 export default function LearnPage() {
   const [activeTab, setActiveTab] = useState<LearnTab>('formulas');
+  const locale = useGlobalStore((s) => s.locale);
+  const t = getLocaleStrings(locale);
+  const tabRefs = useRef<Partial<Record<LearnTab, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -52,11 +58,10 @@ export default function LearnPage() {
           </span>
         </div>
         <h1 className="text-3xl md:text-4xl font-display font-semibold tracking-tight text-text-primary">
-          Formulas, Periodic Table &amp; Glossary
+          {t.learnHubHeading}
         </h1>
         <p className="text-sm text-text-secondary mt-2 max-w-3xl leading-relaxed font-sans">
-          Plain-English ELI5 analogies, interactive formula sliders, element synthesis, and an end-to-end
-          glossary where double-clicking any card or paper badge opens full details and primary research.
+          {t.learnHubSub}
         </p>
       </div>
 
@@ -77,90 +82,63 @@ export default function LearnPage() {
 
       {/* Mode Navigation Tabs */}
       <div className="flex items-center justify-between border-b-2 border-black pb-4 flex-wrap gap-3">
-        <div className="flex items-center flex-wrap gap-2 text-xs font-mono">
-          <button
-            onClick={() => setActiveTab('formulas')}
-            className={`flex items-center gap-2 px-4 py-2 border-2 border-black font-semibold transition-colors duration-150 cursor-pointer ${
-              activeTab === 'formulas'
+        <div
+          role="tablist"
+          aria-label="Learning Hub Modules"
+          className="flex items-center flex-wrap gap-2 text-xs font-mono"
+        >
+          {(
+            [
+              { id: 'formulas', label: 'Key Formulas & Live Sims', icon: Calculator, style: 'cyan', iconClass: '' },
+              { id: 'periodic', label: 'Periodic Table & Synthesis', icon: Layers, style: 'cyan', iconClass: '' },
+              { id: 'create', label: 'Create New Element', icon: Sparkles, style: 'cyan', iconClass: '' },
+              { id: 'glossary', label: 'Scientific Glossary', icon: BookOpen, style: 'cyan', iconClass: '' },
+              { id: 'particles', label: 'Standard Model Particles', icon: Atom, style: 'blue', iconClass: 'text-[#FFE600]' },
+              { id: 'timeline', label: '1954 → 2026+ Timeline', icon: Calendar, style: 'blue', iconClass: 'text-[#FF0055]' },
+              { id: 'literature', label: 'Research & arXiv Bridge', icon: FileText, style: 'blue', iconClass: 'text-emerald-400' },
+            ] as const
+          ).map((item, idx, arr) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            const activeClass =
+              item.style === 'cyan'
                 ? 'bg-cern-cyan text-black shadow-[3px_3px_0px_#000]'
-                : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
-            }`}
-          >
-            <Calculator className="w-4 h-4" strokeWidth={1.5} />
-            <span>Key Formulas &amp; Live Sims</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('periodic')}
-            className={`flex items-center gap-2 px-4 py-2 border-2 border-black font-semibold transition-colors duration-150 cursor-pointer ${
-              activeTab === 'periodic'
-                ? 'bg-cern-cyan text-black shadow-[3px_3px_0px_#000]'
-                : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
-            }`}
-          >
-            <Layers className="w-4 h-4" strokeWidth={1.5} />
-            <span>Periodic Table &amp; Synthesis</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('create')}
-            className={`flex items-center gap-2 px-4 py-2 border-2 border-black font-semibold transition-colors duration-150 cursor-pointer ${
-              activeTab === 'create'
-                ? 'bg-cern-cyan text-black shadow-[3px_3px_0px_#000]'
-                : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
-            }`}
-          >
-            <Sparkles className="w-4 h-4" strokeWidth={1.5} />
-            <span>Create New Element</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('glossary')}
-            className={`flex items-center gap-2 px-4 py-2 border-2 border-black font-semibold transition-colors duration-150 cursor-pointer ${
-              activeTab === 'glossary'
-                ? 'bg-cern-cyan text-black shadow-[3px_3px_0px_#000]'
-                : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
-            }`}
-          >
-            <BookOpen className="w-4 h-4" strokeWidth={1.5} />
-            <span>Scientific Glossary</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('particles')}
-            className={`flex items-center gap-2 px-4 py-2 border-2 border-black uppercase font-bold transition-transform active:translate-x-0.5 active:translate-y-0.5 ${
-              activeTab === 'particles'
-                ? 'bg-cern-blue text-white shadow-[3px_3px_0px_#000]'
-                : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
-            }`}
-          >
-            <Atom className="w-4 h-4 text-[#FFE600]" />
-            <span>Standard Model Particles</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('timeline')}
-            className={`flex items-center gap-2 px-4 py-2 border-2 border-black uppercase font-bold transition-transform active:translate-x-0.5 active:translate-y-0.5 ${
-              activeTab === 'timeline'
-                ? 'bg-cern-blue text-white shadow-[3px_3px_0px_#000]'
-                : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
-            }`}
-          >
-            <Calendar className="w-4 h-4 text-[#FF0055]" />
-            <span>1954 → 2026+ Timeline</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('literature')}
-            className={`flex items-center gap-2 px-4 py-2 border-2 border-black uppercase font-bold transition-transform active:translate-x-0.5 active:translate-y-0.5 ${
-              activeTab === 'literature'
-                ? 'bg-cern-blue text-white shadow-[3px_3px_0px_#000]'
-                : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
-            }`}
-          >
-            <FileText className="w-4 h-4 text-emerald-400" />
-            <span>Research &amp; arXiv Bridge</span>
-          </button>
+                : 'bg-cern-blue text-white shadow-[3px_3px_0px_#000]';
+            const baseClass =
+              item.style === 'blue'
+                ? 'uppercase font-bold transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer'
+                : 'font-semibold transition-colors duration-150 cursor-pointer';
+            return (
+              <button
+                key={item.id}
+                ref={(el) => {
+                  tabRefs.current[item.id] = el;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => setActiveTab(item.id)}
+                onKeyDown={(e) =>
+                  handleTablistKeyDown(
+                    e,
+                    idx,
+                    arr.length,
+                    (ni) => setActiveTab(arr[ni].id),
+                    (ni) => tabRefs.current[arr[ni].id]?.focus()
+                  )
+                }
+                className={`flex items-center gap-2 px-4 py-2 border-2 border-black ${baseClass} ${
+                  isActive
+                    ? activeClass
+                    : 'bg-canvas-surface text-text-secondary hover:text-text-primary shadow-[2px_2px_0px_#000]'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${item.iconClass}`} strokeWidth={1.5} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

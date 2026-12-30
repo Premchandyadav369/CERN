@@ -45,9 +45,26 @@ try {
       textLen: document.body.innerText.trim().length,
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       canvasCount: document.querySelectorAll('canvas').length,
+      hasMain: Boolean(document.querySelector('main')),
+      hasH1: Boolean(document.querySelector('h1')),
+      hasSkipLink: Boolean(document.querySelector('a[href="#main-content"]')),
+      unlabeledCanvases: Array.from(document.querySelectorAll('canvas')).filter(
+        (c) => !c.getAttribute('aria-label') && !c.getAttribute('aria-labelledby')
+      ).length,
+      unlabeledSelects: Array.from(document.querySelectorAll('select')).filter((s) => {
+        const id = s.getAttribute('id');
+        const paired = id ? Boolean(document.querySelector(`label[for="${id}"]`)) : false;
+        return !paired && !s.getAttribute('aria-label') && !s.getAttribute('aria-labelledby');
+      }).length,
     }));
     if (check.textLen < 80) errors.push(`EMPTY BODY on ${route}`);
     if (check.overflowX > 4) errors.push(`HORIZONTAL OVERFLOW (${check.overflowX}px) on ${route}`);
+    if (!check.hasMain || !check.hasH1 || !check.hasSkipLink) {
+      errors.push(`A11Y LANDMARK MISSING (main=${check.hasMain}, h1=${check.hasH1}, skip=${check.hasSkipLink}) on ${route}`);
+    }
+    if (check.unlabeledCanvases > 0 || check.unlabeledSelects > 0) {
+      errors.push(`A11Y UNLABELED CONTROLS (canvases=${check.unlabeledCanvases}, selects=${check.unlabeledSelects}) on ${route}`);
+    }
     console.log(
       `  PASS ${route} (text=${check.textLen} chars, canvases=${check.canvasCount}, overflowX=${check.overflowX}px)`
     );

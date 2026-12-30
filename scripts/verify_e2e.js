@@ -59,13 +59,31 @@ async function runOptionalPlaywrightChecks() {
   try {
     for (const target of ['/frontiers', '/simulations?module=applied-frontier', '/open-data']) {
       await page.goto(`${baseUrl}${target}`, { waitUntil: 'networkidle' });
-      const canvasBoxes = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('canvas')).map((c) => {
+      const res = await page.evaluate(() => {
+        const hasMain = Boolean(document.querySelector('main'));
+        const hasH1 = Boolean(document.querySelector('h1'));
+        const hasSkip = Boolean(document.querySelector('a[href="#main-content"]'));
+        const unlabeledCanvas = Array.from(document.querySelectorAll('canvas')).filter(
+          (c) => !c.getAttribute('aria-label') && !c.getAttribute('aria-labelledby')
+        ).length;
+        const unlabeledSelect = Array.from(document.querySelectorAll('select')).filter((s) => {
+          const id = s.getAttribute('id');
+          const paired = id ? Boolean(document.querySelector(`label[for="${id}"]`)) : false;
+          return !paired && !s.getAttribute('aria-label') && !s.getAttribute('aria-labelledby');
+        }).length;
+        const canvasBoxes = Array.from(document.querySelectorAll('canvas')).map((c) => {
           const r = c.getBoundingClientRect();
           return { w: r.width, h: r.height };
-        })
-      );
-      console.log(`[Playwright] ${target}: canvases=${JSON.stringify(canvasBoxes)}`);
+        });
+        return { hasMain, hasH1, hasSkip, unlabeledCanvas, unlabeledSelect, canvasBoxes };
+      });
+      if (!res.hasMain || !res.hasH1 || !res.hasSkip) {
+        errors.push(`A11y landmark missing on ${target}`);
+      }
+      if (res.unlabeledCanvas > 0 || res.unlabeledSelect > 0) {
+        errors.push(`A11y unlabeled control on ${target}: canvases=${res.unlabeledCanvas}, selects=${res.unlabeledSelect}`);
+      }
+      console.log(`[Playwright] ${target}: canvases=${JSON.stringify(res.canvasBoxes)}`);
     }
     if (errors.length > 0) {
       throw new Error(`Console/Page errors during Playwright run: ${errors.join(' | ')}`);

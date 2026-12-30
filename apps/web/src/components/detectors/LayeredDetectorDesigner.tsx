@@ -41,7 +41,7 @@ export function LayeredDetectorDesigner() {
         <div className="lg:col-span-5 space-y-3 bg-canvas-surface border-2 border-black p-4">
           <label className="block space-y-1">
             <span className="text-text-muted uppercase text-[10px] font-bold">1. Inner Tracker</span>
-            <select value={tracker} onChange={(e) => setTracker(e.target.value as TrackerOption)} className="w-full p-2 bg-canvas-sub border-2 border-black text-white font-bold">
+            <select aria-label="Inner Tracker Configuration" value={tracker} onChange={(e) => setTracker(e.target.value as TrackerOption)} className="w-full p-2 bg-canvas-sub border-2 border-black text-white font-bold">
               <option value="all-silicon-hl">All-Silicon HL-LHC Pixel/Strip (0.95% base res)</option>
               <option value="silicon-pixel-lite">Compact Silicon Pixel (Low X₀)</option>
               <option value="gaseous-tpc">Gaseous TPC (Ultra-Low 0.08 X₀)</option>
@@ -49,7 +49,7 @@ export function LayeredDetectorDesigner() {
           </label>
           <label className="block space-y-1">
             <span className="text-text-muted uppercase text-[10px] font-bold">2. Electromagnetic Calorimeter (ECAL)</span>
-            <select value={ecal} onChange={(e) => setEcal(e.target.value as EcalOption)} className="w-full p-2 bg-canvas-sub border-2 border-black text-white font-bold">
+            <select aria-label="Electromagnetic Calorimeter Material" value={ecal} onChange={(e) => setEcal(e.target.value as EcalOption)} className="w-full p-2 bg-canvas-sub border-2 border-black text-white font-bold">
               <option value="pbwo4-crystal">PbWO₄ Lead Tungstate Crystals (25.8 X₀)</option>
               <option value="lar-accordion">Liquid Argon Accordion (22.0 X₀)</option>
               <option value="si-w-sampling">High-Granularity Si-W (24.0 X₀)</option>
@@ -57,7 +57,7 @@ export function LayeredDetectorDesigner() {
           </label>
           <label className="block space-y-1">
             <span className="text-text-muted uppercase text-[10px] font-bold">3. Hadronic Calorimeter (HCAL)</span>
-            <select value={hcal} onChange={(e) => setHcal(e.target.value as HcalOption)} className="w-full p-2 bg-canvas-sub border-2 border-black text-white font-bold">
+            <select aria-label="Hadronic Calorimeter Absorber" value={hcal} onChange={(e) => setHcal(e.target.value as HcalOption)} className="w-full p-2 bg-canvas-sub border-2 border-black text-white font-bold">
               <option value="brass-scint">Brass-Scintillator (7.4 λ_I)</option>
               <option value="steel-tile">Steel-Tile Atlas Style (6.8 λ_I)</option>
               <option value="uranium-comp">Compensating Depleted-U (9.5 λ_I)</option>

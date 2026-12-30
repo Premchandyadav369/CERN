@@ -93,17 +93,38 @@ export const ThresholdSlider: React.FC<ThresholdSliderProps> = ({
         </div>
       </div>
 
-      {/* Slider Input */}
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full cursor-pointer"
-        aria-label={label}
-      />
+      {/* Slider Input + Accessible Step Buttons */}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onChange(Number(Math.max(min, value - step).toFixed(6)))}
+          disabled={value <= min}
+          aria-label={`Decrease ${label}`}
+          className="px-2 py-0.5 bg-canvas-surface hover:bg-canvas-raised disabled:opacity-40 text-white border border-black font-mono text-xs font-bold cursor-pointer shrink-0"
+        >
+          −
+        </button>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-full cursor-pointer"
+          aria-label={label}
+          aria-valuetext={`${displayVal}, ${activeZone.label}`}
+        />
+        <button
+          type="button"
+          onClick={() => onChange(Number(Math.min(max, value + step).toFixed(6)))}
+          disabled={value >= max}
+          aria-label={`Increase ${label}`}
+          className="px-2 py-0.5 bg-canvas-surface hover:bg-canvas-raised disabled:opacity-40 text-white border border-black font-mono text-xs font-bold cursor-pointer shrink-0"
+        >
+          +
+        </button>
+      </div>
 
       {/* Visual Threshold Meter with Optional Limit Marker */}
       <div className="relative h-2 bg-black border border-black overflow-visible">

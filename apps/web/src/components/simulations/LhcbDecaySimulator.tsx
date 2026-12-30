@@ -512,7 +512,7 @@ export function LhcbDecaySimulator() {
       cancelAnimationFrame(animId);
       stopVis();
     };
-  }, [isPlaying, leptonMode, selectedChannel, physics, reduceMotion]);
+  }, [isPlaying, leptonMode, selectedChannel, physics, q2Value, reduceMotion]);
 
   // Export JSON Scenario
   const exportJson = () => {

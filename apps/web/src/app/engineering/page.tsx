@@ -350,16 +350,38 @@ export default function EngineeringPage() {
             derivation="At phase phi_s = 1.74 degrees with V_RF = 16 MV, protons gain ~485 keV each lap around the 27 km LHC."
           />
 
-          {/* Interactive SVG RF Wave Bucket */}
-          <div className="p-2 bg-black border-2 border-black">
-            <svg viewBox="0 0 360 95" className="w-full h-24">
-              <line x1="0" y1="48" x2="360" y2="48" stroke="#334155" strokeWidth="1" strokeDasharray="3 3" />
+          {/* Interactive Calibrated SVG RF Wave Bucket */}
+          <div className="p-2 bg-[#030712] border-2 border-black">
+            <svg viewBox="0 0 400 112" className="w-full h-28 block">
+              {[
+                { y: 14, label: '+16 MV' },
+                { y: 48, label: '0 MV' },
+                { y: 82, label: '−16 MV' },
+              ].map((tk) => (
+                <g key={tk.y}>
+                  <line x1="42" y1={tk.y} x2="390" y2={tk.y} stroke={tk.y === 48 ? '#475569' : 'rgba(148,163,184,0.14)'} strokeWidth="0.9" strokeDasharray={tk.y === 48 ? '3 3' : undefined} />
+                  <text x="38" y={tk.y + 3} textAnchor="end" fill="#94A3B8" fontSize="7.5" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              {[
+                { x: 42, label: '0°' },
+                { x: 129, label: '90°' },
+                { x: 216, label: '180°' },
+                { x: 303, label: '270°' },
+                { x: 390, label: '360°' },
+              ].map((tk) => (
+                <g key={tk.x}>
+                  <line x1={tk.x} y1="12" x2={tk.x} y2="84" stroke="rgba(148,163,184,0.12)" strokeWidth="0.8" />
+                  <text x={tk.x} y="98" textAnchor={tk.x === 390 ? 'end' : tk.x === 42 ? 'start' : 'middle'} fill="#94A3B8" fontSize="7.5" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              <rect x="42" y="12" width="348" height="72" fill="none" stroke="rgba(0,229,255,0.35)" strokeWidth="1" />
               <path
                 d={Array.from({ length: 73 }, (_, i) => {
-                  const x = i * 5;
+                  const x = 42 + (i / 72) * 348;
                   const rad = (i / 72) * Math.PI * 2;
                   const y = 48 - Math.sin(rad) * 34;
-                  return `${i === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`;
+                  return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
                 }).join(' ')}
                 fill="none"
                 stroke="#FFE600"
@@ -368,13 +390,24 @@ export default function EngineeringPage() {
               {/* Bunch position on RF wave */}
               {(() => {
                 const rad = (rfPhaseDeg * Math.PI) / 180;
-                const bx = (rfPhaseDeg / 360) * 360;
+                const bx = 42 + (rfPhaseDeg / 360) * 348;
                 const by = 48 - Math.sin(rad) * 34;
                 return (
                   <g>
-                    <line x1={bx} y1="10" x2={bx} y2="85" stroke="#00E5FF" strokeWidth="1.5" strokeDasharray="2 2" />
+                    <line x1={bx} y1="12" x2={bx} y2="84" stroke="#00E5FF" strokeWidth="1.5" strokeDasharray="2 2" />
                     <ellipse cx={bx} cy={by} rx="10" ry="5" fill="#00E5FF" stroke="#000" strokeWidth="1.5" />
-                    <text x={Math.min(bx + 14, 240)} y={Math.max(by - 6, 16)} fill="#00E5FF" fontSize="10" fontFamily="monospace" fontWeight="bold">
+                    <text
+                      x={bx > 260 ? bx - 14 : bx + 14}
+                      y={Math.max(22, by - 6)}
+                      textAnchor={bx > 260 ? 'end' : 'start'}
+                      fill="#00E5FF"
+                      fontSize="9"
+                      fontFamily="monospace"
+                      fontWeight="bold"
+                      stroke="#030712"
+                      strokeWidth="2.5"
+                      paintOrder="stroke"
+                    >
                       Proton Bunch (φ_s = {rfPhaseDeg.toFixed(1)}°)
                     </text>
                   </g>

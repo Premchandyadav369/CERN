@@ -275,7 +275,7 @@ export function BeamOpticsSandbox() {
       cancelAnimationFrame(rafId);
       stopVis();
     };
-  }, [results, cellLength, reduceMotion]);
+  }, [results, cellLength, beamEnergyGev, reduceMotion]);
 
   // Export scenario JSON
   const exportJson = () => {

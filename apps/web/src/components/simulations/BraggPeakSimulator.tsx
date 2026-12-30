@@ -240,7 +240,7 @@ export const BraggPeakSimulator: React.FC<{ className?: string }> = ({ className
     }
 
     return points;
-  }, [species, activeEnergy, chargeNumber, massNumber, tumorDepthCm, tumorMarginCm]);
+  }, [species, activeEnergy, chargeNumber, massNumber, tumorDepthCm, tumorMarginCm, numSteps]);
 
   // Find Bragg peak depth for current mono-energetic beam
   const braggPeakDepth = useMemo(() => {
@@ -582,7 +582,7 @@ export const BraggPeakSimulator: React.FC<{ className?: string }> = ({ className
       cancelAnimationFrame(rafId);
       cleanupVis();
     };
-  }, [simulationData, species, isSobpEnabled, tumorDepthCm, tumorMarginCm, hoveredDepth, reduceMotion]);
+  }, [simulationData, species, isSobpEnabled, tumorDepthCm, tumorMarginCm, hoveredDepth, braggPeakDepth, reduceMotion]);
 
   // Handle pointer hover / touch interaction for depth inspection (CSS-pixel synchronized for HiDPI)
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {

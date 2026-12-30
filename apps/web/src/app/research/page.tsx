@@ -337,6 +337,7 @@ export default function ResearchHubPage() {
 
       {/* ELI5 Card */}
       <Eli5Card
+        betContextId="research"
         title="How CERN Studies the Universe Without Leaving Geneva"
         analogy="CERN works like four giant kinds of scientific cameras running at once: a 27 km proton racetrack (LHC), side-tunnel neutrino scopes (FASER & SND@LHC), high-intensity fixed metal targets (SHiP & ISOLDE), and magnetic ice-cold bottles that weigh falling antimatter (ALPHA-g)."
         keyPoints={[

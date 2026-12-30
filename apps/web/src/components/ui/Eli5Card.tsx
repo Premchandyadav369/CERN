@@ -78,6 +78,14 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
         setResolvedCtxId('collision-director');
       } else if (window.location.pathname.includes('nasa')) {
         setResolvedCtxId('nasa-centre');
+      } else if (window.location.pathname.includes('future-tech')) {
+        setResolvedCtxId('future-tech');
+      } else if (window.location.pathname.includes('frontiers')) {
+        setResolvedCtxId('unsolved-frontiers');
+      } else if (window.location.pathname.includes('research')) {
+        setResolvedCtxId('research');
+      } else if (window.location.pathname.includes('challenges')) {
+        setResolvedCtxId('challenges');
       }
     }
   }, [betContextId, hydrateBets]);
@@ -252,8 +260,8 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
                 <div className="flex items-center gap-2">
                   <Trophy className="w-4 h-4 text-[#FFE600]" />
                   <span className="text-xs font-black uppercase text-[#FFE600]">
-                    {['nasa-centre', 'solar-system', 'space-missions', 'planetary-survival', 'rocket-aero', 'universe-laws'].includes(spec.id)
-                      ? 'PREDICT THE MISSION OUTCOME & WAGER CREDITS'
+                    {['nasa-centre', 'solar-system', 'space-missions', 'planetary-survival', 'rocket-aero', 'universe-laws', 'future-tech', 'chemistry-lab', 'dc-universe', 'mcu-avengers', 'stark-arc-reactor'].includes(spec.id)
+                      ? 'PREDICT THE PHYSICS OUTCOME & WAGER CREDITS'
                       : 'PREDICT THE CERN EXPERIMENT & WAGER BEAM CREDITS'}
                   </span>
                 </div>
@@ -348,8 +356,8 @@ export const Eli5Card: React.FC<Eli5CardProps> = ({
               <div className="p-3 bg-emerald-950 text-emerald-100 border-2 border-black space-y-1">
                 <div className="text-[10px] font-black uppercase text-emerald-300 flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />{' '}
-                  {['nasa-centre', 'solar-system', 'space-missions', 'planetary-survival', 'rocket-aero', 'universe-laws'].includes(spec.id)
-                    ? 'Real NASA & Astrophysics'
+                  {['nasa-centre', 'solar-system', 'space-missions', 'planetary-survival', 'rocket-aero', 'universe-laws', 'future-tech', 'chemistry-lab', 'dc-universe', 'mcu-avengers', 'stark-arc-reactor'].includes(spec.id)
+                    ? 'Real Science & Physics'
                     : 'Real CERN Physics'}
                 </div>
                 <p className="text-xs font-sans font-bold leading-relaxed">{spec.reality}</p>

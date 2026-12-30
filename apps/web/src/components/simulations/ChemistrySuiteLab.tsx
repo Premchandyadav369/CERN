@@ -1181,6 +1181,7 @@ export const ChemistrySuiteLab: React.FC = () => {
       {/* ELI5 Banner per sub-tab */}
       {subTab === 'acids-bases' && (
         <Eli5Card
+          betContextId="chemistry-lab"
           title="ELI5: What pH Really Measures & Why Buffers Resist Acid Shocks"
           analogy="Acids toss spare H⁺ protons into water; bases throw OH⁻ sponges that soak them up! A strong acid gives away every proton immediately, while a weak acid (like vinegar or ocean carbonic acid) holds half back in reserve—creating a buffer shield until every single drop hits the exact Equivalence Point and switches the indicator color."
           whatToTry="Click directly inside the flask (+1 mL drop) or click anywhere on the right titration curve!"
@@ -1188,6 +1189,7 @@ export const ChemistrySuiteLab: React.FC = () => {
       )}
       {subTab === 'kinetics-arrhenius' && (
         <Eli5Card
+          betContextId="chemistry-lab"
           title="ELI5: Why Heat & Catalysts Speed Up Chemical Reactions"
           analogy="Molecules only react if they crash hard enough to climb over an energy hill (Activation Energy Ea). Heating makes molecules race faster like bumper cars, while adding a catalyst carves a tunnel through the middle of the hill so millions more collisions succeed!"
           whatToTry="Click inside the particle box to inject reactants, then slide Catalyst Barrier Drop toward 70%!"
@@ -1195,6 +1197,7 @@ export const ChemistrySuiteLab: React.FC = () => {
       )}
       {subTab === 'vsepr-bonding' && (
         <Eli5Card
+          betContextId="chemistry-lab"
           title="ELI5: Why Water (H₂O) Bends at 104.5° While CO₂ Stays Arrow-Straight"
           analogy="Negative electron pairs hate sitting near neighbors and push as far apart in 3D space as possible! Water has two invisible lone-pair electron balloons squishing the hydrogen arms down into a V-shape (making H₂O magnetic/polar enough to dissolve salts), while CO₂ pulls equally both ways."
           whatToTry="Drag directly across the 3D molecule to spin it, or switch Custom Axial/Lone Pairs!"
@@ -1202,6 +1205,7 @@ export const ChemistrySuiteLab: React.FC = () => {
       )}
       {subTab === 'gas-laws' && (
         <Eli5Card
+          betContextId="chemistry-lab"
           title="ELI5: Ideal Gas vs. Real Sticky Molecules in a Squeeze Piston"
           analogy="Schoolbook PV=nRT pretends molecules are zero-size marbles that never attract each other. Real CO₂ or steam molecules briefly hug each other (lowering pressure Z<1), until you crush the piston so tight that their physical size leaves nowhere to move (spiking pressure Z>1)!"
           whatToTry="Drag the yellow piston up/down inside the canvas cylinder and sweep Temperature K!"
@@ -1209,6 +1213,7 @@ export const ChemistrySuiteLab: React.FC = () => {
       )}
       {subTab === 'electrochemistry-redox' && (
         <Eli5Card
+          betContextId="chemistry-lab"
           title="ELI5: How Any Two Metals Turn Chemical Hunger Into Electric Volts"
           analogy="Some metals (Lithium, Zinc) gladly spit away electrons while others (Copper, Silver, Gold) greedily grab them! Wiring two dipped metal strips together plus a salt bridge lets electrons race through your LED bulb from anode to cathode."
           whatToTry="Click the Left or Right beaker right inside the canvas to swap metals and watch electron flow reverse!"

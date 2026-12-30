@@ -216,14 +216,38 @@ export const DarkMatterHaloscope: React.FC = () => {
               })}
             </svg>
 
-            <svg viewBox="0 0 440 165" className="w-full h-44 bg-[#04070D] border-2 border-zinc-800">
+            <svg viewBox="0 0 440 165" className="w-full h-44 bg-[#04070D] border-2 border-zinc-800 block">
               <defs>
                 <linearGradient id="resFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="rgba(250, 204, 21, 0.32)" />
+                  <stop offset="0%" stopColor="rgba(250, 204, 21, 0.34)" />
                   <stop offset="100%" stopColor="rgba(250, 204, 21, 0.0)" />
                 </linearGradient>
               </defs>
-              <line x1="35" y1="135" x2="415" y2="135" stroke="#334155" strokeWidth="1.5" />
+              {/* Y-Axis Gridlines & Ticks */}
+              {[
+                { y: 25, label: '1.0' },
+                { y: 80, label: '0.5' },
+                { y: 135, label: '0.0' },
+              ].map((tk) => (
+                <g key={tk.y}>
+                  <line x1="35" y1={tk.y} x2="415" y2={tk.y} stroke="rgba(148,163,184,0.16)" strokeWidth="0.9" />
+                  <text x="30" y={tk.y + 3} textAnchor="end" fill="#94A3B8" fontSize="8" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              {/* X-Axis Gridlines & Ticks */}
+              {[
+                { x: 35, label: '0.01 eV' },
+                { x: 130, label: '0.25' },
+                { x: 225, label: '0.50' },
+                { x: 320, label: '0.75' },
+                { x: 415, label: '1.00 eV' },
+              ].map((tk) => (
+                <g key={tk.x}>
+                  <line x1={tk.x} y1="15" x2={tk.x} y2="135" stroke="rgba(148,163,184,0.12)" strokeWidth="0.8" />
+                  <text x={tk.x} y="152" textAnchor="middle" fill="#94A3B8" fontSize="8.5" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              <rect x="35" y="15" width="380" height="120" fill="none" stroke="rgba(0,229,255,0.35)" strokeWidth="1" />
               <polygon
                 fill="url(#resFill)"
                 points={`35,135 ${scanCurve.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')} 415,135`}
@@ -243,11 +267,19 @@ export const DarkMatterHaloscope: React.FC = () => {
                   <g>
                     <line x1={px} y1="15" x2={px} y2="135" stroke="#00E5FF" strokeWidth="2" strokeDasharray="3 3" />
                     <circle cx={px} cy={py} r="6" fill="#00E5FF" stroke="#000" strokeWidth="2" />
-                    <text x="40" y="152" fill="#64748B" fontSize="9" fontFamily="monospace">
-                      m_γ = 0.01 eV
-                    </text>
-                    <text x="345" y="152" fill="#64748B" fontSize="9" fontFamily="monospace">
-                      1.00 eV
+                    <text
+                      x={px > 330 ? px - 8 : px + 8}
+                      y={Math.max(26, py - 6)}
+                      textAnchor={px > 330 ? 'end' : 'start'}
+                      fill="#00E5FF"
+                      fontSize="8.5"
+                      fontWeight="bold"
+                      fontFamily="monospace"
+                      stroke="#04070D"
+                      strokeWidth="2.5"
+                      paintOrder="stroke"
+                    >
+                      m_γ {plasmaMassEv.toFixed(2)} eV
                     </text>
                   </g>
                 );

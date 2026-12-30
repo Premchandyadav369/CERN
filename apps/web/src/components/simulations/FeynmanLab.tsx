@@ -805,11 +805,45 @@ export const FeynmanLab: React.FC = () => {
                 σ = {currentEeCrossSection.withZResonanceNb.toFixed(3)} nb
               </span>
             </div>
-            <svg viewBox="0 0 400 135" className="w-full h-32 bg-canvas-sub border border-black">
+            <svg viewBox="0 0 400 148" className="w-full h-36 bg-[#030712] border border-black block">
+              <defs>
+                <linearGradient id="feynman-res-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#00E5FF" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+              {[
+                { y: 14, label: 'Peak' },
+                { y: 68, label: 'Mid' },
+                { y: 122, label: 'Base' },
+              ].map((tk) => (
+                <g key={tk.y}>
+                  <line x1={40} y1={tk.y} x2={360} y2={tk.y} stroke="rgba(148,163,184,0.14)" strokeWidth="0.8" />
+                  <text x={35} y={tk.y + 3} textAnchor="end" fill="#94A3B8" fontSize="8" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              {[
+                { x: 40, label: '5 GeV' },
+                { x: 140, label: '47' },
+                { x: 244, label: '91.2 Z⁰' },
+                { x: 360, label: '140 GeV' },
+              ].map((tk) => (
+                <g key={tk.x}>
+                  <line x1={tk.x} y1={14} x2={tk.x} y2={122} stroke="rgba(148,163,184,0.12)" strokeWidth="0.8" />
+                  <text x={tk.x} y={136} textAnchor="middle" fill="#94A3B8" fontSize="8" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              <rect x={40} y={14} width={320} height={108} fill="none" stroke="rgba(0,229,255,0.35)" strokeWidth="1" />
+              {crossSectionPlot.length > 1 && (
+                <polygon
+                  fill="url(#feynman-res-fill)"
+                  points={`40,122 ${crossSectionPlot.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')} 360,122`}
+                />
+              )}
               <polyline
                 fill="none"
                 stroke="#00E5FF"
-                strokeWidth="2.5"
+                strokeWidth="2.4"
                 points={crossSectionPlot.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
               />
               {/* Z boson line at 91.19 GeV */}
@@ -818,11 +852,14 @@ export const FeynmanLab: React.FC = () => {
                 const cx = 40 + (Math.min(1, Math.max(0, (sqrtSGev - 5) / (140 - 5)))) * 320;
                 return (
                   <>
-                    <line x1={zx} y1="8" x2={zx} y2="122" stroke="#FFE600" strokeWidth="1" strokeDasharray="3 3" />
-                    <text x={zx + 4} y="20" fill="#FFE600" fontSize="9" fontFamily="monospace" fontWeight="bold">
+                    <line x1={zx} y1={14} x2={zx} y2={122} stroke="#FFE600" strokeWidth="1" strokeDasharray="3 3" />
+                    <text x={zx - 4} y={24} textAnchor="end" fill="#FFE600" fontSize="8.5" fontFamily="monospace" fontWeight="bold" stroke="#030712" strokeWidth="2.5" paintOrder="stroke">
                       M_Z = 91.2 GeV
                     </text>
-                    <line x1={cx} y1="8" x2={cx} y2="122" stroke="#FF0055" strokeWidth="2" />
+                    <line x1={cx} y1={14} x2={cx} y2={122} stroke="#FF0055" strokeWidth="2" />
+                    <text x={cx > 290 ? cx - 4 : cx + 4} y={36} textAnchor={cx > 290 ? 'end' : 'start'} fill="#FF0055" fontSize="8" fontFamily="monospace" fontWeight="bold">
+                      √s={sqrtSGev}
+                    </text>
                   </>
                 );
               })()}

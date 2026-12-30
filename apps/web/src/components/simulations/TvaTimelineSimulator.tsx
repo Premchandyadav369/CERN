@@ -648,7 +648,23 @@ export const TvaTimelineSimulator: React.FC = () => {
                 λ &lt; 0 triggers quantum vacuum tunneling
               </span>
             </div>
-            <svg viewBox="0 0 360 124" className="w-full h-32 bg-[#0E0803] border border-[#4A2E10]" aria-hidden="true">
+            <svg viewBox="0 0 360 132" className="w-full h-32 bg-[#0E0803] border border-[#4A2E10] block" aria-hidden="true">
+              {/* Vertical GeV Scale Gridlines */}
+              {[
+                { x: 36, label: '10²' },
+                { x: 113, label: '10⁶' },
+                { x: 190, label: '10¹⁰' },
+                { x: 267, label: '10¹⁵' },
+                { x: 344, label: '10¹⁹ GeV' },
+              ].map((tk) => (
+                <g key={tk.x}>
+                  <line x1={tk.x} y1="10" x2={tk.x} y2="112" stroke="rgba(216,165,92,0.14)" strokeWidth="0.8" />
+                  <text x={tk.x} y="124" textAnchor={tk.x === 344 ? 'end' : 'middle'} fill="#D8A55C" fontSize="8" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              {/* Horizontal Quartic Coupling Gridlines */}
+              <line x1="36" y1="22" x2="344" y2="22" stroke="rgba(216,165,92,0.14)" strokeWidth="0.8" />
+              <text x="31" y="25" textAnchor="end" fill="#D8A55C" fontSize="8" fontFamily="monospace">+0.13</text>
               {/* Zero line */}
               <line
                 x1="36"
@@ -659,9 +675,10 @@ export const TvaTimelineSimulator: React.FC = () => {
                 strokeWidth="1.4"
                 strokeDasharray="4 4"
               />
-              <text x="8" y={rgPlot.zeroY + 3} fill="#FF5E73" fontSize="9" fontFamily="monospace" fontWeight="bold">
+              <text x="31" y={rgPlot.zeroY + 3} textAnchor="end" fill="#FF5E73" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
                 λ=0
               </text>
+              <rect x="36" y="10" width="308" height="102" fill="none" stroke="rgba(255,176,0,0.35)" strokeWidth="1" />
 
               {/* RG running curve */}
               <path

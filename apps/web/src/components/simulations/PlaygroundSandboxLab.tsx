@@ -603,6 +603,7 @@ export const PlaygroundSandboxLab: React.FC = () => {
     quadK,
     apertureMm,
     betatronRes,
+    launchSpeedScale,
   ]);
 
   const guide = ELI5_GUIDE[subTab];
@@ -610,6 +611,7 @@ export const PlaygroundSandboxLab: React.FC = () => {
   return (
     <div className="space-y-5">
       <Eli5Card
+        betContextId="physics-playground"
         title={guide.title}
         analogy={guide.analogy}
         keyPoints={[

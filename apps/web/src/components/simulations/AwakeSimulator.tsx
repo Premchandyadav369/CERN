@@ -304,7 +304,7 @@ export function AwakeSimulator() {
       cancelAnimationFrame(renderId);
       cleanupVis();
     };
-  }, [isPlaying, reduceMotion, physics, witnessInitialEnergyMeV]);
+  }, [isPlaying, reduceMotion, physics, witnessInitialEnergyMeV, injectionPhaseDeg, plasmaDensity_1e14]);
 
   // Export JSON Scenario
   const exportJson = () => {

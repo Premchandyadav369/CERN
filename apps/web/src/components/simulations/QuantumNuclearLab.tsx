@@ -633,11 +633,12 @@ export const QuantumNuclearLab: React.FC = () => {
       cancelAnimationFrame(raf);
       stopVis();
     };
-  }, [subTab, isPlaying, reduceMotion, slit, whichWayPct, eraserOn, bloch, gates, nucMode, nuc, bec, evapNk, pet, petSpot, binding, bindingRodPct, stellarCoreTempMk]);
+  }, [subTab, isPlaying, reduceMotion, slit, whichWayPct, eraserOn, bloch, gates, nucMode, rodPct, nuc, bec, evapNk, atomCountK, densityE20, plasmaT, wavelengthNm, slitSepUm, tauS, pet, petSpot, petRadiusMm, binding, bindingRodPct, stellarCoreTempMk]);
 
   return (
     <div className="space-y-5">
       <Eli5Card
+        betContextId="quantum-nuclear"
         title="ELI5: Quantum Dualities, Qubits, Fusion Ignition, Nanokelvin Matter Waves & PET Scans"
         analogy="At CERN and in quantum optics labs, tiny particles behave like musical ripples until we peek at their path! We can lock hydrogen isotopes into a 150-million-kelvin Tokamak fusion plasma, freeze rubidium atoms to nanokelvins into one giant quantum BEC wave, or trace medical PET annihilations."
         keyPoints={[

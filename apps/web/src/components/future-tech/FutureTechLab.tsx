@@ -460,6 +460,7 @@ export function FutureTechLab() {
       </section>
 
       <Eli5Card
+        betContextId="future-tech"
         title="ELI5: How Do We Build Cities in Space Without Crushing Ourselves?"
         analogy="Spin a bucket of water in a circle and the water sticks to the bottom—that's artificial gravity! Make the bucket giant (like an 8 km O'Neill Cylinder) so it spins lazily under 0.5 times per minute, keeping your inner ear calm while mirrored light warms floating valleys and rivers."
         keyPoints={[

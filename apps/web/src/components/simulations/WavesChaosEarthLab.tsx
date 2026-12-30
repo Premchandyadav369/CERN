@@ -458,11 +458,12 @@ export const WavesChaosEarthLab: React.FC = () => {
       cancelAnimationFrame(raf);
       stopVis();
     };
-  }, [subTab, isPlaying, reduceMotion, preset, harmonicsN, wp, chaos, chaosMode, dblPend, rhoLorenz, seismicWave, angularDeg, seismic, cfd, cfdMode, airfoil, aoaDeg, camberPct, flowSpeedMs, obstacleDiaM]);
+  }, [subTab, isPlaying, reduceMotion, preset, harmonicsN, spatialWidth, wp, chaos, chaosMode, dblPend, rhoLorenz, perturbExp, seismicWave, angularDeg, seismic, cfd, cfdMode, airfoil, aoaDeg, camberPct, flowSpeedMs, obstacleDiaM]);
 
   return (
     <div className="space-y-5">
       <Eli5Card
+        betContextId="waves-earth"
         title="ELI5: Fourier Epicycles, Heisenberg Limits, Chaos Butterflies, Earth Core & Wind Vortices"
         analogy="Any jagged square sound or radio signal is actually just smooth sine waves added together (Fourier), squeezing a particle tighter explodes its speed uncertainty (Heisenberg), earthquakes expose Earth's liquid outer core because S-waves cannot travel through liquid, and fast airflow sheds swirling Karman vortices!"
         keyPoints={[

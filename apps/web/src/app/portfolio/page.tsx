@@ -337,7 +337,7 @@ export default function PortfolioDossierPage() {
       rows,
       passedCount: rows.filter((r) => r.passed).length,
     };
-  }, [runCounter]);
+  }, []);
 
   useEffect(() => {
     const t0 = performance.now();

@@ -176,20 +176,49 @@ export const HiggsMechanismSimulator: React.FC = () => {
                 brokenSymmetry={phase.brokenSymmetry}
               />
             ) : (
-            <svg viewBox="0 0 460 235" className="w-full h-60 bg-[#04070D] border-2 border-zinc-800">
-              {/* Zero potential axis */}
-              <line x1="20" y1="158" x2="440" y2="158" stroke="#1E293B" strokeWidth="1" strokeDasharray="4 4" />
-              {/* Phi = 0 symmetry axis */}
-              <line x1="230" y1="15" x2="230" y2="220" stroke="#334155" strokeWidth="1.5" strokeDasharray="3 3" />
-              <text x="235" y="25" fill="#64748B" fontSize="10" fontFamily="monospace" fontWeight="bold">
-                φ = 0
-              </text>
+            <svg viewBox="0 0 460 245" className="w-full h-60 bg-[#04070D] border-2 border-zinc-800 block">
+              <defs>
+                <linearGradient id="higgs-pot-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={phase.brokenSymmetry ? '#00E5FF' : '#FB923C'} stopOpacity="0.22" />
+                  <stop offset="100%" stopColor={phase.brokenSymmetry ? '#00E5FF' : '#FB923C'} stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+              {/* Calibrated Gridlines & Energy Scale */}
+              {[
+                { y: 36, label: '+V₀' },
+                { y: 96, label: 'Mid' },
+                { y: 158, label: 'V=0' },
+                { y: 215, label: '−V_min' },
+              ].map((tk) => (
+                <g key={tk.y}>
+                  <line x1="38" y1={tk.y} x2="442" y2={tk.y} stroke="rgba(148,163,184,0.14)" strokeWidth="0.9" strokeDasharray={tk.y === 158 ? '4 4' : undefined} />
+                  <text x="34" y={tk.y + 3} textAnchor="end" fill="#94A3B8" fontSize="8.5" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              {[
+                { x: 60, label: '−v (−246)' },
+                { x: 230, label: 'φ = 0' },
+                { x: 400, label: '+v (+246)' },
+              ].map((tk) => (
+                <g key={tk.x}>
+                  <line x1={tk.x} y1="18" x2={tk.x} y2="220" stroke={tk.x === 230 ? '#475569' : 'rgba(148,163,184,0.12)'} strokeWidth={tk.x === 230 ? '1.3' : '0.8'} strokeDasharray="3 3" />
+                  <text x={tk.x} y="236" textAnchor="middle" fill="#94A3B8" fontSize="8.5" fontFamily="monospace">{tk.label}</text>
+                </g>
+              ))}
+              <rect x="38" y="18" width="404" height="202" fill="none" stroke="rgba(0,229,255,0.25)" strokeWidth="1" />
+
+              {potentialPlot.length > 1 && (
+                <polygon
+                  fill="url(#higgs-pot-fill)"
+                  points={`${potentialPlot[0].x.toFixed(1)},220 ${potentialPlot.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')} ${potentialPlot[potentialPlot.length - 1].x.toFixed(1)},220`}
+                />
+              )}
 
               {/* V(phi) curve */}
               <polyline
                 fill="none"
                 stroke={phase.brokenSymmetry ? '#00E5FF' : '#FB923C'}
-                strokeWidth="3.5"
+                strokeWidth="3.2"
                 points={potentialPlot.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
               />
 
@@ -206,12 +235,15 @@ export const HiggsMechanismSimulator: React.FC = () => {
                     strokeDasharray="3 3"
                   />
                   <text
-                    x={Math.min(ballPos.x + 6, 360)}
-                    y="212"
+                    x={Math.min(ballPos.x + 8, 360)}
+                    y="206"
                     fill="#FFE600"
                     fontSize="10"
                     fontFamily="monospace"
                     fontWeight="bold"
+                    stroke="#04070D"
+                    strokeWidth="3"
+                    paintOrder="stroke"
                   >
                     v = {phase.vevGev.toFixed(1)} GeV
                   </text>

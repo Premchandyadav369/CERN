@@ -32,7 +32,7 @@ export const MirrorDimensionLab: React.FC = () => {
   const stateRef = useRef({ extraDims, radiusMicrons, reduceMotion });
   useEffect(() => {
     stateRef.current = { extraDims, radiusMicrons, reduceMotion };
-  }, [extraDims, reduceMotion]);
+  }, [extraDims, radiusMicrons, reduceMotion]);
 
   useEffect(() => {
     const container = containerRef.current;

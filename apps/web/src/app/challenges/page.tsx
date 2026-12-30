@@ -68,6 +68,7 @@ export default function ChallengesPage() {
       </div>
 
       <Eli5Card
+        betContextId="challenges"
         title="Why Science Has Unbreakable Speed Limits, Energy Budgets & Quantum Accounting"
         analogy="Think of Nature's laws like the ultimate rulebook of a cosmic video game: you can build bigger magnets or faster triggers, but you can NEVER cheat electric charge, go faster than light, or capture an isolated bare quark. Try pushing a slider past those edges and watch the exact physical catastrophe unfold!"
         keyPoints={[

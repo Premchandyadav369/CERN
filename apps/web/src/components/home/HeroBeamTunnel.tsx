@@ -366,8 +366,8 @@ export const HeroBeamTunnel: React.FC = () => {
 
         {/* Bottom Section: Beam Presets & Telemetry Ribbon */}
         <div className="space-y-3 pointer-events-auto">
-          {/* Preset Selector Ribbon */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          {/* Preset Selector Ribbon (wraps cleanly with zero horizontal clipping) */}
+          <div className="flex flex-wrap items-center gap-2 pb-1">
             <span className="text-xs font-mono text-text-secondary shrink-0 font-medium hidden sm:inline mr-1 px-2.5 py-1.5 bg-canvas-surface border-2 border-black shadow-[2px_2px_0px_#000]">
               Beam scenario
             </span>

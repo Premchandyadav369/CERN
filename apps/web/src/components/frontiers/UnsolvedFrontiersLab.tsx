@@ -385,6 +385,7 @@ export function UnsolvedFrontiersLab() {
       </section>
 
       <Eli5Card
+        betContextId="unsolved-frontiers"
         title={`Unsolved Mystery (${activeMeta.badge}): ${activeMeta.label}`}
         analogy={activeMeta.mystery}
         keyPoints={[

@@ -375,7 +375,7 @@ export function CollisionEventPlayer() {
           <div className="flex items-center gap-2">
             <FidelityBadge type="MONTE CARLO" />
             <Link
-              href="/glossary?term=invariant-mass"
+              href="/learn?tab=glossary&term=invariant-mass"
               className="px-2.5 py-1 bg-canvas-surface text-cern-cyan border-2 border-black font-mono font-bold text-xs flex items-center gap-1 hover:bg-black"
             >
               <BookOpen className="w-3.5 h-3.5" />

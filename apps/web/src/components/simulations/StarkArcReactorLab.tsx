@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Eli5Card } from '@/components/ui/Eli5Card';
 import { ThresholdSlider } from '@/components/ui/ThresholdSlider';
 import { MathFormula } from '@/components/ui/MathFormula';
+import { TelemetryChart } from '@/components/ui/TelemetryChart';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { useGlobalStore } from '@/lib/store';
 import {
@@ -527,6 +528,7 @@ export const StarkArcReactorLab: React.FC = () => {
   return (
     <div className="space-y-5">
       <Eli5Card
+        betContextId="stark-arc-reactor"
         title="How Tony Stark's Arc Reactor & Stark Tech Work (Real Physics Edition)"
         analogy="Think of Tony Stark's chest Arc Reactor as a shrunk-down nuclear fusion power plant trapped inside a donut-shaped magnetic bottle! Just like CERN's 8.33 Tesla magnets keep protons flying in a 27 km circle, 10 superconducting coils trap ultra-hot plasma inside a ring the size of a hockey puck."
         keyPoints={[
@@ -795,35 +797,37 @@ export const StarkArcReactorLab: React.FC = () => {
                 ]}
               />
 
-              {/* Live Power vs Weight (kg) SVG Graph */}
-              <div className="p-2.5 bg-canvas-sub border border-black space-y-1">
-                <div className="flex justify-between text-[10px] font-mono text-text-muted">
-                  <span>Hover Power vs Mass (20–300 kg)</span>
-                  <span className="text-cern-cyan">Air Rotor (kW)</span>
-                </div>
-                <svg viewBox="0 0 280 96" className="w-full h-24 bg-[#040812] border border-black">
-                  <path
-                    d={Array.from({ length: 29 }, (_, idx) => {
-                      const m = 20 + idx * 10;
-                      const wN = m * 9.80665;
-                      const kw = Math.sqrt(Math.pow(wN, 3) / (2 * 1.225 * 1.2)) / 1000;
-                      const x = 14 + ((m - 20) / 280) * 252;
-                      const y = 84 - Math.min(72, (kw / 100) * 72);
-                      return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-                    }).join(' ')}
-                    fill="none"
-                    stroke="#00E5FF"
-                    strokeWidth="2.2"
-                  />
-                  <circle
-                    cx={14 + ((humanMassKg - 20) / 280) * 252}
-                    cy={84 - Math.min(72, (airDroneHoverKw / 100) * 72)}
-                    r="4.5"
-                    fill="#FFE600"
-                    stroke="#000"
-                  />
-                </svg>
-              </div>
+              {/* Calibrated Hover Power vs Weight Telemetry Chart */}
+              <TelemetryChart
+                title="Hover Power vs Mass (20–300 kg)"
+                legend={`${airDroneHoverKw.toFixed(1)} kW`}
+                points={Array.from({ length: 29 }, (_, idx) => {
+                  const m = 20 + idx * 10;
+                  const wN = m * 9.80665;
+                  const kw = Math.sqrt(Math.pow(wN, 3) / (2 * 1.225 * 1.2)) / 1000;
+                  return { x: m, y: Math.min(100, kw) };
+                })}
+                xRange={[20, 300]}
+                yRange={[0, 100]}
+                xTicks={[
+                  { value: 20, label: '20 kg' },
+                  { value: 160, label: '160' },
+                  { value: 300, label: '300 kg' },
+                ]}
+                yTicks={[
+                  { value: 0, label: '0' },
+                  { value: 50, label: '50' },
+                  { value: 100, label: '100 kW' },
+                ]}
+                xUnit="Mass (kg)"
+                yUnit="kW"
+                cursor={{
+                  x: humanMassKg,
+                  y: Math.min(100, airDroneHoverKw),
+                  label: `${humanMassKg} kg · ${airDroneHoverKw.toFixed(1)} kW`,
+                }}
+                heightClass="h-32"
+              />
             </>
           )}
 

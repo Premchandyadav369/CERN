@@ -20,12 +20,13 @@ export const CitationDrawer: React.FC = () => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
-        handleClose();
+        setIsOpen(false);
+        setActiveId(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, setIsOpen, setActiveId]);
 
   if (!isOpen || !activeId) return null;
 

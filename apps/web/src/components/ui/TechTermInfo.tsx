@@ -1,10 +1,26 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { useGlobalStore } from '@/lib/store';
 import { playTemPadClick } from '@/lib/sonifier';
 import { Info, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+
+const DEFAULT_TERM_IDS = ['luminosity', 'magnetic_rigidity', 'invariant_mass'];
+const DOMAIN_TERM_CONTEXTS = new Set([
+  'vis_viva',
+  'hohmann_dv',
+  'tsiolkovsky',
+  'transit_depth',
+  'chapman_ferraro',
+  'ph_henderson',
+  'arrhenius_ea',
+  'nernst_cell',
+  'carnot_eff',
+  'bandgap_ev',
+  'q_fusion',
+  'navier_stokes',
+]);
 
 export interface TechTermEntry {
   id: string;
@@ -408,6 +424,76 @@ export const TECH_TERMS: Record<string, TechTermEntry> = {
     tex: 'P_{\\text{ram}} = n_p m_p v^2, \\qquad r_{\\text{mp}} \\propto P_{\\text{ram}}^{-1/6}',
     cernUse: 'Forecasts when NASA DONKI Halo CMEs compress Earth’s magnetosphere inside geostationary satellites (6.6 R⊕).',
   },
+  ph_henderson: {
+    id: 'ph_henderson',
+    term: 'Henderson-Hasselbalch Buffer pH',
+    symbol: 'pH',
+    units: 'log scale',
+    eli5: 'How acidic or soapy a liquid is—and why buffers lock pH nearly flat around pKa until neutralization overwhelms them.',
+    definition: 'Relates weak-acid pH to acid dissociation constant pKa and conjugate base-to-acid molar ratio.',
+    tex: '\\text{pH} = \\text{p}K_a + \\log_{10}\\!\\left(\\frac{[\\text{A}^-]}{[\\text{HA}]}\\right)',
+    cernUse: 'Governs blood carbonate homeostasis, ocean acidification, and titrimetric equivalence curves.',
+  },
+  arrhenius_ea: {
+    id: 'arrhenius_ea',
+    term: 'Arrhenius Activation Barrier',
+    symbol: 'k(T)',
+    units: 's⁻¹ / kJ/mol',
+    eli5: 'Chemical reactions climb an energy hill Ea; warming speeds molecules up, while catalysts dig a tunnel through the hill!',
+    definition: 'Exponential rate constant dependence on temperature T and activation energy Ea.',
+    tex: 'k = A\\,e^{-E_a/(R T)}',
+    cernUse: 'Sets reaction rates in Sabatier Mars fuel catalysis, enzyme chemistry, and polymer curing.',
+  },
+  nernst_cell: {
+    id: 'nernst_cell',
+    term: 'Nernst Electrochemical Potential',
+    symbol: 'E_cell',
+    units: 'V',
+    eli5: 'The electrical voltage push created whenever two metals compete for electrons across a salt bridge.',
+    definition: 'Relates real electrochemical cell EMF to standard electrode potential E° and reaction quotient Q.',
+    tex: 'E_{\\text{cell}} = E^\\circ_{\\text{cell}} - \\frac{RT}{nF}\\ln Q',
+    cernUse: 'Powers Li-ion battery voltage curves, hydrogen PEM fuel cells, and Mars MOXIE electrolysis.',
+  },
+  carnot_eff: {
+    id: 'carnot_eff',
+    term: 'Carnot Thermodynamic Limit',
+    symbol: 'η_max',
+    units: 'dimensionless',
+    eli5: 'No heat engine in the universe—even an ideal lossless one—can convert 100% of heat into work without rejecting waste heat.',
+    definition: 'Maximum theoretical efficiency between hot reservoir T_H and cold sink T_C.',
+    tex: '\\eta_{\\text{Carnot}} = 1 - \\frac{T_C}{T_H}',
+    cernUse: 'Bounds nuclear reactor turbines, Stirling radioisotope generators, and Dyson swarm radiators.',
+  },
+  bandgap_ev: {
+    id: 'bandgap_ev',
+    term: 'Semiconductor Bandgap & LED Photon',
+    symbol: 'E_g',
+    units: 'eV',
+    eli5: 'The energy cliff an electron leaps across inside a silicon or gallium nitride crystal to emit a pure colored photon!',
+    definition: 'Forbidden electronic energy gap separating valence and conduction bands, fixing λ = hc / E_g.',
+    tex: '\\lambda\\;[\\text{nm}] \\approx \\frac{1239.84}{E_g\\;[\\text{eV}]}',
+    cernUse: 'Distinguishes IR/Si solar cells (1.12 eV) from high-voltage GaN (3.4 eV) and deep-UV LEDs.',
+  },
+  q_fusion: {
+    id: 'q_fusion',
+    term: 'Fusion Gain & Lawson Triple Product',
+    symbol: 'Q',
+    units: 'm⁻³ keV s',
+    eli5: 'Getting more energy out of a burning plasma than the lasers or heaters put in requires high density, heat, and trapping time together.',
+    definition: 'Lawson criterion n·T·τ_E threshold needed for D-T fusion alpha self-heating to outpace radiation and transport losses.',
+    tex: 'Q = \\frac{P_{\\text{fus}}}{P_{\\text{aux}}}, \\qquad n\\,T\\,\\tau_E \\gtrsim 3\\times 10^{21}\\text{ keV}\\cdot\\text{s}/\\text{m}^3',
+    cernUse: 'Defines the Q >= 10 ITER tokamak milestone and magnetic-confinement energy balance.',
+  },
+  navier_stokes: {
+    id: 'navier_stokes',
+    term: 'Navier-Stokes Vortex Shedding & Reynolds Number',
+    symbol: 'Re',
+    units: 'dimensionless',
+    eli5: 'Smooth honey flow vs swirling river rapids: Reynolds number tells whether fluid glides smoothly or spins off rhythmic vortices!',
+    definition: 'Incompressible momentum balance linking inertial advection against viscous shear diffusion.',
+    tex: '\\rho\\!\\left(\\frac{\\partial\\mathbf{u}}{\\partial t} + \\mathbf{u}\\cdot\\nabla\\mathbf{u}\\right) = -\\nabla p + \\mu\\nabla^2\\mathbf{u}',
+    cernUse: 'Remains an unsolved $1M Clay Millennium regularity problem while powering CFD wind-tunnel & atmospheric models.',
+  },
 };
 
 export const MODULE_TERM_MAP: Record<string, string[]> = {
@@ -456,6 +542,30 @@ export const MODULE_TERM_MAP: Record<string, string[]> = {
   'page-open-data': ['invariant_mass', 'pseudorapidity', 'transverse_momentum', 'asimov_sigma'],
   'page-projects': ['luminosity', 'synchrotron_rad', 'isolde_mass', 'plasma_wakefield', 'cast_primakoff'],
   'page-methodology': ['luminosity', 'magnetic_rigidity', 'asimov_sigma', 'lambda_vacuum', 'bethe_bloch'],
+  'page-future-tech': ['carnot_eff', 'tsiolkovsky', 'vis_viva', 'q_fusion', 'nb3sn'],
+  'page-frontiers': ['lambda_vacuum', 'navier_stokes', 'cast_primakoff', 'ewsb_vev'],
+  'page-research': ['luminosity', 'alpha_g', 'nb3sn', 'wilson_rk', 'chapman_ferraro'],
+  'page-challenges': ['magnetic_rigidity', 'l1_trigger', 'asimov_sigma', 'tsiolkovsky'],
+  'core-physics': ['courant_snyder', 'carnot_eff', 'bandgap_ev', 'magnetic_rigidity'],
+  'chemistry-lab': ['ph_henderson', 'arrhenius_ea', 'nernst_cell'],
+  'periodic-table': ['isolde_mass', 'k_edge', 'bandgap_ev'],
+  'create-element': ['isolde_mass', 'bethe_bloch', 'q_fusion'],
+  'stark-arc-reactor': ['q_fusion', 'nb3sn', 'cryo_he2', 'carnot_eff'],
+  'mcu-avengers': ['nb3sn', 'bethe_bloch', 'lambda_vacuum', 'displaced_llp'],
+  'dc-universe': ['vis_viva', 'cherenkov', 'navier_stokes', 'tsiolkovsky'],
+  'rocket-aero': ['tsiolkovsky', 'hohmann_dv', 'vis_viva', 'navier_stokes'],
+  'universe-laws': ['vis_viva', 'transit_depth', 'chapman_ferraro', 'hohmann_dv'],
+  'space-missions': ['hohmann_dv', 'vis_viva', 'tsiolkovsky', 'carnot_eff'],
+  'planetary-survival': ['ph_henderson', 'arrhenius_ea', 'nernst_cell', 'carnot_eff'],
+  'cern-frontiers': ['wilson_rk', 'cast_primakoff', 'displaced_llp', 'pmns'],
+  'cern-partners': ['luminosity', 'courant_snyder', 'isolde_mass', 'pmns'],
+  'quantum-nuclear': ['q_fusion', 'ewsb_vev', 'lambda_vacuum', 'isolde_mass'],
+  'unsolved-frontiers': ['lambda_vacuum', 'navier_stokes', 'cast_primakoff', 'ewsb_vev'],
+  'waves-earth': ['navier_stokes', 'feynman_amp', 'cherenkov'],
+  'physics-playground': ['magnetic_rigidity', 'vis_viva', 'courant_snyder'],
+  'event-player': ['invariant_mass', 'transverse_momentum', 'l1_trigger', 'asimov_sigma'],
+  'mission-exam': ['luminosity', 'magnetic_rigidity', 'asimov_sigma', 'invariant_mass'],
+  'applied-frontier': ['bethe_bloch', 'cryo_he2', 'k_edge', 'q_fusion'],
 };
 
 interface TechnicalTermDeckProps {
@@ -470,8 +580,8 @@ export const TechnicalTermDeck: React.FC<TechnicalTermDeckProps> = ({
   className = '',
 }) => {
   const eli5Mode = useGlobalStore((s) => s.eli5Mode);
-  const termIds = MODULE_TERM_MAP[contextId] || ['luminosity', 'magnetic_rigidity', 'invariant_mass'];
-  const entries = termIds.map((id) => TECH_TERMS[id]).filter(Boolean);
+  const termIds = useMemo(() => MODULE_TERM_MAP[contextId] || DEFAULT_TERM_IDS, [contextId]);
+  const entries = useMemo(() => termIds.map((id) => TECH_TERMS[id]).filter(Boolean), [termIds]);
 
   const [selectedId, setSelectedId] = useState<string>(entries[0]?.id || '');
   const [showAll, setShowAll] = useState<boolean>(false);
@@ -593,8 +703,8 @@ export const TechnicalTermDeck: React.FC<TechnicalTermDeckProps> = ({
             )}
 
             <div className="text-[11px] text-emerald-400 font-bold">
-              {['vis_viva', 'hohmann_dv', 'tsiolkovsky', 'transit_depth', 'chapman_ferraro'].includes(card.id)
-                ? 'Mission Context:'
+              {DOMAIN_TERM_CONTEXTS.has(card.id)
+                ? 'Domain Context:'
                 : 'CERN Context:'}{' '}
               <span className="text-text-secondary font-normal">{card.cernUse}</span>
             </div>

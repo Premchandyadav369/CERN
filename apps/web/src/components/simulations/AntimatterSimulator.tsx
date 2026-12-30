@@ -389,7 +389,7 @@ export function AntimatterSimulator() {
       cancelAnimationFrame(frameId);
       stopVis();
     };
-  }, [rampProgress, annihilations, gravityRatio, reduceMotion]);
+  }, [rampProgress, annihilations, gravityRatio, deltaB_uT, reduceMotion]);
 
   // Statistical Reconstruction of a_g / g
   const totalAnnihilations = annihilations.length;

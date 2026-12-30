@@ -145,6 +145,19 @@ function SimulationsContent() {
     }
   }, [searchParams]);
 
+  const EXTRA_MODULE_LABELS: Record<string, string> = {
+    'tva-timeline': 'Electroweak Vacuum Stability (RGE)',
+    'tva-intake': 'Trigger Intake Buffer Simulator',
+    'arc-magnet': '16 T Superconducting Quench Lab',
+    'quantum-zoom': 'Quantum Scale Zoom (10²⁶ → 10⁻³⁵ m)',
+    'mirror-dimensions': 'Calabi-Yau Extra Dimensions (3D)',
+    'displaced-vertex': 'Displaced LLP Vertex Finder',
+    'monopole-arena': 'MoEDAL Dirac Monopole Chamber',
+    'bifrost-rays': 'Heavy-Ion Centrality & Flow',
+    cosmic: 'Big Bang to 10⁻¹² s Thermal Timeline',
+    'dark-matter': 'CAST / ADMX Axion Haloscope',
+  };
+
   const tabs = [
     { id: 'lhc', category: 'colliders' as SimCategory, label: 'LHC Dynamics', icon: Zap, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
     { id: 'lhc-fill', category: 'colliders' as SimCategory, label: 'LHC 24h Fill Control', icon: Clock, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
@@ -309,10 +322,10 @@ function SimulationsContent() {
                 key={cat.id}
                 type="button"
                 onClick={() => handleCategoryChange(cat.id)}
-                className={`px-3 py-1.5 border-2 border-black font-mono font-medium text-xs cursor-pointer transition-colors duration-150 ${
+                className={`px-3 py-1.5 border-2 border-black font-mono text-xs cursor-pointer ${
                   active
-                    ? 'bg-cern-cyan text-black font-semibold shadow-[2px_2px_0px_#000]'
-                    : 'bg-canvas-sub text-text-secondary hover:text-white'
+                    ? 'bg-[#00E5FF] !text-[#000000] font-bold shadow-[2px_2px_0px_#000]'
+                    : 'bg-[#0A0F1A] !text-slate-200 hover:!text-white hover:bg-[#131C2E] font-medium'
                 }`}
               >
                 {cat.label}
@@ -340,11 +353,11 @@ function SimulationsContent() {
           </select>
         </div>
 
-        {/* Single-Row Horizontally Scrollable Accessible Tablist */}
+        {/* Responsive Wrapping Accessible Tablist (zero clipped right-edge labels) */}
         <div
           role="tablist"
           aria-label="CERN Simulation Modules"
-          className="hidden sm:flex cern-tablist-scroller flex-nowrap items-center gap-2 pb-2 overflow-x-auto text-xs font-mono"
+          className="hidden sm:flex flex-wrap items-center gap-2 pb-1 text-xs font-mono"
         >
           {visibleTabs.map((tab) => {
             const Icon = tab.icon;
@@ -382,13 +395,14 @@ function SimulationsContent() {
       {/* Active Simulator Frame Header */}
       {(() => {
         const curTab = tabs.find((t) => t.id === activeTab);
+        const curTitle = curTab?.label || EXTRA_MODULE_LABELS[activeTab] || activeTab.toUpperCase();
         const curIdx = tabs.findIndex((t) => t.id === activeTab);
         return (
           <div className="px-3.5 py-2 bg-canvas-sub border-2 border-black shadow-[3px_3px_0px_#000] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
             <div className="flex items-center gap-2 text-white">
               <span className="w-2 h-2 bg-cern-cyan inline-block" aria-hidden="true" />
               <span className="font-semibold">
-                {curTab ? curTab.label : activeTab.toUpperCase()}
+                {curTitle}
               </span>
               {curIdx >= 0 && (
                 <span className="text-text-muted tabular-nums">
@@ -492,7 +506,9 @@ function SimulationsContent() {
                   Lab <strong className="text-white">{idx + 1}</strong> of {tabs.length}
                 </span>
               ) : (
-                <span className="text-cern-cyan">MCU Sub-Module Deep Link</span>
+                <span className="text-cern-cyan">
+                  {EXTRA_MODULE_LABELS[activeTab] || 'Special Sub-Module View'}
+                </span>
               )}
               <Link
                 href="/challenges"
@@ -520,7 +536,7 @@ function SimulationsContent() {
       {/* Per-Module Technical Term Info Cards */}
       <TechnicalTermDeck
         contextId={activeTab}
-        heading={`${tabs.find((t) => t.id === activeTab)?.label || 'Simulator'} — Technical Terms & Symbol Info Cards`}
+        heading={`${tabs.find((t) => t.id === activeTab)?.label || EXTRA_MODULE_LABELS[activeTab] || 'Simulator'} — Technical Terms & Symbol Info Cards`}
       />
     </div>
   );

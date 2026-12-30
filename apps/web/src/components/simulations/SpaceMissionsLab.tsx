@@ -413,7 +413,7 @@ export const SpaceMissionsLab: React.FC = () => {
       cancelAnimationFrame(raf);
       stopVis();
     };
-  }, [subTab, isPlaying, reduceMotion, porkTarget, departOffsetD, flightDays, porkchop, artemis, rdv, radialDropKm, oneill, cylRadiusM, cylRpm, jwst, layersActive, dyson, swarmPct, planetId, greenhouseTau]);
+  }, [subTab, isPlaying, reduceMotion, porkTarget, departOffsetD, flightDays, porkchop, artemis, lunarAltM, lunarThrustKn, rdv, radialDropKm, phaseLagDeg, oneill, cylRadiusM, cylRpm, jwst, layersActive, cryoPowerPct, sunPitchDeg, dyson, swarmPct, planetId, greenhouseTau, albedo]);
 
   return (
     <div className="space-y-5">

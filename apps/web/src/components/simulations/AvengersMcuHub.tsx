@@ -204,19 +204,21 @@ export const AvengersMcuHub: React.FC = () => {
       for (let i = 0; i <= 25; i++) {
         const pct = i * 4;
         const recKj = (kineticEnergyJ * (1 - pct / 100)) / 1000;
-        const maxKj = Math.max(1, kineticEnergyJ / 1000);
+        const maxKj = Math.max(0.001, kineticEnergyJ / 1000);
         const x = 14 + (pct / 100) * 252;
         const y = 84 - Math.min(72, (recKj / maxKj) * 72);
         pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
       }
       return {
         title: 'Recoil Kinetic Energy vs Damping %',
-        legend: 'Recoil (kJ)',
+        legend: `${(recoilEnergyJ / 1000).toFixed(2)} kJ`,
         path: pts.join(' '),
         dotX: 14 + (absorptionPct / 100) * 252,
         dotY: 84 - Math.min(72, (recoilEnergyJ / Math.max(1, kineticEnergyJ)) * 72),
         thresholdX: 14 + 0.9 * 252,
         thresholdLabel: '90% Vib.',
+        xLabels: ['0%', '50%', '100% Damp'] as [string, string, string],
+        yLabels: ['0', '50%', '100% KE'] as [string, string, string],
       };
     }
     if (tab === 'thor-lightning') {
@@ -230,12 +232,14 @@ export const AvengersMcuHub: React.FC = () => {
       const threshV = gapMeters * 3.0;
       return {
         title: `Electric Field vs Arc Voltage (d = ${gapMeters} m)`,
-        legend: 'E = V/d (MV/m)',
+        legend: `${electricFieldMvM.toFixed(2)} MV/m`,
         path: pts.join(' '),
         dotX: 14 + ((arcVoltageMv - 20) / 280) * 252,
         dotY: 84 - Math.min(72, (electricFieldMvM / 12) * 72),
         thresholdX: threshV >= 20 && threshV <= 300 ? 14 + ((threshV - 20) / 280) * 252 : null,
         thresholdLabel: '3 MV/m',
+        xLabels: ['20 MV', '160', '300 MV'] as [string, string, string],
+        yLabels: ['0', '6', '12 MV/m'] as [string, string, string],
       };
     }
     // Hulk Gamma: Pair-production probability turn-on above 1.022 MeV
@@ -249,12 +253,14 @@ export const AvengersMcuHub: React.FC = () => {
     const curProb = photonEnergyMev < 1.022 ? 0.03 : 0.08 + 0.92 * (1 - Math.exp(-(photonEnergyMev - 1.022) / 1.4));
     return {
       title: 'QED Pair-Production Cross-Section vs Eγ',
-      legend: 'e⁻e⁺ Yield',
+      legend: `${photonEnergyMev.toFixed(2)} MeV`,
       path: pts.join(' '),
       dotX: 14 + ((photonEnergyMev - 0.2) / 4.8) * 252,
       dotY: 84 - curProb * 70,
       thresholdX: 14 + ((1.022 - 0.2) / 4.8) * 252,
       thresholdLabel: '1.022 MeV',
+      xLabels: ['0.2 MeV', '2.6', '5.0 MeV'] as [string, string, string],
+      yLabels: ['0%', '50%', '100%'] as [string, string, string],
     };
   }, [tab, kineticEnergyJ, absorptionPct, recoilEnergyJ, gapMeters, arcVoltageMv, electricFieldMvM, photonEnergyMev]);
 
@@ -777,6 +783,7 @@ export const AvengersMcuHub: React.FC = () => {
   return (
     <div className="space-y-5">
       <Eli5Card
+        betContextId="mcu-avengers"
         title="Avengers & MCU Tech Tested Against Real CERN Physics"
         analogy="Stark Industries is separate in its own hub—and here every OTHER Avengers & MCU superpower (Captain America's Vibranium Shield, Thor's Lightning, Hulk's Gamma Rays, Ant-Man's Quantum Realm, Doctor Strange, Spider-Verse, TVA & Magneto) is simulated on the exact same calibrated physics engine as our LHC & Detector labs!"
         keyPoints={[
@@ -1052,38 +1059,73 @@ export const AvengersMcuHub: React.FC = () => {
               </>
             )}
 
-            {/* Quantitative Live Response Curve SVG */}
+            {/* Calibrated Quantitative Live Response Curve SVG */}
             <div className="p-2.5 bg-canvas-sub border border-black space-y-1.5">
-              <div className="flex items-center justify-between text-[10px] font-mono text-text-muted">
-                <span>{curveSvg.title}</span>
-                <span className="text-cern-cyan">{curveSvg.legend}</span>
+              <div className="flex items-center justify-between text-[10px] font-mono">
+                <span className="text-text-secondary font-semibold truncate">{curveSvg.title}</span>
+                <span className="text-cern-cyan font-bold shrink-0">{curveSvg.legend}</span>
               </div>
-              <svg viewBox="0 0 280 96" className="w-full h-24 bg-[#040812] border border-black">
-                {curveSvg.thresholdX !== null && (
-                  <>
-                    <line
-                      x1={curveSvg.thresholdX}
-                      y1={8}
-                      x2={curveSvg.thresholdX}
-                      y2={88}
-                      stroke="#FF0055"
-                      strokeWidth="1"
-                      strokeDasharray="3 3"
-                    />
-                    <text
-                      x={curveSvg.thresholdX > 195 ? curveSvg.thresholdX - 4 : curveSvg.thresholdX + 4}
-                      y={17}
-                      textAnchor={curveSvg.thresholdX > 195 ? 'end' : 'start'}
-                      fill="#FF0055"
-                      fontSize="8"
-                      fontFamily="monospace"
-                    >
-                      {curveSvg.thresholdLabel}
-                    </text>
-                  </>
-                )}
-                <path d={curveSvg.path} fill="none" stroke="#00E5FF" strokeWidth="2.2" />
-                <circle cx={curveSvg.dotX} cy={curveSvg.dotY} r="4.5" fill="#FFE600" stroke="#000" strokeWidth="1.2" />
+              <svg viewBox="0 0 318 112" className="w-full h-32 bg-[#030712] border border-black block">
+                <defs>
+                  <linearGradient id="avengers-chart-fill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.30" />
+                    <stop offset="100%" stopColor="#00E5FF" stopOpacity="0.02" />
+                  </linearGradient>
+                </defs>
+                {[
+                  { y: 12, label: curveSvg.yLabels[2] },
+                  { y: 48, label: curveSvg.yLabels[1] },
+                  { y: 84, label: curveSvg.yLabels[0] },
+                ].map((tk) => (
+                  <g key={tk.y}>
+                    <line x1={44} y1={tk.y} x2={296} y2={tk.y} stroke="rgba(148,163,184,0.14)" strokeWidth="0.8" />
+                    <text x={40} y={tk.y + 3} textAnchor="end" fill="#94A3B8" fontSize="7.5" fontFamily="monospace">{tk.label}</text>
+                  </g>
+                ))}
+                {[
+                  { x: 44, label: curveSvg.xLabels[0], anchor: 'start' as const },
+                  { x: 170, label: curveSvg.xLabels[1], anchor: 'middle' as const },
+                  { x: 296, label: curveSvg.xLabels[2], anchor: 'end' as const },
+                ].map((tk) => (
+                  <g key={tk.x}>
+                    <line x1={tk.x} y1={12} x2={tk.x} y2={84} stroke="rgba(148,163,184,0.12)" strokeWidth="0.8" />
+                    <text x={tk.x} y={98} textAnchor={tk.anchor} fill="#94A3B8" fontSize="7.5" fontFamily="monospace">{tk.label}</text>
+                  </g>
+                ))}
+                <rect x={44} y={12} width={252} height={72} fill="none" stroke="rgba(0,229,255,0.35)" strokeWidth="1" />
+                <g transform="translate(30, 0)">
+                  <path d={`${curveSvg.path} L 266 84 L 14 84 Z`} fill="url(#avengers-chart-fill)" />
+                  {curveSvg.thresholdX !== null && (
+                    <>
+                      <line
+                        x1={curveSvg.thresholdX}
+                        y1={12}
+                        x2={curveSvg.thresholdX}
+                        y2={84}
+                        stroke="#FF0055"
+                        strokeWidth="1"
+                        strokeDasharray="3 3"
+                      />
+                      <text
+                        x={curveSvg.thresholdX > 195 ? curveSvg.thresholdX - 4 : curveSvg.thresholdX + 4}
+                        y={21}
+                        textAnchor={curveSvg.thresholdX > 195 ? 'end' : 'start'}
+                        fill="#FF0055"
+                        fontSize="7.5"
+                        fontFamily="monospace"
+                        stroke="#030712"
+                        strokeWidth="2.5"
+                        paintOrder="stroke"
+                      >
+                        {curveSvg.thresholdLabel}
+                      </text>
+                    </>
+                  )}
+                  <line x1={curveSvg.dotX} y1={12} x2={curveSvg.dotX} y2={84} stroke="rgba(255,230,0,0.32)" strokeWidth="0.9" strokeDasharray="2 2" />
+                  <path d={curveSvg.path} fill="none" stroke="#00E5FF" strokeWidth="2.1" strokeLinecap="round" />
+                  <circle cx={curveSvg.dotX} cy={curveSvg.dotY} r="6" fill="rgba(255,230,0,0.22)" />
+                  <circle cx={curveSvg.dotX} cy={curveSvg.dotY} r="3.8" fill="#FFE600" stroke="#000" strokeWidth="1.2" />
+                </g>
               </svg>
             </div>
 

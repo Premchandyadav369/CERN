@@ -801,6 +801,7 @@ export const ChemistryAdvancedPanels: React.FC<{
     <div className="space-y-6">
       {subTab === 'le-chatelier' && (
         <Eli5Card
+          betContextId="chemistry-lab"
           title="ELI5: Le Chatelier’s Principle — How Molecules Push Back Against Stress"
           analogy="An equilibrium vessel hates being pushed around! Pump in extra reactant molecules or squeeze the gas pressure tighter, and the reaction shifts toward whichever side relieves that crowding; heat an endothermic flask up, and it eats the extra heat by flipping color!"
           whatToTry="Click the Left or Right side of the glass equilibrium vessel to inject spikes, or flip Temperature & Pressure!"
@@ -808,6 +809,7 @@ export const ChemistryAdvancedPanels: React.FC<{
       )}
       {subTab === 'colligative-phase' && (
         <Eli5Card
+          betContextId="chemistry-lab"
           title="ELI5: Why Dry Ice Vanishes Without Melting & Why Road Salt Melts Winter Ice"
           analogy="Whether matter sits solid, liquid, gas, or weird Supercritical Fluid depends on the tug-of-war between heat jiggling molecules apart and pressure squishing them together. Stirring salt ions into water gets in the way of freezing crystals so ice melts colder—and boils hotter!"
           whatToTry="Click & drag directly across the Phase Map into the purple SUPERCRITICAL zone above 647K / 221 bar!"
@@ -815,6 +817,7 @@ export const ChemistryAdvancedPanels: React.FC<{
       )}
       {subTab === 'spectroscopy-flame' && (
         <Eli5Card
+          betContextId="chemistry-lab"
           title="ELI5: Fireworks Flame Colors & Measuring Dye Darkness With Lasers"
           analogy="Each element’s electrons only hop between fixed quantum stair steps—so burning Copper flashes emerald-green photons while Sodium glows streetlamp yellow! Next door, shooting a laser through colored water shows Beer-Lambert’s Law: doubling molecules or cuvette width absorbs exponentially more beam light."
           whatToTry="Click the Bunsen Burner on the left to test metals, or click the right side to tune laser wavelength!"
@@ -822,6 +825,7 @@ export const ChemistryAdvancedPanels: React.FC<{
       )}
       {subTab === 'organic-functional' && (
         <Eli5Card
+          betContextId="chemistry-lab"
           title="ELI5: Organic Carbon Backbones & How One Tiny Atom Group Changes Everything"
           analogy="Carbon chains form the skeleton of fuels, sugars, bananas, and medicines. Snapping just one –OH or –COOH functional badge onto a carbon skeleton turns flammable ethane gas into drinkable liquid alcohol or sour kitchen vinegar!"
           whatToTry="Click the molecule canvas to swap –OH / –COOH / –NH₂ / –Cl groups and watch boiling point jump!"

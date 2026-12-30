@@ -159,7 +159,7 @@ export const DcUniverseHub: React.FC = () => {
         </div>
       </div>
 
-      <Eli5Card title={`ELI5: ${activeMeta.hero} — ${activeMeta.label}`} analogy={activeMeta.analogy} citationLabel={`${activeMeta.hero} · Real-Physics Analogue (@cern-x/sim-core/dcUniverse)`} />
+      <Eli5Card betContextId="dc-universe" title={`ELI5: ${activeMeta.hero} — ${activeMeta.label}`} analogy={activeMeta.analogy} citationLabel={`${activeMeta.hero} · Real-Physics Analogue (@cern-x/sim-core/dcUniverse)`} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-5 p-4 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-4">

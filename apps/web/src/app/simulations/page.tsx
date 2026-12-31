@@ -45,6 +45,9 @@ import {
   Search,
   X,
   Bot,
+  Columns2,
+  Star,
+  Shuffle,
 } from 'lucide-react';
 
 const SimLoading = () => (
@@ -126,6 +129,9 @@ function SimulationsContent() {
   const searchParams = useSearchParams();
   const initialModule = searchParams.get('module') || 'lhc';
   const [activeTab, setActiveTab] = useState<string>(initialModule);
+  const [secondaryTab, setSecondaryTab] = useState<string>('fcc');
+  const [splitView, setSplitView] = useState<boolean>(false);
+  const [pinnedLabs, setPinnedLabs] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<SimCategory>('all');
   const [labQuery, setLabQuery] = useState<string>('');
   const [showLabGrid, setShowLabGrid] = useState<boolean>(true);
@@ -133,8 +139,45 @@ function SimulationsContent() {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const openAiWithPrompt = useGlobalStore((s) => s.openAiWithPrompt);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const activeTabRef = useRef<string>(activeTab);
   activeTabRef.current = activeTab;
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem('parton-pinned-sims-v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setPinnedLabs(parsed.filter((x): x is string => typeof x === 'string'));
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === '/' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA' &&
+        document.activeElement?.tagName !== 'SELECT'
+      ) {
+        e.preventDefault();
+        window.requestAnimationFrame(() => searchInputRef.current?.focus());
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const togglePinLab = (id: string) => {
+    setPinnedLabs((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev].slice(0, 8);
+      try {
+        window.localStorage.setItem('parton-pinned-sims-v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -251,6 +294,66 @@ function SimulationsContent() {
     }
   };
 
+  const renderModuleComponent = (modId: string) => {
+    switch (modId) {
+      case 'lhc': return <LhcSimulator />;
+      case 'lhc-fill': return <LhcFillCockpitSimulator />;
+      case 'collision-director': return <LiveCollisionDirector />;
+      case 'race': return <ParticleRaceSimulator />;
+      case 'optics': return <BeamOpticsSandbox />;
+      case 'core-physics': return <CorePhysicsLab />;
+      case 'antimatter': return <AntimatterSimulator />;
+      case 'awake': return <AwakeSimulator />;
+      case 'alice': return <AliceFlowSimulator />;
+      case 'lhcb': return <LhcbDecaySimulator />;
+      case 'crab': return <CrabCavitySimulator />;
+      case 'fcc': return <FccSimulator />;
+      case 'tva-timeline': return <TvaTimelineSimulator />;
+      case 'tva-intake': return <TvaIntakeDeskSimulator />;
+      case 'arc-magnet': return <ArcMagnetSimulator />;
+      case 'stark-arc-reactor': return <StarkArcReactorLab />;
+      case 'mcu-avengers': return <AvengersMcuHub />;
+      case 'dc-universe': return <DcUniverseHub />;
+      case 'quantum-zoom': return <QuantumScaleZoomSimulator />;
+      case 'mirror-dimensions': return <MirrorDimensionLab />;
+      case 'displaced-vertex': return <SpiderVertexLab />;
+      case 'monopole-arena': return <MonopoleArenaSimulator />;
+      case 'bifrost-rays': return <BifrostHeavyIonSimulator />;
+      case 'neutrinos': return <NeutrinoOscillationSimulator />;
+      case 'feynman': return <FeynmanLab />;
+      case 'sm-3d': return <StandardModelLab />;
+      case 'isolde': return <IsoldeSimulator />;
+      case 'rich-medipix': return <MedipixRichSimulator />;
+      case 'cloud-chamber': return <CloudChamberSimulator />;
+      case 'higgs-ewsb': return <HiggsMechanismSimulator />;
+      case 'cosmic': return <CosmicHistoryLab />;
+      case 'solar-system': return <SolarSystemLab />;
+      case 'universe-laws': return <UniverseLawsLab />;
+      case 'rocket-aero': return <RocketAeroLab />;
+      case 'cern-frontiers': return <CernFrontiersLab />;
+      case 'cern-partners': return <CernPartnersLab />;
+      case 'unsolved-frontiers': return <UnsolvedFrontiersLab />;
+      case 'applied-frontier': return <AppliedFrontierLab />;
+      case 'quantum-nuclear': return <QuantumNuclearLab />;
+      case 'space-missions': return <SpaceMissionsLab />;
+      case 'planetary-survival': return <PlanetarySurvivalLab />;
+      case 'waves-earth': return <WavesChaosEarthLab />;
+      case 'physics-playground': return <PlaygroundSandboxLab />;
+      case 'event-player': return <CollisionEventPlayer />;
+      case 'mission-exam': return <PhysicsChallengesArena />;
+      case 'dark-matter': return <DarkMatterHaloscope />;
+      case 'bragg-peak': return <BraggPeakSimulator />;
+      case 'materials': return <DetectorMaterialViewer />;
+      case 'periodic-table': return <PeriodicTableLab />;
+      case 'create-element': return <CreateNewElementLab />;
+      case 'chemistry-lab': return <ChemistrySuiteLab />;
+      case 'trigger': return <TriggerLab />;
+      case 'discovery': return <DiscoveryExercise />;
+      case 'literature': return <ScienceLiteratureBridge />;
+      default: return <LhcSimulator />;
+    }
+  };
+
   return (
     <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-6">
       {/* Header */}
@@ -351,6 +454,7 @@ function SimulationsContent() {
             <div className="relative flex-1 sm:w-64">
               <Search className="w-3.5 h-3.5 text-cern-cyan absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                ref={searchInputRef}
                 type="text"
                 value={labQuery}
                 onChange={(e) => {
@@ -362,7 +466,7 @@ function SimulationsContent() {
                     handleTabChange(visibleTabs[0].id);
                   }
                 }}
-                placeholder="Search 44 labs (e.g. Mars, Fusion)..."
+                placeholder="Search 44 labs (/ shortcut)..."
                 aria-label="Search 44 simulation modules by keyword"
                 className="w-full pl-8 pr-7 py-1.5 bg-[#0A0F1A] border-2 border-black text-white font-mono text-xs focus:outline-none focus:border-cern-cyan"
               />
@@ -379,6 +483,19 @@ function SimulationsContent() {
             </div>
             <button
               type="button"
+              onClick={() => {
+                const others = tabs.filter((t) => t.id !== activeTab);
+                const pick = others[Math.floor(Math.random() * others.length)];
+                if (pick) handleTabChange(pick.id);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-300 hover:bg-amber-400 text-black border-2 border-black font-mono text-[11px] font-bold cursor-pointer shrink-0"
+              title="Jump to a random PARTON physics, chemistry, or space lab"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Random</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowLabGrid((v) => !v)}
               aria-expanded={showLabGrid}
               className="hidden sm:inline-flex items-center px-2.5 py-1.5 bg-[#0A0F1A] hover:bg-[#131C2E] text-text-secondary hover:text-white border-2 border-black font-mono text-[11px] font-bold cursor-pointer shrink-0"
@@ -387,6 +504,33 @@ function SimulationsContent() {
             </button>
           </div>
         </div>
+
+        {/* Pinned Favorite Labs Strip */}
+        {pinnedLabs.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#0D1628] border border-amber-300/40 font-mono text-[11px]">
+            <span className="text-amber-300 font-bold flex items-center gap-1 mr-1">
+              <Star className="w-3 h-3 fill-amber-300" /> Pinned:
+            </span>
+            {pinnedLabs.map((pid) => {
+              const meta = tabs.find((t) => t.id === pid);
+              if (!meta) return null;
+              return (
+                <button
+                  key={pid}
+                  type="button"
+                  onClick={() => handleTabChange(pid)}
+                  className={`px-2 py-0.5 border border-black cursor-pointer ${
+                    activeTab === pid
+                      ? 'bg-amber-300 text-black font-bold'
+                      : 'bg-canvas-surface text-white hover:border-amber-300'
+                  }`}
+                >
+                  {meta.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Mobile 1-Tap Lab Picker (visible on narrow phones < 640px) */}
         <div className="sm:hidden">
@@ -514,6 +658,34 @@ function SimulationsContent() {
               </div>
               <button
                 type="button"
+                onClick={() => togglePinLab(activeTab)}
+                aria-pressed={pinnedLabs.includes(activeTab)}
+                className={`px-2 py-1 border border-black font-bold flex items-center gap-1 cursor-pointer ${
+                  pinnedLabs.includes(activeTab)
+                    ? 'bg-amber-300 text-black'
+                    : 'bg-canvas-surface text-text-secondary hover:text-white'
+                }`}
+                title="Pin or unpin this lab to your quick bar"
+              >
+                <Star className={`w-3.5 h-3.5 ${pinnedLabs.includes(activeTab) ? 'fill-black' : ''}`} />
+                <span>{pinnedLabs.includes(activeTab) ? 'Pinned' : 'Pin'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSplitView((v) => !v)}
+                aria-pressed={splitView}
+                className={`px-2.5 py-1 border border-black font-bold flex items-center gap-1 cursor-pointer ${
+                  splitView
+                    ? 'bg-emerald-400 text-black'
+                    : 'bg-canvas-surface text-text-secondary hover:text-white'
+                }`}
+                title="Run two interactive simulators side by side"
+              >
+                <Columns2 className="w-3.5 h-3.5" />
+                <span>{splitView ? 'Exit Split' : 'Split View'}</span>
+              </button>
+              <button
+                type="button"
                 onClick={() =>
                   openAiWithPrompt(
                     `Explain the physics and run an interactive simulation summary for: ${curTitle} (active module: ${activeTab})`
@@ -530,69 +702,46 @@ function SimulationsContent() {
         );
       })()}
 
-      {/* Dynamically Lazy-Loaded Active Simulator Viewport */}
+      {/* Dynamically Lazy-Loaded Active Simulator Viewport (Single OR Dual Split View) */}
       <AnimatePresence mode="wait">
         <motion.div
-          key={activeTab}
+          key={`${activeTab}-${splitView ? 'split' : 'single'}`}
           initial={reduceMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         >
-          {activeTab === 'lhc' && <LhcSimulator />}
-          {activeTab === 'lhc-fill' && <LhcFillCockpitSimulator />}
-          {activeTab === 'collision-director' && <LiveCollisionDirector />}
-          {activeTab === 'race' && <ParticleRaceSimulator />}
-          {activeTab === 'optics' && <BeamOpticsSandbox />}
-          {activeTab === 'core-physics' && <CorePhysicsLab />}
-          {activeTab === 'antimatter' && <AntimatterSimulator />}
-          {activeTab === 'awake' && <AwakeSimulator />}
-          {activeTab === 'alice' && <AliceFlowSimulator />}
-          {activeTab === 'lhcb' && <LhcbDecaySimulator />}
-          {activeTab === 'crab' && <CrabCavitySimulator />}
-          {activeTab === 'fcc' && <FccSimulator />}
-          {activeTab === 'tva-timeline' && <TvaTimelineSimulator />}
-          {activeTab === 'tva-intake' && <TvaIntakeDeskSimulator />}
-          {activeTab === 'arc-magnet' && <ArcMagnetSimulator />}
-          {activeTab === 'stark-arc-reactor' && <StarkArcReactorLab />}
-          {activeTab === 'mcu-avengers' && <AvengersMcuHub />}
-          {activeTab === 'dc-universe' && <DcUniverseHub />}
-          {activeTab === 'quantum-zoom' && <QuantumScaleZoomSimulator />}
-          {activeTab === 'mirror-dimensions' && <MirrorDimensionLab />}
-          {activeTab === 'displaced-vertex' && <SpiderVertexLab />}
-          {activeTab === 'monopole-arena' && <MonopoleArenaSimulator />}
-          {activeTab === 'bifrost-rays' && <BifrostHeavyIonSimulator />}
-          {activeTab === 'neutrinos' && <NeutrinoOscillationSimulator />}
-          {activeTab === 'feynman' && <FeynmanLab />}
-          {activeTab === 'sm-3d' && <StandardModelLab />}
-          {activeTab === 'isolde' && <IsoldeSimulator />}
-          {activeTab === 'rich-medipix' && <MedipixRichSimulator />}
-          {activeTab === 'cloud-chamber' && <CloudChamberSimulator />}
-          {activeTab === 'higgs-ewsb' && <HiggsMechanismSimulator />}
-          {activeTab === 'cosmic' && <CosmicHistoryLab />}
-          {activeTab === 'solar-system' && <SolarSystemLab />}
-          {activeTab === 'universe-laws' && <UniverseLawsLab />}
-          {activeTab === 'rocket-aero' && <RocketAeroLab />}
-          {activeTab === 'cern-frontiers' && <CernFrontiersLab />}
-          {activeTab === 'cern-partners' && <CernPartnersLab />}
-          {activeTab === 'unsolved-frontiers' && <UnsolvedFrontiersLab />}
-          {activeTab === 'applied-frontier' && <AppliedFrontierLab />}
-          {activeTab === 'quantum-nuclear' && <QuantumNuclearLab />}
-          {activeTab === 'space-missions' && <SpaceMissionsLab />}
-          {activeTab === 'planetary-survival' && <PlanetarySurvivalLab />}
-          {activeTab === 'waves-earth' && <WavesChaosEarthLab />}
-          {activeTab === 'physics-playground' && <PlaygroundSandboxLab />}
-          {activeTab === 'event-player' && <CollisionEventPlayer />}
-          {activeTab === 'mission-exam' && <PhysicsChallengesArena />}
-          {activeTab === 'dark-matter' && <DarkMatterHaloscope />}
-          {activeTab === 'bragg-peak' && <BraggPeakSimulator />}
-          {activeTab === 'materials' && <DetectorMaterialViewer />}
-          {activeTab === 'periodic-table' && <PeriodicTableLab />}
-          {activeTab === 'create-element' && <CreateNewElementLab />}
-          {activeTab === 'chemistry-lab' && <ChemistrySuiteLab />}
-          {activeTab === 'trigger' && <TriggerLab />}
-          {activeTab === 'discovery' && <DiscoveryExercise />}
-          {activeTab === 'literature' && <ScienceLiteratureBridge />}
+          {splitView ? (
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+              <div className="space-y-2 min-w-0">
+                <div className="px-3 py-1.5 bg-canvas-surface border-2 border-cern-cyan flex items-center justify-between font-mono text-xs">
+                  <span className="text-cern-cyan font-bold">PANE A · {tabs.find((t) => t.id === activeTab)?.label || activeTab}</span>
+                  <span className="text-text-muted text-[10px]">Primary</span>
+                </div>
+                {renderModuleComponent(activeTab)}
+              </div>
+              <div className="space-y-2 min-w-0">
+                <div className="px-3 py-1.5 bg-canvas-surface border-2 border-emerald-400 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                  <span className="text-emerald-400 font-bold">PANE B · Live Compare</span>
+                  <select
+                    aria-label="Secondary comparison simulator"
+                    value={secondaryTab}
+                    onChange={(e) => setSecondaryTab(e.target.value)}
+                    className="bg-black text-white border border-black px-2 py-0.5 text-[11px] font-mono max-w-[230px]"
+                  >
+                    {tabs.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {renderModuleComponent(secondaryTab)}
+              </div>
+            </div>
+          ) : (
+            renderModuleComponent(activeTab)
+          )}
         </motion.div>
       </AnimatePresence>
 

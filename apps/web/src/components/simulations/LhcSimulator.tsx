@@ -159,6 +159,36 @@ export const LhcSimulator: React.FC = () => {
             </button>
           </div>
 
+          {/* Operational LHC Presets */}
+          <div>
+            <span className="text-[10.5px] font-mono uppercase text-cern-cyan block mb-1.5 font-bold">
+              CERN Operational Presets
+            </span>
+            <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
+              {[
+                { label: 'Run 3 (6.8 TeV)', p: 'proton' as const, e: 6800, b: 2748, i: 1.15, bs: 0.3 },
+                { label: 'HL-LHC (β*=15cm)', p: 'proton' as const, e: 7000, b: 2748, i: 1.8, bs: 0.15 },
+                { label: 'SPS Inj (450 GeV)', p: 'proton' as const, e: 450, b: 144, i: 0.9, bs: 1.2 },
+                { label: 'Quench Trip (8.2T+)', p: 'proton' as const, e: 8200, b: 2748, i: 1.5, bs: 0.25 },
+              ].map((pr) => (
+                <button
+                  key={pr.label}
+                  type="button"
+                  onClick={() => {
+                    setParticleType(pr.p);
+                    setBeamEnergyGev(pr.e);
+                    setBunches(pr.b);
+                    setBunchIntensityE11(pr.i);
+                    setBetaStarM(pr.bs);
+                  }}
+                  className="px-2 py-1.5 bg-canvas-sub hover:bg-canvas-raised text-white border border-black text-left truncate cursor-pointer"
+                >
+                  {pr.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Particle Selector */}
           <div>
             <label className="text-[11px] font-mono uppercase text-white block mb-1.5 font-bold">

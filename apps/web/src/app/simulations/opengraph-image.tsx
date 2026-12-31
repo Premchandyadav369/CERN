@@ -23,7 +23,7 @@ export default function Image() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <div style={{ background: '#00E5FF', color: '#05080F', padding: '8px 18px', fontWeight: 900, fontSize: 22, borderRadius: 8 }}>
-            PARTON · 42 SIMULATION HUBS
+            PARTON · 44 SIMULATION HUBS
           </div>
           <div style={{ color: '#FFE600', fontSize: 22, fontWeight: 700 }}>
             FREE BROWSER WORKBENCH

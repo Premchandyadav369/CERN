@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, GitBranch, ExternalLink } from 'lucide-react';
 import { ScrollSymbolRibbon } from '@/components/navigation/ScrollSymbolRibbon';
+import { AppLogo } from '@/components/ui/AppLogo';
 
 export const Footer: React.FC = () => {
   return (
@@ -12,12 +13,13 @@ export const Footer: React.FC = () => {
         {/* Main Footer Row */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div className="md:col-span-2 space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="font-mono font-semibold text-sm text-white px-2.5 py-1 border-2 border-black bg-cern-blue shadow-[2px_2px_0px_#000]">
+            <div className="flex items-center gap-2.5">
+              <AppLogo size={26} variant="minimal" />
+              <span className="font-display font-bold tracking-wider text-sm text-white px-2 py-0.5 border border-white/15 bg-canvas-surface">
                 PARTON
               </span>
               <span className="font-mono text-xs text-text-secondary font-medium">
-                Particle Physics Digital Twin
+                Particle Physics &amp; Space Digital Twin
               </span>
             </div>
             <p className="text-xs text-text-secondary leading-relaxed max-w-lg font-sans">

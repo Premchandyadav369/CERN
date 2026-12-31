@@ -10,38 +10,42 @@ interface AppLogoProps {
   variant?: PartonLogoVariant;
 }
 
+const PATH_SYNCHRO_P =
+  'M 43.33 27.50 A 11.5 11.5 0 1 1 32.00 14.00 M 20.50 25.50 V 48.50';
+
 /**
  * Generates clean, architectural SVG markup for the PARTON monogram.
- * Design: Minimal Swiss geometric storage-ring "P" + focal collision vertex.
- * Three primitives total—razor-sharp from 16 px browser favicons to 512 px icons.
+ * Design: Optical Swiss Synchrotron-P storage ring + single orbital particle at -40 deg.
+ * 3 primitives total — razor-sharp from 16px browser tabs to 512px PWA icons.
  */
 export function buildPartonSvgMarkup(variant: PartonLogoVariant = 'minimal'): string {
   if (variant === 'monochrome') {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
-  <rect x="2" y="2" width="60" height="60" rx="12" fill="#070B14" stroke="#334155" stroke-width="2"/>
-  <path d="M 21 50 V 26 A 11 11 0 1 1 32 37 H 21" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="miter"/>
-  <circle cx="32" cy="26" r="3.75" fill="#FFFFFF"/>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#060A14" stroke="#334155" stroke-width="1.75"/>
+  <path d="${PATH_SYNCHRO_P}" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="40.81" cy="18.11" r="4.25" fill="#FFFFFF"/>
 </svg>`;
   }
 
   if (variant === 'full') {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
-  <rect x="2" y="2" width="60" height="60" rx="12" fill="#070B14" stroke="#1E293B" stroke-width="2"/>
-  <path d="M 9 26 H 16 M 48 26 H 55 M 32 9 V 13" fill="none" stroke="#334155" stroke-width="1.5"/>
-  <path d="M 21 50 V 26 A 11 11 0 1 1 32 37 H 21" fill="none" stroke="#F8FAFC" stroke-width="5.5" stroke-linejoin="miter"/>
-  <circle cx="32" cy="26" r="3.75" fill="#00E5FF"/>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#060A14" stroke="#1C2C48" stroke-width="1.75"/>
+  <path d="M 9 25.5 H 14.5 M 49.5 25.5 H 55 M 32 7.5 V 10.5 M 32 41.5 V 46" fill="none" stroke="#334155" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="40.81" cy="18.11" r="6.8" fill="none" stroke="#00E5FF" stroke-opacity="0.35" stroke-width="1.25"/>
+  <path d="${PATH_SYNCHRO_P}" fill="none" stroke="#F8FAFC" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="40.81" cy="18.11" r="4.25" fill="#00E5FF"/>
 </svg>`;
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
-  <rect x="2" y="2" width="60" height="60" rx="12" fill="#070B14" stroke="#1E293B" stroke-width="2"/>
-  <path d="M 21 50 V 26 A 11 11 0 1 1 32 37 H 21" fill="none" stroke="#F8FAFC" stroke-width="5.5" stroke-linejoin="miter"/>
-  <circle cx="32" cy="26" r="3.75" fill="#00E5FF"/>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#060A14" stroke="#1C2C48" stroke-width="1.75"/>
+  <path d="${PATH_SYNCHRO_P}" fill="none" stroke="#F8FAFC" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="40.81" cy="18.11" r="4.25" fill="#00E5FF"/>
 </svg>`;
 }
 
 /**
- * PARTON inline SVG mark: minimal Swiss storage-ring "P" + collision vertex.
+ * PARTON inline SVG mark: minimal Swiss Synchrotron-P storage ring + orbital cyan particle.
  */
 export const AppLogo: React.FC<AppLogoProps> = ({
   className = '',
@@ -69,27 +73,39 @@ export const AppLogo: React.FC<AppLogoProps> = ({
           y="2"
           width="60"
           height="60"
-          rx="12"
-          fill="#070B14"
-          stroke={isMono ? '#334155' : '#1E293B'}
-          strokeWidth="2"
+          rx="15"
+          fill="#060A14"
+          stroke={isMono ? '#334155' : '#1C2C48'}
+          strokeWidth="1.75"
         />
         {showTicks && (
-          <path
-            d="M 9 26 H 16 M 48 26 H 55 M 32 9 V 13"
-            fill="none"
-            stroke="#334155"
-            strokeWidth="1.5"
-          />
+          <>
+            <path
+              d="M 9 25.5 H 14.5 M 49.5 25.5 H 55 M 32 7.5 V 10.5 M 32 41.5 V 46"
+              fill="none"
+              stroke="#334155"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <circle
+              cx="40.81"
+              cy="18.11"
+              r="6.8"
+              fill="none"
+              stroke="#00E5FF"
+              strokeOpacity="0.35"
+              strokeWidth="1.25"
+            />
+          </>
         )}
         <path
-          d="M 21 50 V 26 A 11 11 0 1 1 32 37 H 21"
+          d={PATH_SYNCHRO_P}
           fill="none"
           stroke={isMono ? '#FFFFFF' : '#F8FAFC'}
-          strokeWidth="5.5"
-          strokeLinejoin="miter"
+          strokeWidth="6"
+          strokeLinecap="round"
         />
-        <circle cx="32" cy="26" r="3.75" fill={isMono ? '#FFFFFF' : '#00E5FF'} />
+        <circle cx="40.81" cy="18.11" r="4.25" fill={isMono ? '#FFFFFF' : '#00E5FF'} />
       </svg>
     </div>
   );

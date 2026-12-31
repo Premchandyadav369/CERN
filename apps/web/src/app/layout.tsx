@@ -87,9 +87,12 @@ export const metadata: Metadata = {
   },
   manifest: '/manifest.json',
   icons: {
-    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
-    shortcut: '/favicon.svg?v=2',
-    apple: '/logo.svg?v=2',
+    icon: [
+      { url: '/icon.svg?v=3', type: 'image/svg+xml' },
+      { url: '/icon-192.png?v=3', sizes: '192x192', type: 'image/png' },
+    ],
+    shortcut: '/favicon.svg?v=3',
+    apple: '/apple-touch-icon.png?v=3',
   },
 };
 

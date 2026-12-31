@@ -42,12 +42,12 @@ export default function BrandPage() {
       </div>
 
       <Eli5Card
-        title="Why Is Our Icon a Minimal 'P' Ring With One Cyan Dot?"
-        analogy="Great scientific logos never need decorative clutter. The continuous white line forms both the letter P for PARTON and the geometric silhouette of an accelerator injection transfer line curving into a circular storage ring—with one Cherenkov cyan focal vertex suspended at the interaction point."
+        title="Why Is Our Icon a Minimal Synchrotron 'P' With an Orbital Particle?"
+        analogy="Great scientific logos never need decorative clutter. A single rounded stroke forms the P injection beamline curving smoothly into a circular collider ring, interrupted only by one Cherenkov cyan particle orbiting along the top-right arc."
         keyPoints={[
-          '3 Geometric Primitives Total: Tile, P-ring path, and single focal collision vertex—zero gradients, glows, or noise.',
-          'Pixel-Aligned on a 64x64 Grid: Scales cleanly onto a 16x16 browser tab grid without subpixel blur.',
-          'Minimal Default Everywhere: The exact same vector mark powers browser tabs, PWA icons, and the top control header.',
+          '3 Geometric Primitives Total: Squircle tile, synchrotron-P stroke, and a single orbiting cyan particle—zero gradients, glows, or noise.',
+          'Symmetrical Orbital Aperture: Scales cleanly from 16px browser favicons up to 512px PWA icons and OpenGraph banners.',
+          'Unified System Everywhere: The exact same vector & PNG identity powers browser tabs, installable PWA icons, header, footer, and OG cards.',
         ]}
         whatToTry="Switch between Minimal App Icon, Axis Grid Mark, and Monochrome Stamp below—then download PNG or SVG directly!"
       />

@@ -39,6 +39,72 @@ interface ChatTurn {
   liveSnapshot?: string;
 }
 
+function renderInlineRich(segment: string): React.ReactNode {
+  const parts = segment.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="text-white font-bold">
+          <InlineMathText text={part.slice(2, -2)} />
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code key={idx} className="px-1 py-0.5 bg-canvas-raised text-cern-cyan font-mono text-[11px] border border-black">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <InlineMathText key={idx} text={part} />;
+  });
+}
+
+function FormattedAiProse({ text }: { text: string }) {
+  const lines = text.split('\n');
+  return (
+    <div className="font-sans leading-relaxed text-xs text-white/90 space-y-1.5">
+      {lines.map((raw, i) => {
+        const line = raw.trim();
+        if (!line) return <div key={i} className="h-1" />;
+        if (/^-{3,}$/.test(line)) return <hr key={i} className="border-t border-white/15 my-1.5" />;
+        if (/^#{1,3}\s+/.test(line)) {
+          return (
+            <h4 key={i} className="font-display font-bold text-[13px] text-cern-cyan pt-1">
+              {renderInlineRich(line.replace(/^#{1,3}\s+/, ''))}
+            </h4>
+          );
+        }
+        if (/^\|[\s-:|]+\|$/.test(line)) return null;
+        if (line.startsWith('|') && line.endsWith('|')) {
+          const cells = line
+            .slice(1, -1)
+            .split('|')
+            .map((c) => c.trim());
+          return (
+            <div key={i} className="grid grid-flow-col auto-cols-fr gap-2 px-2 py-1 bg-canvas-sub border border-black font-mono text-[11px]">
+              {cells.map((cell, ci) => (
+                <div key={ci} className="truncate sm:whitespace-normal">
+                  {renderInlineRich(cell)}
+                </div>
+              ))}
+            </div>
+          );
+        }
+        if (/^[-*•]\s+/.test(line)) {
+          return (
+            <div key={i} className="flex items-start gap-2 pl-1">
+              <span className="text-cern-cyan mt-0.5">▸</span>
+              <span className="flex-1">{renderInlineRich(line.replace(/^[-*•]\s+/, ''))}</span>
+            </div>
+          );
+        }
+        return <p key={i}>{renderInlineRich(line)}</p>;
+      })}
+    </div>
+  );
+}
+
 interface PartonAiCopilotProps {
   compact?: boolean;
   defaultMode?: 'copilot' | 'law-guard' | 'event-triage';
@@ -564,9 +630,7 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
                     </div>
                   )}
 
-                  <div className="font-sans leading-relaxed whitespace-pre-wrap text-xs text-white/90">
-                    <InlineMathText text={turn.content} />
-                  </div>
+                  <FormattedAiProse text={turn.content} />
                 </>
               )}
             </div>

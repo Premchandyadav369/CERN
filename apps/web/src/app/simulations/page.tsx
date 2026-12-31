@@ -42,6 +42,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Play,
+  Search,
+  X,
+  Bot,
 } from 'lucide-react';
 
 const SimLoading = () => (
@@ -124,8 +127,11 @@ function SimulationsContent() {
   const initialModule = searchParams.get('module') || 'lhc';
   const [activeTab, setActiveTab] = useState<string>(initialModule);
   const [selectedCategory, setSelectedCategory] = useState<SimCategory>('all');
+  const [labQuery, setLabQuery] = useState<string>('');
+  const [showLabGrid, setShowLabGrid] = useState<boolean>(true);
   const [liveCrossings, setLiveCrossings] = useState<number>(40_000_000);
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
+  const openAiWithPrompt = useGlobalStore((s) => s.openAiWithPrompt);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const activeTabRef = useRef<string>(activeTab);
   activeTabRef.current = activeTab;
@@ -206,8 +212,13 @@ function SimulationsContent() {
     { id: 'literature', category: 'data' as SimCategory, label: 'arXiv & Research Bridge', icon: BookOpen, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
   ];
 
-  const visibleTabs =
-    selectedCategory === 'all' ? tabs : tabs.filter((t) => t.category === selectedCategory);
+  const trimmedQuery = labQuery.trim().toLowerCase();
+  const visibleTabs = tabs.filter((t) => {
+    const matchesCat = selectedCategory === 'all' || t.category === selectedCategory;
+    if (!matchesCat) return false;
+    if (!trimmedQuery) return true;
+    return t.label.toLowerCase().includes(trimmedQuery) || t.id.toLowerCase().includes(trimmedQuery);
+  });
 
   const handleTabChange = (tabId: string) => {
     setActiveTab(tabId);
@@ -310,29 +321,71 @@ function SimulationsContent() {
         </div>
       </div>
 
-      {/* Domain Category Filters */}
+      {/* Domain Category Filters + Instant Lab Search */}
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-mono font-medium text-text-muted mr-1">
-            Filter by topic:
-          </span>
-          {SIM_CATEGORIES.map((cat) => {
-            const active = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => handleCategoryChange(cat.id)}
-                className={`px-3 py-1.5 border-2 border-black font-mono text-xs cursor-pointer ${
-                  active
-                    ? 'bg-[#00E5FF] !text-[#000000] font-bold shadow-[2px_2px_0px_#000]'
-                    : 'bg-[#0A0F1A] !text-slate-200 hover:!text-white hover:bg-[#131C2E] font-medium'
-                }`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-mono font-medium text-text-muted mr-1">
+              Filter by topic:
+            </span>
+            {SIM_CATEGORIES.map((cat) => {
+              const active = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleCategoryChange(cat.id)}
+                  className={`px-3 py-1.5 border-2 border-black font-mono text-xs cursor-pointer ${
+                    active
+                      ? 'bg-[#00E5FF] !text-[#000000] font-bold shadow-[2px_2px_0px_#000]'
+                      : 'bg-[#0A0F1A] !text-slate-200 hover:!text-white hover:bg-[#131C2E] font-medium'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-64">
+              <Search className="w-3.5 h-3.5 text-cern-cyan absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={labQuery}
+                onChange={(e) => {
+                  setLabQuery(e.target.value);
+                  if (!showLabGrid) setShowLabGrid(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && visibleTabs.length > 0) {
+                    handleTabChange(visibleTabs[0].id);
+                  }
+                }}
+                placeholder="Search 44 labs (e.g. Mars, Fusion)..."
+                aria-label="Search 44 simulation modules by keyword"
+                className="w-full pl-8 pr-7 py-1.5 bg-[#0A0F1A] border-2 border-black text-white font-mono text-xs focus:outline-none focus:border-cern-cyan"
+              />
+              {labQuery && (
+                <button
+                  type="button"
+                  onClick={() => setLabQuery('')}
+                  aria-label="Clear lab search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowLabGrid((v) => !v)}
+              aria-expanded={showLabGrid}
+              className="hidden sm:inline-flex items-center px-2.5 py-1.5 bg-[#0A0F1A] hover:bg-[#131C2E] text-text-secondary hover:text-white border-2 border-black font-mono text-[11px] font-bold cursor-pointer shrink-0"
+            >
+              {showLabGrid ? `Hide Grid (${visibleTabs.length})` : `All Labs (${visibleTabs.length})`}
+            </button>
+          </div>
         </div>
 
         {/* Mobile 1-Tap Lab Picker (visible on narrow phones < 640px) */}
@@ -356,46 +409,57 @@ function SimulationsContent() {
         </div>
 
         {/* Responsive Wrapping Accessible Tablist (zero clipped right-edge labels) */}
-        <div
-          role="tablist"
-          aria-label="CERN Simulation Modules"
-          className="hidden sm:flex flex-wrap items-center gap-2 pb-1 text-xs font-mono"
-        >
-          {visibleTabs.map((tab, idx) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                ref={(el) => {
-                  tabRefs.current[tab.id] = el;
-                }}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                tabIndex={isActive ? 0 : -1}
-                onClick={() => handleTabChange(tab.id)}
-                onKeyDown={(e) =>
-                  handleTablistKeyDown(
-                    e,
-                    idx,
-                    visibleTabs.length,
-                    (nextIdx) => handleTabChange(visibleTabs[nextIdx].id),
-                    (nextIdx) => tabRefs.current[visibleTabs[nextIdx].id]?.focus()
-                  )
-                }
-                className={`relative flex-none flex items-center gap-1.5 px-3.5 py-2 border-2 border-black font-mono font-medium transition-colors duration-150 active:translate-y-px whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? 'bg-canvas-raised text-white border-cern-cyan shadow-[3px_3px_0px_#000]'
-                    : 'bg-canvas-surface text-text-secondary hover:text-white shadow-[2px_2px_0px_#000] hover:bg-canvas-raised'
-                }`}
-              >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-cern-cyan' : 'text-text-muted'} relative z-10`} strokeWidth={1.5} />
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {showLabGrid && (
+          <div
+            role="tablist"
+            aria-label="CERN Simulation Modules"
+            className="hidden sm:flex flex-wrap items-center gap-2 pb-1 text-xs font-mono"
+          >
+            {visibleTabs.length === 0 ? (
+              <div className="px-3 py-2 bg-canvas-surface border-2 border-black text-amber-300 text-xs font-mono">
+                No labs match “{labQuery}”.{' '}
+                <button type="button" onClick={() => setLabQuery('')} className="underline text-cern-cyan cursor-pointer">
+                  Reset search
+                </button>
+              </div>
+            ) : (
+              visibleTabs.map((tab, idx) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    ref={(el) => {
+                      tabRefs.current[tab.id] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={() => handleTabChange(tab.id)}
+                    onKeyDown={(e) =>
+                      handleTablistKeyDown(
+                        e,
+                        idx,
+                        visibleTabs.length,
+                        (nextIdx) => handleTabChange(visibleTabs[nextIdx].id),
+                        (nextIdx) => tabRefs.current[visibleTabs[nextIdx].id]?.focus()
+                      )
+                    }
+                    className={`relative flex-none flex items-center gap-1.5 px-3.5 py-2 border-2 border-black font-mono font-medium transition-colors duration-150 active:translate-y-px whitespace-nowrap cursor-pointer ${
+                      isActive
+                        ? 'bg-canvas-raised text-white border-cern-cyan shadow-[3px_3px_0px_#000]'
+                        : 'bg-canvas-surface text-text-secondary hover:text-white shadow-[2px_2px_0px_#000] hover:bg-canvas-raised'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-cern-cyan' : 'text-text-muted'} relative z-10`} strokeWidth={1.5} />
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        )}
       </div>
 
       {/* Beginner Orientation Card (101 mode) */}
@@ -409,6 +473,8 @@ function SimulationsContent() {
         const curTab = tabs.find((t) => t.id === activeTab);
         const curTitle = curTab?.label || EXTRA_MODULE_LABELS[activeTab] || activeTab.toUpperCase();
         const curIdx = tabs.findIndex((t) => t.id === activeTab);
+        const prevTab = tabs[(curIdx > 0 ? curIdx : tabs.length) - 1];
+        const nextTab = tabs[(curIdx >= 0 ? curIdx + 1 : 0) % tabs.length];
         return (
           <div className="px-3.5 py-2 bg-canvas-sub border-2 border-black shadow-[3px_3px_0px_#000] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
             <div className="flex items-center gap-2 text-white">
@@ -422,9 +488,43 @@ function SimulationsContent() {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-3 text-text-muted">
-              <span className="text-emerald-400">HiDPI Calibrated · 60 FPS</span>
-              <span className="hidden sm:inline">Hover or click canvases to inspect telemetry</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-emerald-400 hidden lg:inline">HiDPI Calibrated · 60 FPS</span>
+              <div className="flex items-center border border-black bg-canvas-surface">
+                <button
+                  type="button"
+                  onClick={() => handleTabChange(prevTab.id)}
+                  aria-label={`Previous simulator: ${prevTab.label}`}
+                  title={`Previous: ${prevTab.label}`}
+                  className="px-2 py-1 text-text-secondary hover:text-white hover:bg-canvas-raised flex items-center gap-0.5 cursor-pointer border-r border-black"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Prev</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTabChange(nextTab.id)}
+                  aria-label={`Next simulator: ${nextTab.label}`}
+                  title={`Next: ${nextTab.label}`}
+                  className="px-2 py-1 text-text-secondary hover:text-white hover:bg-canvas-raised flex items-center gap-0.5 cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  openAiWithPrompt(
+                    `Explain the physics and run an interactive simulation summary for: ${curTitle} (active module: ${activeTab})`
+                  )
+                }
+                className="px-2.5 py-1 bg-cern-cyan hover:bg-[#5df0ff] text-black font-bold border border-black flex items-center gap-1 cursor-pointer"
+                title="Open GPT-OSS 120B AI Bot pre-loaded for this exact simulator"
+              >
+                <Bot className="w-3.5 h-3.5" />
+                <span>Ask AI Bot</span>
+              </button>
             </div>
           </div>
         );

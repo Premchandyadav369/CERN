@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useGlobalStore } from '@/lib/store';
@@ -85,6 +85,9 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
   const userLevel = useGlobalStore((s) => s.userLevel);
   const unitSystem = useGlobalStore((s) => s.unitSystem);
   const locale = useGlobalStore((s) => s.locale);
+  const pendingAiPrompt = useGlobalStore((s) => s.pendingAiPrompt);
+  const clearPendingAiPrompt = useGlobalStore((s) => s.clearPendingAiPrompt);
+  const submitPromptRef = useRef<(textOverride?: string) => Promise<void>>(async () => {});
 
   const [selectedModel, setSelectedModel] = useState<string>('openai/gpt-oss-120b');
   const [mode, setMode] = useState<'copilot' | 'law-guard' | 'event-triage'>(defaultMode);
@@ -293,6 +296,14 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
       setLoading(false);
     }
   };
+  submitPromptRef.current = submitPrompt;
+
+  useEffect(() => {
+    if (!pendingAiPrompt) return;
+    const promptToRun = pendingAiPrompt;
+    clearPendingAiPrompt();
+    void submitPromptRef.current(promptToRun);
+  }, [pendingAiPrompt, clearPendingAiPrompt]);
 
   const handleCopy = async (txt: string, idx: number) => {
     try {

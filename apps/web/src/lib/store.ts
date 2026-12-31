@@ -231,6 +231,9 @@ export interface GlobalState {
   aiDrawerOpen: boolean;
   setAiDrawerOpen: (open: boolean) => void;
   toggleAiDrawer: () => void;
+  pendingAiPrompt: string | null;
+  openAiWithPrompt: (prompt: string) => void;
+  clearPendingAiPrompt: () => void;
   liveSrAnnouncement: string;
   setLiveSrAnnouncement: (msg: string) => void;
   hydrateAccessibilityPrefs: () => void;
@@ -383,6 +386,9 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
   aiDrawerOpen: false,
   setAiDrawerOpen: (open) => set({ aiDrawerOpen: open }),
   toggleAiDrawer: () => set((state) => ({ aiDrawerOpen: !state.aiDrawerOpen })),
+  pendingAiPrompt: null,
+  openAiWithPrompt: (prompt) => set({ aiDrawerOpen: true, pendingAiPrompt: prompt }),
+  clearPendingAiPrompt: () => set({ pendingAiPrompt: null }),
   liveSrAnnouncement: '',
   setLiveSrAnnouncement: (msg) => set({ liveSrAnnouncement: msg }),
   hydrateAccessibilityPrefs: () => {

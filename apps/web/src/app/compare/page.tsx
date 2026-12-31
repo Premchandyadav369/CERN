@@ -1,18 +1,39 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  calculateAcidBaseTitration,
   calculateFlashSpeedForce,
+  calculateFromTotalEnergy,
+  calculateInterstellarMission,
+  calculateMagneticRigidity,
   calculatePlanetarySurvival,
+  calculatePropulsiveLandingPhysics,
+  calculateRequiredDipoleField,
   calculateSemiconductorLab,
   calculateSilverSurfer,
+  calculateStaticFireTest,
   calculateSuperconductingMagnetMetrics,
   calculateThermoEngine,
+  PROPELLANT_MIXTURES,
+  PROTON_MASS_GEV,
 } from '@cern-x/sim-core';
-import { ArrowLeftRight, ExternalLink, Scale, SlidersHorizontal } from 'lucide-react';
+import { useGlobalStore } from '@/lib/store';
+import { handleTablistKeyDown } from '@/lib/a11y';
+import { ArrowLeftRight, Bot, ExternalLink, Scale, SlidersHorizontal } from 'lucide-react';
 
-type ComparePresetId = 'magnets' | 'engines' | 'bandgaps' | 'survival' | 'relativity';
+type ComparePresetId =
+  | 'magnets'
+  | 'colliders'
+  | 'landing'
+  | 'propellants'
+  | 'interstellar'
+  | 'acids'
+  | 'engines'
+  | 'bandgaps'
+  | 'survival'
+  | 'relativity';
 
 interface CompareRow {
   label: string;
@@ -192,12 +213,153 @@ const PRESETS: ComparePreset[] = [
       ];
     },
   },
+  {
+    id: 'colliders',
+    name: 'LHC 27 km vs FCC-hh 91 km',
+    domain: 'Accelerators',
+    hrefA: '/simulations?module=lhc',
+    hrefB: '/simulations?module=fcc',
+    titleA: 'LHC Ring (ρ = 2,804 m)',
+    titleB: 'FCC-hh Ring (ρ = 14,430 m)',
+    subtitleA: 'Existing CERN 27 km LHC dipole tunnel geometry',
+    subtitleB: 'Future 91 km Higgs/Discovery hadron collider tunnel',
+    sliderLabel: 'Target Proton Beam Energy',
+    sliderMin: 1,
+    sliderMax: 50,
+    sliderStep: 1,
+    defaultVal: 14,
+    unit: 'TeV',
+    compute: (eTev) => {
+      const kin = calculateFromTotalEnergy(eTev * 1000 + PROTON_MASS_GEV, PROTON_MASS_GEV);
+      const brho = calculateMagneticRigidity(kin.momentumGevC, 1);
+      const bLhc = calculateRequiredDipoleField(kin.momentumGevC, 2803.95, 1);
+      const bFcc = calculateRequiredDipoleField(kin.momentumGevC, 14430, 1);
+      return [
+        { label: 'Collision Energy √s', aVal: `${(2 * eTev).toFixed(0)} TeV`, bVal: `${(2 * eTev).toFixed(0)} TeV`, winner: 'TIE' },
+        { label: 'Magnetic Rigidity Bρ', aVal: `${Math.round(brho).toLocaleString()} T·m`, bVal: `${Math.round(brho).toLocaleString()} T·m`, winner: 'TIE' },
+        { label: 'Required Dipole Field B', aVal: `${bLhc.toFixed(2)} T`, bVal: `${bFcc.toFixed(2)} T`, winner: 'B', note: 'Larger bending radius slashes required dipole Tesla >5×' },
+        { label: '16 T Nb₃Sn Feasibility', aVal: bLhc <= 16 ? 'Feasible' : 'Exceeds 16 T!', bVal: bFcc <= 16 ? 'Within Margin' : 'Exceeds 16 T!', winner: 'B' },
+      ];
+    },
+  },
+  {
+    id: 'landing',
+    name: 'Starship vs Falcon 9 Landing',
+    domain: 'Rocket Recovery',
+    hrefA: '/simulations?module=rocket-aero&sub=landing',
+    hrefB: '/simulations?module=rocket-aero&sub=landing',
+    titleA: 'Starship Super Heavy (Chopsticks)',
+    titleB: 'Falcon 9 Booster (Droneship)',
+    subtitleA: '3-Raptor hover/tower catch (tight ±2.4 m corridor)',
+    subtitleB: 'Merlin Kerolox suicide-burn hoverslam landing',
+    sliderLabel: 'Horizontal Crosswind Speed',
+    sliderMin: 0,
+    sliderMax: 32,
+    sliderStep: 1,
+    defaultVal: 12,
+    unit: 'm/s',
+    compute: (wind) => {
+      const sh = calculatePropulsiveLandingPhysics('starship-sh', 1200, 145, 78, wind, 28);
+      const f9 = calculatePropulsiveLandingPhysics('falcon-9', 1100, 140, 82, wind, 12);
+      return [
+        { label: 'Recovery Verdict', aVal: sh.outcome, bVal: f9.outcome, winner: sh.catchSuccess && !f9.catchSuccess ? 'A' : !sh.catchSuccess && f9.catchSuccess ? 'B' : 'TIE' },
+        { label: 'Touchdown Speed', aVal: `${sh.touchdownSpeedMs.toFixed(1)} m/s`, bVal: `${f9.touchdownSpeedMs.toFixed(1)} m/s`, winner: sh.touchdownSpeedMs <= f9.touchdownSpeedMs ? 'A' : 'B' },
+        { label: 'TVC Gimbal Deflection', aVal: `${sh.tvcGimbalDeg.toFixed(1)}°`, bVal: `${f9.tvcGimbalDeg.toFixed(1)}°` },
+        { label: 'Residual Pad Drift', aVal: `${sh.lateralDriftM.toFixed(2)} m`, bVal: `${f9.lateralDriftM.toFixed(2)} m`, winner: 'A', note: 'Active tower catch tolerates tighter drift than barge pad' },
+      ];
+    },
+  },
+  {
+    id: 'propellants',
+    name: 'Hydrolox vs Methalox Plume',
+    domain: 'Propulsion',
+    hrefA: '/simulations?module=rocket-aero',
+    hrefB: '/simulations?module=rocket-aero',
+    titleA: 'LOX / LH₂ (Hydrolox)',
+    titleB: 'LOX / LCH₄ (Methalox)',
+    subtitleA: 'RS-25 / CE-20 cryogenic high-Isp exhaust',
+    subtitleB: 'Raptor / BE-4 clean zero-coke reusable propellant',
+    sliderLabel: 'Chamber Pressure P_c',
+    sliderMin: 80,
+    sliderMax: 350,
+    sliderStep: 10,
+    defaultVal: 220,
+    unit: 'bar',
+    compute: (pc) => {
+      const h2 = PROPELLANT_MIXTURES.find((m) => m.id === 'lox-lh2') ?? PROPELLANT_MIXTURES[0];
+      const ch4 = PROPELLANT_MIXTURES.find((m) => m.id === 'lox-lch4') ?? PROPELLANT_MIXTURES[1];
+      const rA = calculateStaticFireTest(h2, h2.optimalOfRatio, pc, 45);
+      const rB = calculateStaticFireTest(ch4, ch4.optimalOfRatio, pc, 45);
+      return [
+        { label: 'Vacuum Specific Impulse', aVal: `${rA.ispVacSec.toFixed(0)} s`, bVal: `${rB.ispVacSec.toFixed(0)} s`, winner: 'A', note: 'Light H₂O/H₂ exhaust maximizes Isp' },
+        { label: 'Chamber Thrust', aVal: `${Math.round(rA.thrustKn).toLocaleString()} kN`, bVal: `${Math.round(rB.thrustKn).toLocaleString()} kN`, winner: rA.thrustKn >= rB.thrustKn ? 'A' : 'B' },
+        { label: 'Characteristic c*', aVal: `${Math.round(rA.cStarMs)} m/s`, bVal: `${Math.round(rB.cStarMs)} m/s`, winner: 'A' },
+        { label: 'Thermal Risk Alert', aVal: rA.chamberMeltWarning ? 'HIGH P_c LIMIT' : 'Nominal', bVal: rB.chamberMeltWarning ? 'HIGH P_c LIMIT' : 'Nominal' },
+      ];
+    },
+  },
+  {
+    id: 'interstellar',
+    name: 'Fusion vs Antimatter Drive',
+    domain: 'Interstellar',
+    hrefA: '/future-tech',
+    hrefB: '/future-tech',
+    titleA: 'D-³He Fusion (Daedalus)',
+    titleB: 'Beam-Core Antimatter (p̄-p)',
+    subtitleA: '1,000,000 s inertial fusion pulse engine',
+    subtitleB: '10,000,000 s relativistic pion-exhaust drive',
+    sliderLabel: 'Rocket Mass Ratio (m₀ / m_f)',
+    sliderMin: 1.5,
+    sliderMax: 12,
+    sliderStep: 0.5,
+    defaultVal: 4.5,
+    unit: '×',
+    compute: (mr) => {
+      const a = calculateInterstellarMission({ driveId: 'fusion-daedalus', targetId: 'alpha-centauri', massRatio: mr, laserPowerGw: 80, payloadTons: 50 });
+      const b = calculateInterstellarMission({ driveId: 'antimatter-pion', targetId: 'alpha-centauri', massRatio: mr, laserPowerGw: 80, payloadTons: 50 });
+      return [
+        { label: 'Cruise Speed (β = v/c)', aVal: `${(a.cruiseBetaC * 100).toFixed(2)}% c`, bVal: `${(b.cruiseBetaC * 100).toFixed(2)}% c`, winner: 'B' },
+        { label: 'Earth Transit (α Centauri)', aVal: `${a.earthTimeYears.toFixed(1)} yr`, bVal: `${b.earthTimeYears.toFixed(1)} yr`, winner: 'B' },
+        { label: 'Ship Proper Time τ', aVal: `${a.shipProperTimeYears.toFixed(1)} yr`, bVal: `${b.shipProperTimeYears.toFixed(1)} yr`, winner: 'B', note: 'Time dilation saves aging during relativistic cruise' },
+        { label: 'Lorentz γ', aVal: `${a.lorentzGamma.toFixed(3)}×`, bVal: `${b.lorentzGamma.toFixed(3)}×` },
+      ];
+    },
+  },
+  {
+    id: 'acids',
+    name: 'Strong HCl vs Acetic Buffer',
+    domain: 'Chemistry',
+    hrefA: '/simulations?module=chemistry-lab&sub=acids-bases',
+    hrefB: '/simulations?module=chemistry-lab&sub=acids-bases',
+    titleA: '0.10 M HCl (Strong Acid)',
+    titleB: '0.10 M CH₃COOH (Weak Buffer)',
+    subtitleA: 'Complete dissociation — sharp equivalence cliff at pH 7.0',
+    subtitleB: 'Henderson-Hasselbalch buffer region (pK_a = 4.76)',
+    sliderLabel: 'Added 0.10 M NaOH Titrant Volume',
+    sliderMin: 0,
+    sliderMax: 50,
+    sliderStep: 1,
+    defaultVal: 12.5,
+    unit: 'mL',
+    compute: (vb) => {
+      const a = calculateAcidBaseTitration({ analyte: 'hcl', indicator: 'phenolphthalein', acidVolumeMl: 25, acidMolarity: 0.1, baseMolarity: 0.1, baseAddedMl: vb });
+      const b = calculateAcidBaseTitration({ analyte: 'acetic', indicator: 'phenolphthalein', acidVolumeMl: 25, acidMolarity: 0.1, baseMolarity: 0.1, baseAddedMl: vb });
+      return [
+        { label: 'Exact Solution pH', aVal: `pH ${a.ph.toFixed(2)}`, bVal: `pH ${b.ph.toFixed(2)}`, winner: 'TIE' },
+        { label: 'Equivalence pH (25 mL)', aVal: `pH ${a.equivalencePh.toFixed(2)}`, bVal: `pH ${b.equivalencePh.toFixed(2)}`, note: 'Weak-acid conjugate base raises equivalence pH > 7!' },
+        { label: 'Buffer / Regime State', aVal: a.regime.replace(/_/g, ' '), bVal: b.regime.replace(/_/g, ' ') },
+        { label: 'Phenolphthalein Color', aVal: a.indicatorColorLabel, bVal: b.indicatorColorLabel },
+      ];
+    },
+  },
 ];
 
 export default function ComparePage() {
   const [selectedId, setSelectedId] = useState<ComparePresetId>('magnets');
   const preset = PRESETS.find((p) => p.id === selectedId) ?? PRESETS[0];
   const [sliderVal, setSliderVal] = useState<number>(preset.defaultVal);
+  const openAiWithPrompt = useGlobalStore((s) => s.openAiWithPrompt);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -242,11 +404,25 @@ export default function ComparePage() {
       <header className="p-6 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
           <span className="px-2.5 py-1 bg-cern-cyan text-black font-bold border-2 border-black">
-            CROSS-LAB WORKBENCH
+            CROSS-LAB WORKBENCH (10 COMPARISONS)
           </span>
-          <span className="px-2.5 py-1 bg-canvas-sub text-amber-300 border border-black">
-            LIVE @cern-x/sim-core SOLVERS
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-1 bg-canvas-sub text-amber-300 border border-black">
+              LIVE @cern-x/sim-core SOLVERS
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                openAiWithPrompt(
+                  `Compare ${preset.titleA} vs ${preset.titleB} at ${preset.sliderLabel} = ${sliderVal} ${preset.unit} and explain the physical tradeoff.`
+                )
+              }
+              className="px-2.5 py-1 bg-cern-cyan hover:bg-[#5df0ff] text-black font-bold border border-black flex items-center gap-1 cursor-pointer"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>Ask AI Bot</span>
+            </button>
+          </div>
         </div>
         <h1 className="font-display font-bold text-3xl text-white flex items-center gap-2.5">
           <ArrowLeftRight className="w-7 h-7 text-cern-cyan" />
@@ -258,14 +434,29 @@ export default function ComparePage() {
       </header>
 
       {/* Preset Selector */}
-      <div className="flex flex-wrap gap-2">
-        {PRESETS.map((p) => {
+      <div role="tablist" aria-label="Scenario Comparison Presets" className="flex flex-wrap gap-2">
+        {PRESETS.map((p, idx) => {
           const active = p.id === selectedId;
           return (
             <button
               key={p.id}
+              ref={(el) => {
+                tabRefs.current[p.id] = el;
+              }}
               type="button"
+              role="tab"
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => handleSelectPreset(p)}
+              onKeyDown={(e) =>
+                handleTablistKeyDown(
+                  e,
+                  idx,
+                  PRESETS.length,
+                  (ni) => handleSelectPreset(PRESETS[ni]),
+                  (ni) => tabRefs.current[PRESETS[ni].id]?.focus()
+                )
+              }
               className={`px-3 py-2 font-mono text-xs border-2 border-black cursor-pointer transition-colors ${
                 active
                   ? 'bg-cern-cyan text-black font-bold shadow-[3px_3px_0px_#000]'

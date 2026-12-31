@@ -64,29 +64,32 @@ export const MathFormula: React.FC<MathFormulaProps> = ({
 };
 
 /**
- * Renders mixed plain text and inline KaTeX math segments delimited by `$...$` cleanly.
+ * Renders mixed plain text and KaTeX math segments (`$$...$$` or `$...$`) cleanly.
  */
 export const InlineMathText: React.FC<{ text: string; className?: string }> = ({ text, className = '' }) => {
   const parts = useMemo(() => {
-    const tokens = text.split(/(\$[^$]+\$)/g);
+    const tokens = text.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+\$)/g);
     return tokens.map((tok) => {
-      if (tok.startsWith('$') && tok.endsWith('$') && tok.length > 2) {
-        const inner = tok.slice(1, -1);
+      const isDisplay = tok.startsWith('$$') && tok.endsWith('$$') && tok.length > 4;
+      const isInline = !isDisplay && tok.startsWith('$') && tok.endsWith('$') && tok.length > 2;
+      if (isDisplay || isInline) {
+        const inner = isDisplay ? tok.slice(2, -2).trim() : tok.slice(1, -1);
         try {
           return {
             isMath: true,
+            isDisplay,
             content: katex.renderToString(inner, {
               throwOnError: false,
-              displayMode: false,
+              displayMode: isDisplay,
               strict: false,
               output: 'html',
             }),
           };
         } catch {
-          return { isMath: false, content: inner };
+          return { isMath: false, isDisplay: false, content: inner };
         }
       }
-      return { isMath: false, content: tok };
+      return { isMath: false, isDisplay: false, content: tok };
     });
   }, [text]);
 
@@ -96,7 +99,11 @@ export const InlineMathText: React.FC<{ text: string; className?: string }> = ({
         part.isMath ? (
           <span
             key={idx}
-            className="cern-katex-inline text-[#FFE600] px-0.5 align-baseline"
+            className={
+              part.isDisplay
+                ? 'block my-1.5 cern-katex-wrap text-[#FFE600] overflow-x-auto'
+                : 'cern-katex-inline text-[#FFE600] px-0.5 align-baseline'
+            }
             dangerouslySetInnerHTML={{ __html: part.content }}
           />
         ) : (

@@ -40,13 +40,20 @@ interface ChatTurn {
 }
 
 function renderInlineRich(segment: string): React.ReactNode {
-  const parts = segment.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  const parts = segment.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
         <strong key={idx} className="text-white font-bold">
           <InlineMathText text={part.slice(2, -2)} />
         </strong>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={idx} className="text-amber-200 italic">
+          <InlineMathText text={part.slice(1, -1)} />
+        </em>
       );
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
@@ -81,6 +88,7 @@ function FormattedAiProse({ text }: { text: string }) {
             .slice(1, -1)
             .split('|')
             .map((c) => c.trim());
+          if (cells.every((c) => c.length === 0)) return null;
           return (
             <div key={i} className="grid grid-flow-col auto-cols-fr gap-2 px-2 py-1 bg-canvas-sub border border-black font-mono text-[11px]">
               {cells.map((cell, ci) => (

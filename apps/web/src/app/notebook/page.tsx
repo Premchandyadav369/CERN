@@ -4,14 +4,19 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   BookOpen,
+  Bot,
+  Braces,
   Download,
   ExternalLink,
-  Printer,
-  Trash2,
-  Plus,
-  Braces,
+  FileCode2,
   FileText,
+  Plus,
+  Printer,
+  Search,
+  Trash2,
+  X,
 } from 'lucide-react';
+import { useGlobalStore } from '@/lib/store';
 import type { NotebookEntry } from '@/components/ui/LabExportBar';
 
 const NOTEBOOK_KEY = 'parton-lab-notebook';
@@ -59,9 +64,60 @@ function buildMarkdownReport(entries: NotebookEntry[]): string {
   return lines.join('\n');
 }
 
+function buildIpynbReport(entries: NotebookEntry[]): string {
+  const cells = [
+    {
+      cell_type: 'markdown',
+      metadata: {},
+      source: [
+        '# PARTON Reproducible Physics Lab Notebook\n',
+        `Exported: ${new Date().toISOString()} · Snapshots: ${entries.length}\n`,
+      ],
+    },
+    ...entries.flatMap((e, idx) => [
+      {
+        cell_type: 'markdown',
+        metadata: {},
+        source: [
+          `## ${idx + 1}. ${e.title}\n`,
+          `- **Saved:** ${e.savedAt}\n`,
+          `- **Simulator:** \`${e.url}\`\n\n`,
+          `${e.notes.trim() || '_No notes recorded yet._'}\n`,
+        ],
+      },
+      {
+        cell_type: 'code',
+        execution_count: null,
+        metadata: {},
+        outputs: [],
+        source: [
+          `# Snapshot #${entries.length - idx}: ${e.title}\n`,
+          `params = ${JSON.stringify(e.parameters ?? {}, null, 2)}\n`,
+          `print("Loaded parameters:", params)\n`,
+        ],
+      },
+    ]),
+  ];
+  return JSON.stringify(
+    {
+      nbformat: 4,
+      nbformat_minor: 5,
+      metadata: {
+        kernelspec: { display_name: 'Python 3', language: 'python', name: 'python3' },
+        language_info: { name: 'python' },
+      },
+      cells,
+    },
+    null,
+    2
+  );
+}
+
 export default function NotebookPage() {
   const [entries, setEntries] = useState<NotebookEntry[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const openAiWithPrompt = useGlobalStore((s) => s.openAiWithPrompt);
 
   useEffect(() => {
     setEntries(readEntries());
@@ -85,19 +141,56 @@ export default function NotebookPage() {
     writeEntries([]);
   };
 
-  const addSampleEntry = () => {
-    const sample: NotebookEntry = {
-      id: `snap-${Date.now()}`,
-      title: 'Core Physics Bench — FODO Lattice Baseline',
-      url: '/simulations?module=core-physics&sub=beamline-builder',
-      parameters: { module: 'core-physics', sub: 'beamline-builder', f_m: 18, emittance_nm_rad: 3.5 },
-      notes: 'Baseline symmetric FODO lattice yields stable Trace(M) < 2 and clean Courant-Snyder beta wave envelope.',
-      savedAt: new Date().toISOString(),
-    };
-    const next = [sample, ...entries];
+  const seedStarterSuite = () => {
+    const now = Date.now();
+    const samples: NotebookEntry[] = [
+      {
+        id: `snap-${now}-1`,
+        title: 'LHC Run 3 · 6.8 TeV Nominal Rigidity & Luminosity',
+        url: '/simulations?module=lhc',
+        parameters: { energyTeV: 6.8, dipoleFieldT: 8.33, betaStarCm: 30, bunches: 2748 },
+        notes: 'Requires 8.33 T Nb-Ti dipoles cooled to 1.9 K superfluid He-II; pile-up ⟨μ⟩ ≈ 78.6.',
+        savedAt: new Date(now).toISOString(),
+      },
+      {
+        id: `snap-${now}-2`,
+        title: 'ITER D-T Tokamak Burning Plasma Target (Q ≥ 10)',
+        url: '/simulations?module=quantum-nuclear&sub=fission-fusion',
+        parameters: { plasmaTempKev: 18, densityE20: 1.1, tauConfinementS: 3.6, heatingMw: 50 },
+        notes: 'Reaches Lawson triple product > 3×10²¹ keV·s/m³ cleanly with >1 GW thermal fusion power.',
+        savedAt: new Date(now - 60000).toISOString(),
+      },
+      {
+        id: `snap-${now}-3`,
+        title: 'Mars Jezero Survival + 40 kW Sabatier ISRU Plant',
+        url: '/simulations?module=planetary-survival',
+        parameters: { pressureKpa: 0.61, xEmuHours: 8.5, reactorKw: 40, oxygenKgDay: 91.8 },
+        notes: 'Ambient pressure lies 10× below 6.25 kPa Armstrong Limit; Sabatier + PEM co-produces O₂ and liquid H₂O.',
+        savedAt: new Date(now - 120000).toISOString(),
+      },
+      {
+        id: `snap-${now}-4`,
+        title: 'Core Physics Bench — FODO Lattice Baseline',
+        url: '/simulations?module=core-physics&sub=beamline-builder',
+        parameters: { module: 'core-physics', sub: 'beamline-builder', f_m: 18, emittance_nm_rad: 3.5 },
+        notes: 'Baseline symmetric FODO lattice yields stable Trace(M) < 2 and clean Courant-Snyder beta wave envelope.',
+        savedAt: new Date(now - 180000).toISOString(),
+      },
+    ];
+    const next = [...samples, ...entries];
     setEntries(next);
     writeEntries(next);
   };
+
+  const filteredEntries = entries.filter((e) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      e.title.toLowerCase().includes(q) ||
+      e.notes.toLowerCase().includes(q) ||
+      JSON.stringify(e.parameters ?? {}).toLowerCase().includes(q)
+    );
+  });
 
   const downloadBlob = (content: string, filename: string, mime: string) => {
     const blob = new Blob([content], { type: mime });
@@ -157,6 +250,39 @@ export default function NotebookPage() {
 
             <button
               type="button"
+              onClick={() =>
+                downloadBlob(
+                  buildIpynbReport(entries),
+                  `parton-notebook-${new Date().toISOString().slice(0, 10)}.ipynb`,
+                  'application/x-ipynb+json'
+                )
+              }
+              disabled={entries.length === 0}
+              className="px-3 py-1.5 bg-canvas-raised hover:bg-black disabled:opacity-40 text-amber-300 border-2 border-black shadow-[2px_2px_0px_#000] flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileCode2 className="w-3.5 h-3.5" />
+              <span>Export .ipynb</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                openAiWithPrompt(
+                  `Analyze my ${entries.length} PARTON Lab Notebook snapshots (${entries
+                    .slice(0, 4)
+                    .map((e) => `${e.title}: ${JSON.stringify(e.parameters)}`)
+                    .join(' | ')}) and suggest key next experiments.`
+                )
+              }
+              disabled={entries.length === 0}
+              className="px-3 py-1.5 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-40 text-black font-bold border-2 border-black shadow-[2px_2px_0px_#000] flex items-center gap-1.5 cursor-pointer"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>Ask AI Bot</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => window.print()}
               disabled={entries.length === 0}
               className="px-3 py-1.5 bg-cern-cyan hover:bg-[#5df0ff] disabled:opacity-40 text-black font-semibold border-2 border-black shadow-[2px_2px_0px_#000] flex items-center gap-1.5 cursor-pointer"
@@ -210,17 +336,49 @@ export default function NotebookPage() {
             </Link>
             <button
               type="button"
-              onClick={addSampleEntry}
+              onClick={seedStarterSuite}
               className="px-4 py-2 bg-canvas-surface hover:bg-canvas-raised text-white font-mono font-semibold text-xs border-2 border-black shadow-[3px_3px_0px_#000] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Insert Sample Entry</span>
+              <span>Load 4 Sample Lab Snapshots</span>
             </button>
           </div>
         </div>
       ) : (
         <div className="space-y-4">
-          {entries.map((entry, idx) => (
+          <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
+              <Search className="w-3.5 h-3.5 text-cern-cyan absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search saved lab runs, parameters, or notes..."
+                aria-label="Filter saved lab snapshots"
+                className="w-full pl-8 pr-7 py-1.5 bg-canvas-surface border-2 border-black text-xs font-mono text-white focus:outline-none focus:border-cern-cyan"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear snapshot search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={seedStarterSuite}
+              className="px-3 py-1.5 bg-canvas-surface hover:bg-canvas-raised text-emerald-400 font-mono text-xs font-bold border-2 border-black flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add 4 Sample Runs</span>
+            </button>
+          </div>
+
+          {filteredEntries.map((entry, idx) => (
             <article
               key={entry.id}
               className="p-5 bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] space-y-3"

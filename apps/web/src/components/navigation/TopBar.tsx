@@ -69,6 +69,7 @@ const NAV_GROUPS: NavGroup[] = [
         accent: '#00E5FF',
         items: [
           { href: '/', label: 'Control Center Home', hint: 'Hero beamline & live physics bench' },
+          { href: '/profile', label: 'Scientist Profile & Badges', hint: 'Clearance seals, 12 medallions & XP' },
           { href: '/notebook', label: 'Lab Notebook', hint: 'Saved snapshots & PDF/MD export' },
           { href: '/compare', label: 'Compare Mode', hint: 'Side-by-side scenario diffs' },
           { href: '/portfolio', label: 'Technical Dossier', hint: 'Benchmarks, resume brief & proof' },

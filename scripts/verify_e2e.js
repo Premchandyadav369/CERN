@@ -20,6 +20,7 @@ const CORE_E2E_PATHS = [
   '/portfolio',
   '/learn',
   '/challenges',
+  '/profile',
 ];
 
 async function runHttpContentChecks() {

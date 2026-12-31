@@ -257,8 +257,11 @@ interface PersistedProgression {
   aiSimsExecuted: number;
   notebookSaves: number;
   unlockedBadges: string[];
+  pinnedBadges: string[];
   claimedDailyQuests: string[];
   gameHudEnabled: boolean;
+  researcherName: string;
+  specializationTrack: string;
   dailyProgress: DailyProgressState;
 }
 
@@ -270,8 +273,11 @@ function loadSavedProgression(): PersistedProgression {
     aiSimsExecuted: 0,
     notebookSaves: 0,
     unlockedBadges: [],
+    pinnedBadges: [],
     claimedDailyQuests: [],
     gameHudEnabled: true,
+    researcherName: 'CERN Visiting Fellow',
+    specializationTrack: 'Accelerator & Magnet Physics',
     dailyProgress: emptyDailyProgress(today),
   };
   if (typeof window === 'undefined') return fallback;
@@ -295,10 +301,13 @@ function loadSavedProgression(): PersistedProgression {
       aiSimsExecuted: typeof p.aiSimsExecuted === 'number' ? Math.max(0, p.aiSimsExecuted) : 0,
       notebookSaves: typeof p.notebookSaves === 'number' ? Math.max(0, p.notebookSaves) : 0,
       unlockedBadges: Array.isArray(p.unlockedBadges) ? p.unlockedBadges.filter((x): x is string => typeof x === 'string') : [],
+      pinnedBadges: Array.isArray(p.pinnedBadges) ? p.pinnedBadges.filter((x): x is string => typeof x === 'string').slice(0, 3) : [],
       claimedDailyQuests: Array.isArray(p.claimedDailyQuests)
         ? p.claimedDailyQuests.filter((x): x is string => typeof x === 'string' && x.startsWith(`${today}:`))
         : [],
       gameHudEnabled: typeof p.gameHudEnabled === 'boolean' ? p.gameHudEnabled : true,
+      researcherName: typeof p.researcherName === 'string' && p.researcherName.trim() ? p.researcherName.trim().slice(0, 36) : fallback.researcherName,
+      specializationTrack: typeof p.specializationTrack === 'string' && p.specializationTrack.trim() ? p.specializationTrack : fallback.specializationTrack,
       dailyProgress: daily,
     };
   } catch {
@@ -311,6 +320,22 @@ function saveProgressionToStorage(next: PersistedProgression) {
   try {
     window.localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(next));
   } catch {}
+}
+
+function persistProgPatch(state: GlobalState, overrides: Partial<PersistedProgression> = {}) {
+  saveProgressionToStorage({
+    xp: overrides.xp ?? state.xp,
+    exploredLabs: overrides.exploredLabs ?? state.exploredLabs,
+    aiSimsExecuted: overrides.aiSimsExecuted ?? state.aiSimsExecuted,
+    notebookSaves: overrides.notebookSaves ?? state.notebookSaves,
+    unlockedBadges: overrides.unlockedBadges ?? state.unlockedBadges,
+    pinnedBadges: overrides.pinnedBadges ?? state.pinnedBadges,
+    claimedDailyQuests: overrides.claimedDailyQuests ?? state.claimedDailyQuests,
+    gameHudEnabled: overrides.gameHudEnabled ?? state.gameHudEnabled,
+    researcherName: overrides.researcherName ?? state.researcherName,
+    specializationTrack: overrides.specializationTrack ?? state.specializationTrack,
+    dailyProgress: overrides.dailyProgress ?? normalizeDailyProgress(state.dailyProgress),
+  });
 }
 
 export interface GlobalState {
@@ -387,6 +412,9 @@ export interface GlobalState {
   aiSimsExecuted: number;
   notebookSaves: number;
   unlockedBadges: string[];
+  pinnedBadges: string[];
+  researcherName: string;
+  specializationTrack: string;
   claimedDailyQuests: string[];
   dailyProgress: DailyProgressState;
   progressionOpen: boolean;
@@ -394,6 +422,9 @@ export interface GlobalState {
   toggleProgression: () => void;
   gameHudEnabled: boolean;
   setGameHudEnabled: (enabled: boolean) => void;
+  setResearcherName: (name: string) => void;
+  setSpecializationTrack: (track: string) => void;
+  togglePinnedBadge: (badgeId: string) => void;
   progressionHydrated: boolean;
   lastAchievementToast: AchievementToastItem | null;
   dismissAchievementToast: () => void;
@@ -589,19 +620,8 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
           window.localStorage.setItem('cernx_missions_v1', JSON.stringify(next));
         } catch {}
       }
-      saveProgressionToStorage({
-        xp: nextXp,
-        exploredLabs: state.exploredLabs,
-        aiSimsExecuted: state.aiSimsExecuted,
-        notebookSaves: state.notebookSaves,
-        unlockedBadges: state.unlockedBadges,
-        claimedDailyQuests: state.claimedDailyQuests,
-        gameHudEnabled: state.gameHudEnabled,
-        dailyProgress: normalizeDailyProgress(state.dailyProgress),
-      });
-      return {
-        completedMissions: next,
-        xp: nextXp,
+      persistProgPatch(state, { xp: nextXp });
+      return { completedMissions: next, xp: nextXp,
         lastAchievementToast: state.gameHudEnabled
           ? {
               id: `mission-${id}`,
@@ -646,16 +666,7 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
           );
         } catch {}
       }
-      saveProgressionToStorage({
-        xp: nextXp,
-        exploredLabs: state.exploredLabs,
-        aiSimsExecuted: state.aiSimsExecuted,
-        notebookSaves: state.notebookSaves,
-        unlockedBadges: state.unlockedBadges,
-        claimedDailyQuests: state.claimedDailyQuests,
-        gameHudEnabled: state.gameHudEnabled,
-        dailyProgress: normalizeDailyProgress(state.dailyProgress),
-      });
+      persistProgPatch(state, { xp: nextXp });
       return {
         betCredits: nextCredits,
         betStreak: nextStreak,
@@ -707,16 +718,7 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
           );
         } catch {}
       }
-      saveProgressionToStorage({
-        xp: nextXp,
-        exploredLabs: state.exploredLabs,
-        aiSimsExecuted: state.aiSimsExecuted,
-        notebookSaves: state.notebookSaves,
-        unlockedBadges: state.unlockedBadges,
-        claimedDailyQuests: state.claimedDailyQuests,
-        gameHudEnabled: state.gameHudEnabled,
-        dailyProgress: nextDaily,
-      });
+      persistProgPatch(state, { xp: nextXp, dailyProgress: nextDaily });
       return {
         completedChallenges: nextChallenges,
         betCredits: nextCredits,
@@ -753,16 +755,7 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
           );
         } catch {}
       }
-      saveProgressionToStorage({
-        xp: nextXp,
-        exploredLabs: state.exploredLabs,
-        aiSimsExecuted: state.aiSimsExecuted,
-        notebookSaves: state.notebookSaves,
-        unlockedBadges: state.unlockedBadges,
-        claimedDailyQuests: state.claimedDailyQuests,
-        gameHudEnabled: state.gameHudEnabled,
-        dailyProgress: nextDaily,
-      });
+      persistProgPatch(state, { xp: nextXp, dailyProgress: nextDaily });
       return { testedLawViolations: nextLaws, dailyProgress: nextDaily, xp: nextXp };
     }),
   xp: 0,
@@ -770,6 +763,9 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
   aiSimsExecuted: 0,
   notebookSaves: 0,
   unlockedBadges: [],
+  pinnedBadges: [],
+  researcherName: 'CERN Visiting Fellow',
+  specializationTrack: 'Accelerator & Magnet Physics',
   claimedDailyQuests: [],
   dailyProgress: emptyDailyProgress(),
   progressionOpen: false,
@@ -778,21 +774,32 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
   gameHudEnabled: true,
   setGameHudEnabled: (enabled) =>
     set((state) => {
-      const daily = normalizeDailyProgress(state.dailyProgress);
-      saveProgressionToStorage({
-        xp: state.xp,
-        exploredLabs: state.exploredLabs,
-        aiSimsExecuted: state.aiSimsExecuted,
-        notebookSaves: state.notebookSaves,
-        unlockedBadges: state.unlockedBadges,
-        claimedDailyQuests: state.claimedDailyQuests,
-        gameHudEnabled: enabled,
-        dailyProgress: daily,
-      });
+      persistProgPatch(state, { gameHudEnabled: enabled });
       return {
         gameHudEnabled: enabled,
         lastAchievementToast: enabled ? state.lastAchievementToast : null,
       };
+    }),
+  setResearcherName: (name) =>
+    set((state) => {
+      const clean = name.trim().slice(0, 36) || 'CERN Visiting Fellow';
+      persistProgPatch(state, { researcherName: clean });
+      return { researcherName: clean };
+    }),
+  setSpecializationTrack: (track) =>
+    set((state) => {
+      persistProgPatch(state, { specializationTrack: track });
+      return { specializationTrack: track };
+    }),
+  togglePinnedBadge: (badgeId) =>
+    set((state) => {
+      if (!state.unlockedBadges.includes(badgeId)) return state;
+      const already = state.pinnedBadges.includes(badgeId);
+      const nextPinned = already
+        ? state.pinnedBadges.filter((x) => x !== badgeId)
+        : [badgeId, ...state.pinnedBadges].slice(0, 3);
+      persistProgPatch(state, { pinnedBadges: nextPinned });
+      return { pinnedBadges: nextPinned };
     }),
   progressionHydrated: false,
   lastAchievementToast: null,
@@ -811,6 +818,9 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
       aiSimsExecuted: saved.aiSimsExecuted,
       notebookSaves: saved.notebookSaves,
       unlockedBadges: saved.unlockedBadges,
+      pinnedBadges: saved.pinnedBadges.filter((id) => saved.unlockedBadges.includes(id)).slice(0, 3),
+      researcherName: saved.researcherName,
+      specializationTrack: saved.specializationTrack,
       claimedDailyQuests: saved.claimedDailyQuests,
       gameHudEnabled: saved.gameHudEnabled,
       dailyProgress: saved.dailyProgress,
@@ -831,16 +841,7 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
         labsToday: isNewToday ? [...daily.labsToday, cleanId] : daily.labsToday,
       };
       const nextXp = state.xp + (isNewGlobal ? 15 : 0);
-      saveProgressionToStorage({
-        xp: nextXp,
-        exploredLabs: nextExplored,
-        aiSimsExecuted: state.aiSimsExecuted,
-        notebookSaves: state.notebookSaves,
-        unlockedBadges: state.unlockedBadges,
-        claimedDailyQuests: state.claimedDailyQuests,
-        gameHudEnabled: state.gameHudEnabled,
-        dailyProgress: nextDaily,
-      });
+      persistProgPatch(state, { xp: nextXp, exploredLabs: nextExplored, dailyProgress: nextDaily });
       return { exploredLabs: nextExplored, dailyProgress: nextDaily, xp: nextXp };
     }),
   recordAiSimRun: () =>
@@ -850,16 +851,7 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
       const nextAi = state.aiSimsExecuted + 1;
       const nextXp = state.xp + xpGain;
       const nextDaily: DailyProgressState = { ...daily, aiRunsToday: daily.aiRunsToday + 1 };
-      saveProgressionToStorage({
-        xp: nextXp,
-        exploredLabs: state.exploredLabs,
-        aiSimsExecuted: nextAi,
-        notebookSaves: state.notebookSaves,
-        unlockedBadges: state.unlockedBadges,
-        claimedDailyQuests: state.claimedDailyQuests,
-        gameHudEnabled: state.gameHudEnabled,
-        dailyProgress: nextDaily,
-      });
+      persistProgPatch(state, { xp: nextXp, aiSimsExecuted: nextAi, dailyProgress: nextDaily });
       return { aiSimsExecuted: nextAi, dailyProgress: nextDaily, xp: nextXp };
     }),
   recordNotebookSave: () =>
@@ -872,16 +864,7 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
         ...daily,
         notebookSavesToday: daily.notebookSavesToday + 1,
       };
-      saveProgressionToStorage({
-        xp: nextXp,
-        exploredLabs: state.exploredLabs,
-        aiSimsExecuted: state.aiSimsExecuted,
-        notebookSaves: nextSaves,
-        unlockedBadges: state.unlockedBadges,
-        claimedDailyQuests: state.claimedDailyQuests,
-        gameHudEnabled: state.gameHudEnabled,
-        dailyProgress: nextDaily,
-      });
+      persistProgPatch(state, { xp: nextXp, notebookSaves: nextSaves, dailyProgress: nextDaily });
       return { notebookSaves: nextSaves, dailyProgress: nextDaily, xp: nextXp };
     }),
   grantUnlockedBadges: (badges) =>
@@ -892,17 +875,7 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
       const nextBadges = [...state.unlockedBadges, ...fresh.map((b) => b.id)];
       const bonusXp = fresh.reduce((sum, b) => sum + b.xpBonus, 0);
       const nextXp = state.xp + bonusXp;
-      const daily = normalizeDailyProgress(state.dailyProgress);
-      saveProgressionToStorage({
-        xp: nextXp,
-        exploredLabs: state.exploredLabs,
-        aiSimsExecuted: state.aiSimsExecuted,
-        notebookSaves: state.notebookSaves,
-        unlockedBadges: nextBadges,
-        claimedDailyQuests: state.claimedDailyQuests,
-        gameHudEnabled: state.gameHudEnabled,
-        dailyProgress: daily,
-      });
+      persistProgPatch(state, { xp: nextXp, unlockedBadges: nextBadges });
       const lead = fresh[fresh.length - 1];
       return {
         unlockedBadges: nextBadges,
@@ -927,7 +900,6 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
       const nextClaimed = [...state.claimedDailyQuests.filter((x) => x.startsWith(`${today}:`)), key];
       const nextXp = state.xp + Math.max(0, rewardXp);
       const nextCredits = state.betCredits + Math.max(0, rewardCredits);
-      const daily = normalizeDailyProgress(state.dailyProgress);
       if (typeof window !== 'undefined') {
         try {
           window.localStorage.setItem(
@@ -940,16 +912,7 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
           );
         } catch {}
       }
-      saveProgressionToStorage({
-        xp: nextXp,
-        exploredLabs: state.exploredLabs,
-        aiSimsExecuted: state.aiSimsExecuted,
-        notebookSaves: state.notebookSaves,
-        unlockedBadges: state.unlockedBadges,
-        claimedDailyQuests: nextClaimed,
-        gameHudEnabled: state.gameHudEnabled,
-        dailyProgress: daily,
-      });
+      persistProgPatch(state, { xp: nextXp, claimedDailyQuests: nextClaimed });
       return {
         claimedDailyQuests: nextClaimed,
         xp: nextXp,
@@ -978,6 +941,7 @@ export const useGlobalStore = create<GlobalState>((set, get) => ({
       aiSimsExecuted: 0,
       notebookSaves: 0,
       unlockedBadges: [],
+      pinnedBadges: [],
       claimedDailyQuests: [],
       dailyProgress: emptyDailyProgress(),
       lastAchievementToast: null,

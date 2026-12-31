@@ -161,6 +161,7 @@ const ROUTES = [
   '/frontiers?problem=hierarchy-naturalness',
   '/frontiers?problem=measurement-collapse',
   '/challenges',
+  '/profile',
   '/brand',
   '/about',
   '/sitemap.xml',

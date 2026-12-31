@@ -13,19 +13,21 @@ import {
   getDailyQuestsForDate,
   getTodayIsoDate,
 } from '@/lib/gamification';
+import { AchievementBadgeEmblem, RARITY_STYLE, RankSealSvg } from './BadgeArt';
 import {
   Trophy,
   X,
   Zap,
   CheckCircle2,
   Lock,
-  Sparkles,
+  Pin,
   ArrowRight,
   Compass,
   Award,
   Eye,
   EyeOff,
   RotateCcw,
+  UserCheck,
 } from 'lucide-react';
 
 export const ProgressionDrawer: React.FC = () => {
@@ -37,6 +39,9 @@ export const ProgressionDrawer: React.FC = () => {
   const aiSimsExecuted = useGlobalStore((s) => s.aiSimsExecuted);
   const notebookSaves = useGlobalStore((s) => s.notebookSaves);
   const unlockedBadges = useGlobalStore((s) => s.unlockedBadges);
+  const pinnedBadges = useGlobalStore((s) => s.pinnedBadges);
+  const researcherName = useGlobalStore((s) => s.researcherName);
+  const togglePinnedBadge = useGlobalStore((s) => s.togglePinnedBadge);
   const claimedDailyQuests = useGlobalStore((s) => s.claimedDailyQuests);
   const dailyProgress = useGlobalStore((s) => s.dailyProgress);
   const completedMissions = useGlobalStore((s) => s.completedMissions);
@@ -182,11 +187,31 @@ export const ProgressionDrawer: React.FC = () => {
             }}
             className="flex items-center gap-2.5 text-left flex-1 min-w-0 cursor-pointer"
           >
-            <span className="p-2 bg-[#FFE600] text-black border-2 border-black shrink-0">
+            <span className="shrink-0">
               {lastAchievementToast.kind === 'rank' ? (
-                <Sparkles className="w-4 h-4" />
+                <RankSealSvg level={rank.level} size={42} />
+              ) : lastAchievementToast.kind === 'badge' ? (
+                (() => {
+                  const badgeId = lastAchievementToast.id.replace(/^badge-/, '');
+                  const badgeDef = ACHIEVEMENT_BADGES.find((b) => b.id === badgeId);
+                  return badgeDef ? (
+                    <AchievementBadgeEmblem
+                      badgeId={badgeDef.id}
+                      accent={badgeDef.accent}
+                      secondary={badgeDef.secondary}
+                      unlocked
+                      size={42}
+                    />
+                  ) : (
+                    <span className="p-2 bg-[#FFE600] text-black border-2 border-black inline-block">
+                      <Trophy className="w-4 h-4" />
+                    </span>
+                  );
+                })()
               ) : (
-                <Trophy className="w-4 h-4" />
+                <span className="p-2 bg-[#FFE600] text-black border-2 border-black inline-block">
+                  <Trophy className="w-4 h-4" />
+                </span>
               )}
             </span>
             <span className="min-w-0 block">
@@ -262,12 +287,23 @@ export const ProgressionDrawer: React.FC = () => {
               {/* Scientist Clearance Card */}
               <div className="bg-canvas-sub border-2 border-black p-4 space-y-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="text-[10px] font-mono uppercase text-text-muted tracking-wider">
-                      Active CERN Clearance
-                    </div>
-                    <div className="text-base font-display font-black text-white mt-0.5">
-                      Level {rank.level} · {rank.title}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <RankSealSvg level={rank.level} size={56} className="shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-mono uppercase text-cern-cyan tracking-wider truncate">
+                        {researcherName}
+                      </div>
+                      <div className="text-base font-display font-black text-white mt-0.5 truncate">
+                        Level {rank.level} · {rank.title}
+                      </div>
+                      <Link
+                        href="/profile"
+                        onClick={() => setProgressionOpen(false)}
+                        className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-[#FFE600] hover:underline mt-0.5"
+                      >
+                        <UserCheck className="w-3 h-3" />
+                        <span>Open Profile &amp; Badge Vault →</span>
+                      </Link>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
@@ -285,7 +321,7 @@ export const ProgressionDrawer: React.FC = () => {
 
                 {/* Progress Bar to Next Tier */}
                 <div className="space-y-1">
-                  <div className="w-full h-3 bg-canvas-base border border-black overflow-hidden">
+                  <div className="w-full h-3 bg-canvas border border-black overflow-hidden">
                     <div
                       className="h-full transition-all duration-300"
                       style={{ width: `${rank.progressPct}%`, backgroundColor: rank.accent }}
@@ -377,7 +413,7 @@ export const ProgressionDrawer: React.FC = () => {
 
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex-1 flex items-center gap-2">
-                            <div className="flex-1 h-2 bg-canvas-base border border-black overflow-hidden">
+                            <div className="flex-1 h-2 bg-canvas border border-black overflow-hidden">
                               <div
                                 className="h-full bg-cern-cyan"
                                 style={{ width: `${pct}%` }}
@@ -442,53 +478,81 @@ export const ProgressionDrawer: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {ACHIEVEMENT_BADGES.map((badge) => {
                     const unlocked = unlockedBadges.includes(badge.id);
+                    const pinned = pinnedBadges.includes(badge.id);
+                    const rarity = RARITY_STYLE[badge.rarity];
                     return (
                       <div
                         key={badge.id}
-                        className={`p-2.5 border-2 border-black flex flex-col justify-between gap-1.5 ${
+                        className={`p-2.5 border-2 border-black flex flex-col justify-between gap-2 ${
                           unlocked
                             ? 'bg-canvas-raised border-emerald-400'
                             : 'bg-canvas-sub opacity-85'
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            {unlocked ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                            ) : (
-                              <Lock className="w-3.5 h-3.5 text-text-muted shrink-0" />
-                            )}
-                            <span
-                              className={`text-xs font-display font-bold truncate ${
-                                unlocked ? 'text-white' : 'text-text-secondary'
-                              }`}
-                            >
-                              {badge.title}
-                            </span>
+                        <div className="flex items-start gap-2.5">
+                          <AchievementBadgeEmblem
+                            badgeId={badge.id}
+                            accent={badge.accent}
+                            secondary={badge.secondary}
+                            unlocked={unlocked}
+                            size={44}
+                            className="shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-1">
+                              <span
+                                className={`text-xs font-display font-bold truncate ${
+                                  unlocked ? 'text-white' : 'text-text-secondary'
+                                }`}
+                              >
+                                {badge.title}
+                              </span>
+                              <span className="text-[10px] font-mono font-bold text-[#FFE600] shrink-0">
+                                +{badge.xpBonus}
+                              </span>
+                            </div>
+                            <p className="text-[10.5px] font-sans text-text-muted leading-snug mt-0.5">
+                              {badge.description}
+                            </p>
                           </div>
-                          <span className="text-[10px] font-mono font-bold text-[#FFE600] shrink-0">
-                            +{badge.xpBonus} XP
-                          </span>
                         </div>
-                        <p className="text-[11px] font-sans text-text-muted leading-snug">
-                          {badge.description}
-                        </p>
                         <div className="flex items-center justify-between pt-0.5 text-[10px] font-mono">
-                          <span className="px-1.5 py-0.5 bg-canvas-base border border-black text-cern-cyan">
-                            {badge.category}
+                          <span
+                            className="px-1.5 py-0.5 border font-bold"
+                            style={{
+                              backgroundColor: rarity.bg,
+                              color: rarity.text,
+                              borderColor: rarity.border,
+                            }}
+                          >
+                            {rarity.label}
                           </span>
                           {unlocked ? (
-                            <span className="text-emerald-400 font-bold uppercase">Unlocked</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playTemPadClick();
+                                togglePinnedBadge(badge.id);
+                              }}
+                              className={`flex items-center gap-1 font-bold uppercase cursor-pointer ${
+                                pinned ? 'text-[#FFE600]' : 'text-emerald-400 hover:text-white'
+                              }`}
+                              title="Pin or unpin this medallion to your Scientist Profile"
+                            >
+                              {pinned ? <Pin className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
+                              <span>{pinned ? 'Pinned' : 'Pin'}</span>
+                            </button>
                           ) : (
                             <Link
                               href={badge.href}
                               onClick={() => setProgressionOpen(false)}
-                              className="text-text-secondary hover:text-white underline"
+                              className="text-text-secondary hover:text-white underline flex items-center gap-1"
                             >
-                              Go unlock →
+                              <Lock className="w-2.5 h-2.5" />
+                              <span>Go unlock →</span>
                             </Link>
                           )}
                         </div>
@@ -518,12 +582,12 @@ export const ProgressionDrawer: React.FC = () => {
                 </button>
 
                 <Link
-                  href="/learn"
+                  href="/profile"
                   onClick={() => setProgressionOpen(false)}
                   className="px-2.5 py-1.5 bg-[#FFE600] text-black border-2 border-black font-black hover:bg-amber-300 flex items-center gap-1"
                 >
                   <Award className="w-3.5 h-3.5" />
-                  <span>Certificate Track →</span>
+                  <span>Full Badge Vault →</span>
                 </Link>
               </div>
 

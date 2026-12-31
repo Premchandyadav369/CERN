@@ -25,6 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/methodology', priority: 0.8, changeFrequency: 'monthly' },
     { path: '/portfolio', priority: 0.8, changeFrequency: 'weekly' },
     { path: '/notebook', priority: 0.78, changeFrequency: 'weekly' },
+    { path: '/profile', priority: 0.82, changeFrequency: 'weekly' },
     { path: '/compare', priority: 0.78, changeFrequency: 'weekly' },
     { path: '/brand', priority: 0.6, changeFrequency: 'monthly' },
     { path: '/about', priority: 0.65, changeFrequency: 'monthly' },

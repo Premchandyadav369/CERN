@@ -9,6 +9,7 @@ import { Keyboard, X } from 'lucide-react';
 const SHORTCUTS = [
   { keys: ['⌘ / Ctrl', 'K'], label: 'Open PARTON Global Command Palette' },
   { keys: ['Shift', 'A'], label: 'Open AI Physics & End-to-End Simulator Bot' },
+  { keys: ['Shift', 'R'], label: 'Open Scientist Clearance, Daily Quests & Badges' },
   { keys: ['?'], label: 'Toggle this Operator Keyboard HUD' },
   { keys: ['Shift', '1 / 2 / 3'], label: 'Switch Explanation Depth (101 / BSc / PhD)' },
   { keys: ['Shift', 'T'], label: 'Toggle TVA Amber CRT Terminal Mode' },
@@ -26,6 +27,7 @@ export const ShortcutHudModal: React.FC = () => {
   const setReduceMotion = useGlobalStore((s) => s.setReduceMotion);
   const toggleCompanion = useGlobalStore((s) => s.toggleCompanion);
   const toggleAiDrawer = useGlobalStore((s) => s.toggleAiDrawer);
+  const toggleProgression = useGlobalStore((s) => s.toggleProgression);
 
   useFocusTrap(open, dialogRef, () => setOpen(false));
 
@@ -70,12 +72,16 @@ export const ShortcutHudModal: React.FC = () => {
         e.preventDefault();
         playTemPadClick();
         toggleAiDrawer();
+      } else if (e.shiftKey && (e.key === 'R' || e.key === 'r')) {
+        e.preventDefault();
+        playTemPadClick();
+        toggleProgression();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, setUserLevel, toggleTvaMode, reduceMotion, setReduceMotion, toggleCompanion, toggleAiDrawer]);
+  }, [open, setUserLevel, toggleTvaMode, reduceMotion, setReduceMotion, toggleCompanion, toggleAiDrawer, toggleProgression]);
 
   if (!open) return null;
 

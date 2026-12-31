@@ -138,6 +138,10 @@ function SimulationsContent() {
   const [liveCrossings, setLiveCrossings] = useState<number>(40_000_000);
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
   const openAiWithPrompt = useGlobalStore((s) => s.openAiWithPrompt);
+  const recordLabVisit = useGlobalStore((s) => s.recordLabVisit);
+  const exploredLabs = useGlobalStore((s) => s.exploredLabs);
+  const setProgressionOpen = useGlobalStore((s) => s.setProgressionOpen);
+  const gameHudEnabled = useGlobalStore((s) => s.gameHudEnabled);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const activeTabRef = useRef<string>(activeTab);
@@ -194,6 +198,14 @@ function SimulationsContent() {
       setSelectedCategory('all');
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (activeTab) recordLabVisit(activeTab);
+  }, [activeTab, recordLabVisit]);
+
+  useEffect(() => {
+    if (splitView && secondaryTab) recordLabVisit(secondaryTab);
+  }, [splitView, secondaryTab, recordLabVisit]);
 
   const EXTRA_MODULE_LABELS: Record<string, string> = {
     'tva-timeline': 'Electroweak Vacuum Stability (RGE)',
@@ -633,6 +645,16 @@ function SimulationsContent() {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {gameHudEnabled && (
+                <button
+                  type="button"
+                  onClick={() => setProgressionOpen(true)}
+                  className="px-2 py-0.5 bg-canvas-surface hover:bg-canvas-raised text-[#FFE600] border border-black font-bold tabular-nums cursor-pointer"
+                  title="Labs explored across PARTON — click to open Quests & Badges"
+                >
+                  Explored {exploredLabs.length}/{tabs.length}
+                </button>
+              )}
               <span className="text-emerald-400 hidden lg:inline">HiDPI Calibrated · 60 FPS</span>
               <div className="flex items-center border border-black bg-canvas-surface">
                 <button

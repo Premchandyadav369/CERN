@@ -17,6 +17,7 @@ import { Footer } from '@/components/navigation/Footer';
 import { CommandPalette } from '@/components/navigation/CommandPalette';
 import { CitationDrawer } from '@/components/provenance/CitationDrawer';
 import { MissionsDrawer } from '@/components/ui/MissionsDrawer';
+import { ProgressionDrawer } from '@/components/gamification/ProgressionDrawer';
 import { MissMinutesCompanion } from '@/components/ui/MissMinutesCompanion';
 import { MotionProvider } from '@/components/motion/MotionProvider';
 import { ScrollBeamProgress } from '@/components/motion/CernMotionPrimitives';
@@ -126,6 +127,7 @@ export default function RootLayout({
           <CommandPalette />
           <CitationDrawer />
           <MissionsDrawer />
+          <ProgressionDrawer />
           <MissMinutesCompanion />
           <AiCopilotDrawer />
           <ShortcutHudModal />

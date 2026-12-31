@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useGlobalStore, UserLevel, OPERATOR_MISSIONS, type FontScalePct } from '@/lib/store';
+import { computeScientistRank, getDailyQuestsForDate, getTodayIsoDate } from '@/lib/gamification';
 import type { UnitSystem } from '@/lib/units';
 import { LOCALE_CATALOG, getLocaleStrings, type LocaleCode } from '@/lib/i18n';
 import {
@@ -25,6 +26,7 @@ import {
   Accessibility,
   Globe,
   Gauge,
+  Trophy,
 } from 'lucide-react';
 import { AppLogo } from '@/components/ui/AppLogo';
 import { playTemPadClick } from '@/lib/sonifier';
@@ -214,6 +216,20 @@ export const TopBar: React.FC = () => {
   const setCommandPaletteOpen = useGlobalStore((s) => s.setCommandPaletteOpen);
   const aiDrawerOpen = useGlobalStore((s) => s.aiDrawerOpen);
   const toggleAiDrawer = useGlobalStore((s) => s.toggleAiDrawer);
+  const xp = useGlobalStore((s) => s.xp);
+  const progressionOpen = useGlobalStore((s) => s.progressionOpen);
+  const toggleProgression = useGlobalStore((s) => s.toggleProgression);
+  const gameHudEnabled = useGlobalStore((s) => s.gameHudEnabled);
+  const claimedDailyQuests = useGlobalStore((s) => s.claimedDailyQuests);
+  const dailyProgress = useGlobalStore((s) => s.dailyProgress);
+  const exploredLabs = useGlobalStore((s) => s.exploredLabs);
+  const completedChallenges = useGlobalStore((s) => s.completedChallenges);
+  const testedLawViolations = useGlobalStore((s) => s.testedLawViolations);
+  const betStreak = useGlobalStore((s) => s.betStreak);
+  const settledBets = useGlobalStore((s) => s.settledBets);
+  const aiSimsExecuted = useGlobalStore((s) => s.aiSimsExecuted);
+  const notebookSaves = useGlobalStore((s) => s.notebookSaves);
+  const progressionHydrated = useGlobalStore((s) => s.progressionHydrated);
   const highContrast = useGlobalStore((s) => s.highContrast);
   const setHighContrast = useGlobalStore((s) => s.setHighContrast);
   const colorblindSafe = useGlobalStore((s) => s.colorblindSafe);
@@ -558,6 +574,64 @@ export const TopBar: React.FC = () => {
             <BookOpen className="w-3.5 h-3.5" strokeWidth={2} />
             <span>ELI5</span>
           </button>
+
+          {/* Scientist Rank, Daily Quests & XP Hub (Shift+R) */}
+          {(() => {
+            const rank = computeScientistRank(xp);
+            const todayIso = getTodayIsoDate();
+            const quests = getDailyQuestsForDate(todayIso);
+            const wonBetsCount = Object.values(settledBets).filter((b) => b.won).length;
+            const stats = {
+              xp,
+              exploredLabs,
+              completedMissions,
+              completedChallenges,
+              testedLawViolations,
+              betStreak,
+              wonBetsCount,
+              aiSimsExecuted,
+              notebookSaves,
+            };
+            const readyQuestsCount = quests.filter(
+              (q) =>
+                !claimedDailyQuests.includes(`${todayIso}:${q.id}`) &&
+                q.progress(dailyProgress, stats) >= q.target
+            ).length;
+
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  playTemPadClick();
+                  toggleProgression();
+                }}
+                aria-expanded={progressionOpen}
+                aria-label={`Scientist Clearance Level ${rank.level} (${xp} XP) — Open Quests and Badges`}
+                className={`relative flex items-center gap-1 px-2 py-1.5 text-[11px] font-mono font-bold border transition-colors cursor-pointer shrink-0 ${
+                  progressionOpen
+                    ? 'bg-[#FFE600] text-black border-black shadow-[2px_2px_0px_#000]'
+                    : 'bg-[#0D1628] text-[#FFE600] border-white/15 hover:text-white hover:bg-[#142038]'
+                }`}
+                title={`Level ${rank.level} · ${rank.title} (${xp} XP) — Daily Quests & Badges (Shift+R)`}
+              >
+                <Trophy className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                {gameHudEnabled && (
+                  <>
+                    <span className="hidden lg:inline tabular-nums">L{rank.level}</span>
+                    <span className="hidden 2xl:inline text-[10px] opacity-85 tabular-nums">
+                      · {xp} XP
+                    </span>
+                  </>
+                )}
+                {progressionHydrated && readyQuestsCount > 0 && gameHudEnabled && (
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"
+                    aria-label={`${readyQuestsCount} daily quest ready to claim`}
+                  />
+                )}
+              </button>
+            );
+          })()}
 
           {/* AI Physics & End-to-End Sim Chatbot Button (Shift+A) */}
           <button

@@ -149,7 +149,7 @@ export const MissionsDrawer: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-4 mt-4 border-t-2 border-black flex items-center justify-between text-xs font-mono">
+        <div className="pt-4 mt-4 border-t-2 border-black flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
           <button
             type="button"
             onClick={resetMissions}
@@ -158,7 +158,16 @@ export const MissionsDrawer: React.FC = () => {
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Progress</span>
           </button>
-          <span className="text-text-muted">Saved locally</span>
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(false);
+              useGlobalStore.getState().setProgressionOpen(true);
+            }}
+            className="px-2.5 py-1 bg-[#FFE600] hover:bg-amber-300 text-black font-black border border-black cursor-pointer"
+          >
+            Quests &amp; Badges →
+          </button>
         </div>
       </div>
     </div>

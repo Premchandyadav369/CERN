@@ -340,6 +340,7 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
           liveSnapshot: data.ok ? liveSnapshot : undefined,
         },
       ]);
+      useGlobalStore.getState().recordAiSimRun();
 
       if (typeof data.upstreamStatus === 'number') {
         setApiStatus((prev) =>
@@ -366,6 +367,7 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
           liveSnapshot,
         },
       ]);
+      useGlobalStore.getState().recordAiSimRun();
     } finally {
       setLoading(false);
     }

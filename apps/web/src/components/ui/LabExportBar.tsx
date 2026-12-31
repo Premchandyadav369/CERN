@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Camera, Share2, Check, FileCode2, BookOpen, Braces, BookmarkPlus, FileText } from 'lucide-react';
 import { playParticlePulse } from '@/lib/sonifier';
+import { useGlobalStore } from '@/lib/store';
 
 const NOTEBOOK_KEY = 'parton-lab-notebook';
 
@@ -128,6 +129,7 @@ export const LabExportBar: React.FC<LabExportBarProps> = ({ title, shareQuery })
       const list: NotebookEntry[] = raw ? JSON.parse(raw) : [];
       const next = [entry, ...(Array.isArray(list) ? list : [])].slice(0, 100);
       window.localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(next));
+      useGlobalStore.getState().recordNotebookSave();
       setSaved(true);
       playParticlePulse(920, 0.06, 0.05);
       setTimeout(() => setSaved(false), 1800);

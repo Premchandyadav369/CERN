@@ -9,11 +9,31 @@ import { Bot, X } from 'lucide-react';
 export const AiCopilotDrawer: React.FC = () => {
   const isOpen = useGlobalStore((s) => s.aiDrawerOpen);
   const setIsOpen = useGlobalStore((s) => s.setAiDrawerOpen);
+  const toggleAiDrawer = useGlobalStore((s) => s.toggleAiDrawer);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useFocusTrap(isOpen, dialogRef, () => setIsOpen(false));
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        onClick={() => toggleAiDrawer()}
+        aria-label="Open PARTON AI Physics & Site Copilot Bot (Shift+A)"
+        title="PARTON AI Copilot Bot · Ask or run any simulation end-to-end (Shift+A)"
+        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 px-3.5 py-2.5 bg-canvas-surface hover:bg-canvas-raised text-cern-cyan border-2 border-cern-cyan shadow-[4px_4px_0px_#000] font-mono text-xs font-black cursor-pointer transition-transform hover:-translate-y-0.5 active:translate-y-0"
+      >
+        <span className="relative flex items-center justify-center">
+          <Bot className="w-5 h-5 text-cern-cyan" strokeWidth={2.2} />
+          <span
+            className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 border border-black"
+            aria-hidden="true"
+          />
+        </span>
+        <span className="hidden sm:inline text-white">AI Bot</span>
+      </button>
+    );
+  }
 
   return (
     <div

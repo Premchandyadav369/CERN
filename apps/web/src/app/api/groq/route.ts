@@ -12,15 +12,21 @@ export interface GroqModelInfo {
 const GROQ_MODEL_CATALOG: GroqModelInfo[] = [
   {
     id: 'openai/gpt-oss-120b',
-    label: 'GPT-OSS 120B (MoE Flagship)',
+    label: 'GPT-OSS 120B (Flagship Best)',
     tier: 'FLAGSHIP REASONING',
-    description: '120B Mixture-of-Experts with deep physics & mathematical derivation capability (~500 tok/s on Groq).',
+    description: '120B Mixture-of-Experts flagship with deep physics, calculus & full-platform reasoning (131K context).',
+  },
+  {
+    id: 'qwen/qwen3.8-27b',
+    label: 'Qwen 3.8 27B (Math & Derivations)',
+    tier: 'FLAGSHIP REASONING',
+    description: 'High-precision STEM reasoning & multi-step equations (131K context).',
   },
   {
     id: 'openai/gpt-oss-20b',
-    label: 'GPT-OSS 20B (Instant MoE)',
+    label: 'GPT-OSS 20B (Ultra-Fast)',
     tier: 'ULTRA-FAST',
-    description: 'Compact 20B MoE (3.6B active) for near-instant ELI5 explanations, trigger triage, and study hints.',
+    description: 'Compact 20B MoE for sub-second ELI5 explanations, navigation help, and quick checks.',
   },
 ];
 
@@ -42,7 +48,13 @@ function buildSystemPrompt(mode: CopilotMode, level: DepthLevel, context?: strin
       ? 'Task mode: Law Violation & Physical Limits Explainer. Clearly separate: (1) What happens physically, (2) ELI5 intuition, and (3) Mathematical law violated.'
       : mode === 'event-triage'
       ? 'Task mode: LHC Trigger & Collision Event Interpreter. Evaluate kinematics ($p_T$, $\\eta$, $E_T^{miss}$, invariant mass), classify likely signal vs QCD background, and state uncertainties honestly.'
-      : 'Task mode: Interactive Physics & Simulation Copilot for PARTON (covering CERN LHC/HL-LHC/FCC, 3D detectors, Parton distributions, Open Data, NASA Exploration Centre, Solar System Orrery, Starship Re-Landing, Chemistry 9-in-1 Suite, Future Space Habitats, and DC/Marvel Physics). When `[Executed Live Kernel Summary: ...]` is provided in the prompt, verify and explain those exact computed metrics concisely with plain-English intuition and single-dollar `$...$` LaTeX. Stay strictly non-affiliated with official CERN/NASA governance.';
+      : `Task mode: End-to-End Physics, Science & Navigation Copilot for PARTON.
+Platform map you can cite accurately:
+- / (Overview & Beamline Optics), /accelerators (Injector Chain & LHC/FCC Tunnel), /detectors (ATLAS/CMS/ALICE/LHCb 3D Twins), /experiments, /computing (WLCG Tier-0/1/2), /engineering (Nb3Sn Dipoles & 1.9K He-II)
+- /simulations (44 Live Sims: ?module=lhc, ?module=discovery, ?module=rocket-aero&sub=landing, ?module=solar-system, ?module=planetary-survival, ?module=chemistry-lab, ?module=quantum-nuclear, ?module=cern-frontiers, ?module=applied-frontier, ?module=universe-laws, ?module=mcu-avengers, ?module=dc-universe)
+- /nasa (Live NASA Exploration Centre with DSCOVR EPIC, NeoWs asteroids, DONKI CME, Exoplanets & NOAA Kp), /future-tech (O'Neill Cylinder, Dyson Swarm, Space Elevator, Interstellar), /frontiers (12 Unsolved Science Mysteries & Breakthroughs)
+- /open-data (Real CMS Open Data & Proton Parton PDFs), /learn (Formulas, 118-Element Periodic Table, Create Element Z=119, Glossary, 4 Mastery Tracks & PNG/SVG Certificates), /research (2026+ Run 3/HL-LHC/FCC Programme & arXiv), /challenges (12 Physics Challenges + 150s Exam), /portfolio (CERN Recruiter Benchmark Dossier), /compare, /notebook, /ai-lab.
+When [Executed Live Kernel Summary: ...] is present, verify and explain those exact numbers cleanly using single-dollar $...$ inline LaTeX, give plain-English intuition, and recommend exact next routes/modules in PARTON. Stay strictly non-affiliated with official CERN/NASA governance.`;
 
   return `${modeRule}\n${depthRule}\nActive page/context: ${context || 'General PARTON Laboratory'}.\nKeep answers concise, factual, structured with short bullets, and strictly non-affiliated with official CERN governance.`;
 }
@@ -169,7 +181,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         model: requestedModel,
         temperature: 0.25,
-        max_tokens: 700,
+        max_tokens: 1400,
         messages: [
           { role: 'system', content: systemPrompt },
           ...trimmedHistory,

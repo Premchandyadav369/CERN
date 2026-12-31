@@ -107,7 +107,7 @@ export function runEndToEndAiSimulation(prompt: string, unitSystem: UnitSystem =
   }
 
   // 2.5 Proton Parton Distribution Functions (PDF) & LHC Channel Luminosity
-  if (/(parton|bjorken|pdf\b|gluon|dglap|quarks.*proton|proton.*structure)/.test(q)) {
+  if (/(parton\s+(?:pdf|distribution|model|luminosity|function)|bjorken|pdf\b|gluon|dglap|quarks.*proton|proton.*structure)/.test(q)) {
     const massGev = Math.max(10, Math.min(4000, nums.find((n) => n >= 10 && n <= 4000) ?? 125.25));
     const sqrtSTev = Math.max(1, Math.min(100, nums.find((n) => n >= 1 && n <= 100 && n !== massGev) ?? 13.6));
     const est = evaluateLhcPartonLuminosity(massGev, sqrtSTev);
@@ -804,6 +804,96 @@ export function runEndToEndAiSimulation(prompt: string, unitSystem: UnitSystem =
       formulaTex: 'E_k = (\\gamma - 1)m c^2, \\qquad \\gamma = (1 - \\beta^2)^{-1/2}',
       launchHref: '/simulations?module=dc-universe&sub=flash-imp',
       launchLabel: 'Launch DC & Marvel Physics Hub',
+    };
+  }
+
+  // 13. Platform-Wide End-to-End Navigation & Career / Feature Routing
+  const routeGuides: Array<{
+    test: RegExp;
+    simName: string;
+    domainBadge: string;
+    summaryText: string;
+    launchHref: string;
+    launchLabel: string;
+    routeMetric: string;
+  }> = [
+    {
+      test: /(unsolved|mystery|dark cosmos|baryogenesis|yang.?mills|navier|riemann|quantum gravity|info paradox)/,
+      simName: '12 Unsolved Science Mysteries & Breakthroughs Hub',
+      domainBadge: 'FRONTIER NAVIGATOR',
+      summaryText: 'Explore interactive telemetry models for 12 unsolved problems in physics and math: Quantum Gravity, Dark Cosmos, Baryogenesis, Black Hole Info Paradox, Yang–Mills, Navier–Stokes, and Riemann Zeta zeros.',
+      launchHref: '/frontiers',
+      launchLabel: 'Open Unsolved Frontiers Hub',
+      routeMetric: '/frontiers',
+    },
+    {
+      test: /(recruiter|portfolio|studentship|internship|resume|hire|career|dossier|interview|bl4s)/,
+      simName: 'CERN Recruiter Dossier, Live Benchmarks & BL4S Track',
+      domainBadge: 'CAREER & BENCHMARKS',
+      summaryText: 'Inspect live-executed physics verification benchmarks (BE-ABP, EP-DT, IT-SFT, Aerospace), export verified proof tables, and track BL4S & Summer Student milestones.',
+      launchHref: '/portfolio',
+      launchLabel: 'Open Recruiter Benchmark Dossier',
+      routeMetric: '/portfolio',
+    },
+    {
+      test: /(detector|atlas\b|cms\b|alice\b|lhcb\b|calorimeter|tracker|pbwo4|nb3sn)/,
+      simName: '3D Detector Twins & Layered Spectrometer Designer',
+      domainBadge: 'DETECTOR TWIN',
+      summaryText: 'Inspect interactive 3D twins of ATLAS, CMS, ALICE, and LHCb, test PbWO₄ crystals and LAr calorimeters, or design custom silicon-calorimeter muon layers.',
+      launchHref: '/detectors',
+      launchLabel: 'Open 3D Detector Twins',
+      routeMetric: '/detectors',
+    },
+    {
+      test: /(nasa|artemis|jwst|perseverance|voyager|dsn|iss\b|roman|clipper|spacex)/,
+      simName: 'NASA Exploration Centre & Real-Time Feeds',
+      domainBadge: 'NASA COMMAND',
+      summaryText: 'Track live DSCOVR EPIC Earth telemetry, NeoWs close-approach asteroids, DONKI solar CME flares, NASA Exoplanets, and Artemis II / Roman Space Telescope mission suites.',
+      launchHref: '/nasa',
+      launchLabel: 'Open Live NASA Centre',
+      routeMetric: '/nasa',
+    },
+    {
+      test: /(marvel|avengers|iron man|thor|pym|wakanda|batman|superman|dc\b|lantern|manhattan)/,
+      simName: 'Marvel & DC Physics Laboratories (15+ Simulations)',
+      domainBadge: 'HERO PHYSICS LAB',
+      summaryText: 'Analyze Stark Arc Reactor plasmas, Mjolnir/Stormbreaker electromagnetic thrust, Pym particle mass scaling, Flash Speed Force γ, and Dr. Manhattan quantum decoherence.',
+      launchHref: '/simulations?module=mcu-avengers',
+      launchLabel: 'Open Avengers & DC Physics Hubs',
+      routeMetric: '/simulations?module=mcu-avengers',
+    },
+    {
+      test: /(challenge|exam|quiz|bet\b|test my|game)/,
+      simName: '12 Physics Challenges & 150s CERN Verification Exam',
+      domainBadge: 'CHALLENGES ARENA',
+      summaryText: 'Test law-violation boundary limits (speed of light, 16 T quench, 5σ threshold) and earn credits across timed CERN/NASA verification challenges.',
+      launchHref: '/challenges',
+      launchLabel: 'Open Challenges Arena',
+      routeMetric: '/challenges',
+    },
+    {
+      test: /(element|periodic|create.*element|z=119|z=120|superheavy|glossary|formula|learn|certificate)/,
+      simName: 'Learn Hub: 118 Elements, Formulas, Glossary & Certificates',
+      domainBadge: 'LEARNING HUB',
+      summaryText: 'Browse 118 elements, synthesize hypothetical Z=119–120 island-of-stability nuclei, search 47 verified terms, or export HiDPI PNG/SVG mastery certificates.',
+      launchHref: '/learn',
+      launchLabel: 'Open PARTON Learn Hub',
+      routeMetric: '/learn',
+    },
+  ];
+
+  const matchedGuide = routeGuides.find((g) => g.test.test(q));
+  if (matchedGuide) {
+    return {
+      simName: matchedGuide.simName,
+      domainBadge: matchedGuide.domainBadge,
+      summaryText: matchedGuide.summaryText,
+      metrics: [
+        { label: 'Target Route', value: matchedGuide.routeMetric, tone: 'cyan' },
+        { label: 'Access', value: '1-Click Ready', tone: 'emerald' },
+      ],
+      launchHref: matchedGuide.launchHref,
+      launchLabel: matchedGuide.launchLabel,
     };
   }
 

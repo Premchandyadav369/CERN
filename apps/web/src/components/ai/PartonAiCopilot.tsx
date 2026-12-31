@@ -47,7 +47,8 @@ interface PartonAiCopilotProps {
 }
 
 const MODELS = [
-  { id: 'openai/gpt-oss-120b', short: 'GPT-OSS 120B', tag: 'Reasoning Flagship' },
+  { id: 'openai/gpt-oss-120b', short: 'GPT-OSS 120B (Best)', tag: '120B Reasoning Flagship' },
+  { id: 'qwen/qwen3.8-27b', short: 'Qwen 3.8 27B', tag: 'STEM & Derivations' },
   { id: 'openai/gpt-oss-20b', short: 'GPT-OSS 20B', tag: 'Instant MoE' },
 ] as const;
 
@@ -329,7 +330,7 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
           </span>
           {apiStatus?.liveReachable === true ? (
             <span className="px-2 py-0.5 bg-emerald-400 text-black font-black border border-black">
-              GROQ CLOUD LIVE
+              GROQ 120B LIVE
             </span>
           ) : (
             <span

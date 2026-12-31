@@ -22,6 +22,10 @@ import {
   ArrowRight,
   Play,
   Radio,
+  Mic,
+  MicOff,
+  Volume2,
+  Square,
 } from 'lucide-react';
 
 interface ChatTurn {
@@ -53,13 +57,21 @@ const MODES = [
   { id: 'event-triage', label: 'Event Triage', icon: Cpu },
 ] as const;
 
-const PROMPT_CHIPS = [
-  'Simulate LHC at 6.8 TeV vs FCC 50 TeV dipoles',
-  'Run 5σ Higgs significance with 48 signal and 55 bg',
-  'Check live NASA asteroids & NOAA Kp today',
-  'Simulate Starship Mechazilla catch at 1200m wind 12 m/s',
-  'How long do I survive on Mars with xEMU suit + ISRU?',
-  'Compute Hohmann transfer and speed for Saturn',
+type ChipCategory = 'all' | 'cern' | 'space' | 'future' | 'chem';
+
+const PROMPT_CHIPS: { cat: Exclude<ChipCategory, 'all'>; label: string; prompt: string }[] = [
+  { cat: 'cern', label: 'LHC 6.8 TeV vs FCC', prompt: 'Simulate LHC at 6.8 TeV vs FCC 50 TeV dipoles' },
+  { cat: 'cern', label: '5σ Higgs (48/55)', prompt: 'Run 5σ Higgs significance with 48 signal and 55 bg' },
+  { cat: 'cern', label: 'Proton Parton PDF', prompt: 'Simulate proton parton distribution for 125 GeV Higgs' },
+  { cat: 'space', label: 'Live NASA & Kp', prompt: 'Check live NASA asteroids & NOAA Kp today' },
+  { cat: 'space', label: 'Starship Catch', prompt: 'Simulate Starship Mechazilla catch at 1200m wind 12 m/s' },
+  { cat: 'space', label: 'Mars Suit + ISRU', prompt: 'How long do I survive on Mars with xEMU suit + ISRU?' },
+  { cat: 'space', label: 'Kessler Debris R₀', prompt: 'Simulate Kessler cascade with 18000 satellites at 780 km' },
+  { cat: 'future', label: 'ITER Fusion Q=10', prompt: 'Simulate ITER fusion Q factor at 18 keV' },
+  { cat: 'future', label: 'Double-Slit 532nm', prompt: 'Simulate double slit quantum interference at 532 nm' },
+  { cat: 'future', label: 'Alcubierre Warp', prompt: 'Simulate Alcubierre warp drive at 12c' },
+  { cat: 'chem', label: 'Arrhenius Catalysis', prompt: 'Simulate Arrhenius catalysis at 520 K with 35% drop' },
+  { cat: 'chem', label: 'Flash 99.9% c IMP', prompt: 'Simulate Flash Infinite Mass Punch at 99.9% c' },
 ];
 
 export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
@@ -79,6 +91,10 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
   const [loading, setLoading] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [chipCategory, setChipCategory] = useState<ChipCategory>('all');
+  const [listening, setListening] = useState(false);
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const [speechSupported, setSpeechSupported] = useState(false);
   const [apiStatus, setApiStatus] = useState<{
     configured: boolean;
     liveReachable: boolean | null;
@@ -86,6 +102,10 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
   } | null>(null);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+      setSpeechSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
+    }
     fetch('/api/groq?probe=1')
       .then((r) => r.json())
       .then((d) => {
@@ -97,6 +117,60 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
       })
       .catch(() => {});
   }, []);
+
+  const toggleVoiceCommand = () => {
+    if (typeof window === 'undefined') return;
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onend: () => void;
+        onerror: () => void;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onend: () => void;
+        onerror: () => void;
+        start: () => void;
+      };
+    };
+    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Ctor) return;
+    const rec = new Ctor();
+    rec.lang = locale === 'fr' ? 'fr-FR' : locale === 'es' ? 'es-ES' : locale === 'hi' ? 'hi-IN' : 'en-US';
+    rec.interimResults = false;
+    setListening(true);
+    rec.onresult = (e) => {
+      const spoken = e.results?.[0]?.[0]?.transcript;
+      if (spoken) {
+        setInput(spoken);
+        submitPrompt(spoken);
+      }
+    };
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    rec.start();
+  };
+
+  const toggleReadAloud = (text: string, idx: number) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    if (speakingIdx === idx) {
+      setSpeakingIdx(null);
+      return;
+    }
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.lang = locale === 'fr' ? 'fr-FR' : locale === 'es' ? 'es-ES' : locale === 'hi' ? 'hi-IN' : 'en-US';
+    utt.rate = 1.02;
+    utt.onend = () => setSpeakingIdx(null);
+    utt.onerror = () => setSpeakingIdx(null);
+    setSpeakingIdx(idx);
+    window.speechSynthesis.speak(utt);
+  };
 
   const submitPrompt = async (textOverride?: string) => {
     const prompt = (textOverride ?? input).trim();
@@ -310,19 +384,46 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
         </div>
       </div>
 
-      {/* End-to-End Executable Prompt Chips */}
-      <div className="flex flex-wrap gap-1.5">
-        {PROMPT_CHIPS.slice(0, compact ? 3 : 6).map((chip) => (
-          <button
-            key={chip}
-            type="button"
-            onClick={() => submitPrompt(chip)}
-            className="text-left text-[11px] font-mono px-2.5 py-1 bg-canvas-sub hover:bg-canvas-raised text-cern-cyan border border-black cursor-pointer truncate max-w-full flex items-center gap-1"
-          >
-            <Play className="w-2.5 h-2.5 shrink-0" />
-            <span className="truncate">{chip}</span>
-          </button>
-        ))}
+      {/* Categorized End-to-End Executable Simulation Chips */}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap gap-1 font-mono text-[10px]">
+          {(
+            [
+              { id: 'all', label: 'All Sims (12)' },
+              { id: 'cern', label: 'CERN' },
+              { id: 'space', label: 'NASA / Space' },
+              { id: 'future', label: 'Quantum / Fusion' },
+              { id: 'chem', label: 'Chem / Heroes' },
+            ] as const
+          ).map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setChipCategory(c.id)}
+              className={`px-2 py-0.5 border border-black font-bold cursor-pointer ${
+                chipCategory === c.id ? 'bg-cern-cyan text-black' : 'bg-canvas-sub text-text-muted hover:text-white'
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {PROMPT_CHIPS.filter((ch) => chipCategory === 'all' || ch.cat === chipCategory)
+            .slice(0, compact && chipCategory === 'all' ? 6 : 12)
+            .map((chip) => (
+              <button
+                key={chip.prompt}
+                type="button"
+                onClick={() => submitPrompt(chip.prompt)}
+                title={chip.prompt}
+                className="text-left text-[11px] font-mono px-2.5 py-1 bg-canvas-sub hover:bg-canvas-raised text-cern-cyan border border-black cursor-pointer flex items-center gap-1"
+              >
+                <Play className="w-2.5 h-2.5 shrink-0" />
+                <span>{chip.label}</span>
+              </button>
+            ))}
+        </div>
       </div>
 
       {/* Conversation History + Executed Simulation Cards */}
@@ -355,14 +456,25 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
                       {turn.model} {turn.elapsedMs ? `· ${turn.elapsedMs}ms` : ''}
                       {turn.simRun ? ' · Live Simulation Executed' : turn.fallback ? ' (Grounded Knowledge)' : ''}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(turn.content, idx)}
-                      className="text-text-muted hover:text-white flex items-center gap-1 cursor-pointer"
-                    >
-                      {copiedIdx === idx ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedIdx === idx ? 'Copied' : 'Copy'}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleReadAloud(turn.content, idx)}
+                        aria-label={speakingIdx === idx ? 'Stop reading aloud' : 'Read simulation result aloud'}
+                        className="text-text-muted hover:text-cern-cyan flex items-center gap-1 cursor-pointer"
+                      >
+                        {speakingIdx === idx ? <Square className="w-3 h-3 text-amber-300" /> : <Volume2 className="w-3 h-3" />}
+                        <span>{speakingIdx === idx ? 'Stop' : 'Speak'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(turn.content, idx)}
+                        className="text-text-muted hover:text-white flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedIdx === idx ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        <span>{copiedIdx === idx ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
                   </div>
 
                   {turn.errorMessage && (
@@ -466,6 +578,20 @@ export const PartonAiCopilot: React.FC<PartonAiCopilotProps> = ({
           aria-label="Ask PARTON AI Physics & Simulation Chatbot"
           className="flex-1 px-3 py-2 bg-canvas-sub text-white border-2 border-black font-mono text-xs focus:outline-none focus:border-cern-cyan"
         />
+        {speechSupported && (
+          <button
+            type="button"
+            onClick={toggleVoiceCommand}
+            aria-pressed={listening}
+            aria-label="Speak physics simulation command"
+            title="Voice Command (Web Speech API)"
+            className={`px-2.5 py-2 border-2 border-black shadow-[3px_3px_0px_#000] cursor-pointer flex items-center ${
+              listening ? 'bg-red-500 text-white' : 'bg-canvas-sub text-text-secondary hover:text-white'
+            }`}
+          >
+            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          </button>
+        )}
         <button
           type="submit"
           disabled={loading || !input.trim()}

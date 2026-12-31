@@ -2,18 +2,27 @@ import {
   ACID_ANALYTES,
   calculateAcidBaseTitration,
   calculateBlackHolePhysics,
+  calculateAlcubierreWarpPhysics,
+  calculateDoubleSlitInterference,
   calculateDysonSwarm,
   calculateFlashSpeedForce,
   calculateFromTotalEnergy,
   calculateGravityAssistPhysics,
+  calculateInterstellarMission,
+  calculateKesslerCascadePhysics,
   calculateMagneticRigidity,
+  calculateNuclearReactorFusion,
   calculatePlanetaryISRU,
   calculatePlanetarySurvival,
   calculatePropulsiveLandingPhysics,
+  calculateReactionKinetics,
   calculateRequiredDipoleField,
   calculateRocketMissionPayload,
   calculateRotatingHabitat,
   calculateSolarSystemBodyState,
+  calculateSpaceElevatorTether,
+  evaluateLhcPartonLuminosity,
+  evaluateProtonPdf,
   asimovSignificance,
   ORBIT_TARGETS,
   PLANET_ENVIRONMENTS,
@@ -94,6 +103,272 @@ export function runEndToEndAiSimulation(prompt: string, unitSystem: UnitSystem =
       launchHref: '/open-data',
       launchLabel: 'Open CERN Open Data Lab',
       liveFeedRequested: 'cern',
+    };
+  }
+
+  // 2.5 Proton Parton Distribution Functions (PDF) & LHC Channel Luminosity
+  if (/(parton|bjorken|pdf\b|gluon|dglap|quarks.*proton|proton.*structure)/.test(q)) {
+    const massGev = Math.max(10, Math.min(4000, nums.find((n) => n >= 10 && n <= 4000) ?? 125.25));
+    const sqrtSTev = Math.max(1, Math.min(100, nums.find((n) => n >= 1 && n <= 100 && n !== massGev) ?? 13.6));
+    const est = evaluateLhcPartonLuminosity(massGev, sqrtSTev);
+    const pt = evaluateProtonPdf(est.typicalX, est.qScaleGev);
+    const pdfPts = Array.from({ length: 22 }, (_, i) => {
+      const lx = 0.002 + Math.pow(i / 21, 2.2) * 0.78;
+      return { x: lx, y: evaluateProtonPdf(lx, est.qScaleGev).xGluon };
+    });
+    const maxG = Math.max(4, Math.ceil(Math.max(...pdfPts.map((p) => p.y))));
+    return {
+      simName: `DGLAP Proton Parton PDF & Luminosity (M_X = ${massGev} GeV)`,
+      domainBadge: 'QCD PARTON ENGINE',
+      summaryText: `Producing a ${massGev} GeV state at √s = ${sqrtSTev} TeV probes Bjorken x ≈ ${est.typicalX.toFixed(4)} where gluons carry ${(pt.gluonFraction * 100).toFixed(1)}% of sampled density (${est.dominantSubprocess}, gg share ${(est.ggChannelShare * 100).toFixed(1)}%).`,
+      metrics: [
+        { label: 'Bjorken x', value: est.typicalX.toFixed(4), tone: 'cyan' },
+        { label: 'gg Fusion Share', value: `${(est.ggChannelShare * 100).toFixed(1)}%`, tone: 'emerald' },
+        { label: 'qq̄ Drell-Yan', value: `${(est.qqbarChannelShare * 100).toFixed(1)}%`, tone: 'amber' },
+        { label: 'x·g(x,Q²)', value: pt.xGluon.toFixed(2), tone: 'cyan' },
+      ],
+      formulaTex: 'x\\,\\text{typical} = \\frac{M_X}{\\sqrt{s}}, \\qquad \\frac{\\partial f_i(x,Q^2)}{\\partial \\ln Q^2} = \\frac{\\alpha_s}{2\\pi}\\!(P\\otimes f)(x,Q^2)',
+      launchHref: '/open-data',
+      launchLabel: 'Open Proton Parton & Open Data Lab',
+      chart: {
+        title: `Gluon Momentum Density x·g(x, Q = ${Math.round(est.qScaleGev)} GeV)`,
+        legend: `x·g = ${pt.xGluon.toFixed(2)}`,
+        points: pdfPts,
+        xRange: [0.002, 0.78],
+        yRange: [0, maxG],
+        xTicks: [
+          { value: 0.002, label: '0.002' },
+          { value: est.typicalX, label: `${est.typicalX.toFixed(3)}` },
+          { value: 0.78, label: '0.78' },
+        ],
+        yTicks: [
+          { value: 0, label: '0' },
+          { value: maxG * 0.5, label: `${(maxG * 0.5).toFixed(1)}` },
+          { value: maxG, label: `${maxG}` },
+        ],
+        cursor: { x: est.typicalX, y: Math.min(maxG, pt.xGluon), label: `x=${est.typicalX.toFixed(3)}` },
+      },
+    };
+  }
+
+  // 2.6 ITER Tokamak Fusion & Fission Reactor
+  if (/(iter|tokamak|fusion|fission|lawson|q.?factor|triple product)/.test(q)) {
+    const isFission = q.includes('fission') || q.includes('pwr') || q.includes('uranium');
+    const tempKev = Math.max(4, Math.min(40, nums[0] ?? 18));
+    const tauS = Math.max(0.5, Math.min(7, nums[1] ?? 3.6));
+    const res = calculateNuclearReactorFusion(isFission ? 'fission' : 'fusion', isFission ? (nums[0] ?? 45) : 50, tempKev, 1.1, tauS);
+    if (isFission) {
+      return {
+        simName: 'PWR Uranium Fission Chain-Reaction Simulator',
+        domainBadge: 'NUCLEAR REACTOR',
+        summaryText: `Simulated PWR core: neutron multiplication k_eff = ${res.keff.toFixed(4)} (${res.regime}), thermal power ${Math.round(res.thermalPowerMw)} MW_th.`,
+        metrics: [
+          { label: 'Neutron k_eff', value: res.keff.toFixed(4), tone: res.keff >= 1.007 ? 'rose' : 'emerald' },
+          { label: 'Thermal Output', value: `${Math.round(res.thermalPowerMw)} MW`, tone: 'amber' },
+          { label: 'State', value: res.regime, tone: 'cyan' },
+        ],
+        formulaTex: 'k_{\\text{eff}} = \\frac{\\text{Neutrons Produced}}{\\text{Neutrons Absorbed + Leaked}}',
+        launchHref: '/simulations?module=quantum-nuclear&sub=fission-fusion',
+        launchLabel: 'Launch Nuclear & ITER Fusion Lab',
+      };
+    }
+    const qPts = Array.from({ length: 20 }, (_, i) => {
+      const t = 4 + (i / 19) * 36;
+      return { x: t, y: calculateNuclearReactorFusion('fusion', 50, t, 1.1, tauS).fusionGainQ };
+    });
+    const maxQ = Math.max(12, Math.ceil(Math.max(...qPts.map((p) => p.y))));
+    return {
+      simName: `ITER D–T Tokamak Plasma Simulator (T = ${tempKev} keV)`,
+      domainBadge: 'THERMONUCLEAR FUSION',
+      summaryText: `D–T plasma at ${tempKev} keV and τ_E = ${tauS.toFixed(1)} s reaches Lawson triple product ${res.tripleProductE20.toFixed(1)}×10²⁰ keV·s/m³, achieving gain Q = ${res.fusionGainQ.toFixed(2)} (${Math.round(res.thermalPowerMw)} MW thermal fusion power).`,
+      metrics: [
+        { label: 'Fusion Gain Q', value: `Q = ${res.fusionGainQ.toFixed(2)}`, tone: res.ignitionAchieved ? 'emerald' : 'amber' },
+        { label: 'Thermal Output', value: `${Math.round(res.thermalPowerMw)} MW`, tone: 'cyan' },
+        { label: 'Regime', value: res.regime, tone: res.ignitionAchieved ? 'emerald' : 'cyan' },
+      ],
+      formulaTex: 'n\\,T\\,\\tau_E \\ge 3\\times 10^{21}\\;\\text{keV}\\cdot\\text{s}/\\text{m}^3',
+      launchHref: '/simulations?module=quantum-nuclear&sub=fission-fusion',
+      launchLabel: 'Open ITER Tokamak Reactor Lab',
+      chart: {
+        title: `ITER Fusion Gain Q vs Plasma Temp (τ_E = ${tauS.toFixed(1)} s)`,
+        legend: `Q = ${res.fusionGainQ.toFixed(2)}`,
+        points: qPts,
+        xRange: [4, 40],
+        yRange: [0, maxQ],
+        xTicks: [
+          { value: 4, label: '4' },
+          { value: tempKev, label: `${tempKev}` },
+          { value: 40, label: '40 keV' },
+        ],
+        yTicks: [
+          { value: 0, label: '0' },
+          { value: 10, label: 'Q=10' },
+          { value: maxQ, label: `Q=${maxQ}` },
+        ],
+        threshold: { y: 10, label: 'ITER Q = 10 Burning Plasma Target', color: '#00FF66' },
+        cursor: { x: tempKev, y: res.fusionGainQ, label: `Q=${res.fusionGainQ.toFixed(1)}` },
+      },
+    };
+  }
+
+  // 2.7 Quantum Double-Slit Complementarity
+  if (/(double.?slit|quantum eraser|which.?way|interference|wave.?particle)/.test(q)) {
+    const wl = Math.max(380, Math.min(750, nums[0] ?? 532));
+    const detFrac = q.includes('which') && !q.includes('eraser') ? 0.85 : 0.15;
+    const eraser = q.includes('eraser');
+    const ds = calculateDoubleSlitInterference(wl, 90, 20, detFrac, eraser);
+    const pts = ds.intensityCurve.map((val, idx) => ({ x: -12 + (idx / 60) * 24, y: val }));
+    return {
+      simName: `Quantum Double-Slit Interference (λ = ${wl} nm)`,
+      domainBadge: 'QUANTUM OPTICS',
+      summaryText: `Solved Fraunhofer wave interference at λ = ${wl} nm: fringe visibility V = ${ds.fringeVisibility.toFixed(2)}, complementarity V² + D² = ${ds.complementaritySumSq.toFixed(2)} ≤ 1 (${ds.regime}).`,
+      metrics: [
+        { label: 'Visibility V', value: ds.fringeVisibility.toFixed(2), tone: 'cyan' },
+        { label: 'V² + D²', value: ds.complementaritySumSq.toFixed(2), tone: 'emerald' },
+        { label: 'Fringe Spacing', value: `${ds.fringeSpacingMm.toFixed(2)} mm`, tone: 'amber' },
+      ],
+      formulaTex: 'V^2 + D^2 \\le 1, \\qquad \\Delta y = \\frac{\\lambda L}{d}',
+      launchHref: '/simulations?module=quantum-nuclear&sub=double-slit',
+      launchLabel: 'Open Double-Slit & Quantum Eraser',
+      chart: {
+        title: `Detector Screen Intensity I(y) (mm)`,
+        legend: ds.regime,
+        points: pts,
+        xRange: [-12, 12],
+        yRange: [0, 1.05],
+        xTicks: [
+          { value: -12, label: '-12' },
+          { value: 0, label: '0 mm' },
+          { value: 12, label: '+12' },
+        ],
+        yTicks: [
+          { value: 0, label: '0' },
+          { value: 0.5, label: '0.5' },
+          { value: 1, label: '1.0' },
+        ],
+      },
+    };
+  }
+
+  // 2.8 Alcubierre Warp & Kessler Space Debris Cascade
+  if (/(alcubierre|warp drive|negative energy)/.test(q)) {
+    const beta = Math.max(1, Math.min(100, nums[0] ?? 12));
+    const sigma = Math.max(1, Math.min(40, nums[1] ?? 6));
+    const warp = calculateAlcubierreWarpPhysics(beta, 50, sigma);
+    const pts = Array.from({ length: 18 }, (_, i) => {
+      const cVal = 1 + (i / 17) * Math.max(25, beta * 1.4);
+      return { x: cVal, y: calculateAlcubierreWarpPhysics(cVal, 50, sigma).proximaCentauriDays };
+    });
+    return {
+      simName: `Alcubierre Spacetime Warp Metric (${beta}c)`,
+      domainBadge: 'WARP METRIC',
+      summaryText: `A ${beta}c Alcubierre warp bubble (wall thickness σ = ${sigma} m) reaches Proxima Centauri (4.25 ly) in ${warp.proximaCentauriDays.toFixed(1)} ship & Earth days with zero twin paradox, requiring |T₀₀| = ${warp.negativeEnergyDensityJm3.toExponential(2)} J/m³ exotic negative energy.`,
+      metrics: [
+        { label: 'Proxima Transit', value: `${warp.proximaCentauriDays.toFixed(1)} days`, tone: 'emerald' },
+        { label: 'Warp Speed', value: `${beta}c`, tone: 'cyan' },
+        { label: 'Exotic |M_eq|', value: `${warp.solarMassEquivalent.toExponential(1)} M☉`, tone: 'rose' },
+      ],
+      formulaTex: 'ds^2 = -c^2 dt^2 + (dx - v_s f(r_s)\\,dt)^2 + dy^2 + dz^2',
+      launchHref: '/simulations?module=universe-laws&sub=alcubierre',
+      launchLabel: 'Open Alcubierre Warp Simulator',
+      chart: {
+        title: `Proxima Centauri Transit Days vs Warp Factor (c)`,
+        legend: `${warp.proximaCentauriDays.toFixed(1)} d`,
+        points: pts,
+        xRange: [1, Math.max(25, beta * 1.4)],
+        yRange: [0, Math.min(1600, Math.ceil(pts[0].y))],
+        xTicks: [
+          { value: 1, label: '1c' },
+          { value: beta, label: `${beta}c` },
+          { value: Math.round(Math.max(25, beta * 1.4)), label: `${Math.round(Math.max(25, beta * 1.4))}c` },
+        ],
+        yTicks: [
+          { value: 0, label: '0 d' },
+          { value: 500, label: '500' },
+          { value: 1550, label: '1550 d' },
+        ],
+        cursor: { x: beta, y: Math.min(1600, warp.proximaCentauriDays), label: `${warp.proximaCentauriDays.toFixed(0)}d` },
+      },
+    };
+  }
+
+  if (/(kessler|space debris|satellite.*cascade|deorbit)/.test(q)) {
+    const sats = Math.max(500, Math.min(45000, nums.find((n) => n >= 500) ?? 18000));
+    const alt = Math.max(350, Math.min(2000, nums.find((n) => n >= 350 && n <= 2000 && n !== sats) ?? 780));
+    const deorbit = Math.max(1, Math.min(150, nums.find((n) => n <= 150) ?? 45));
+    const k = calculateKesslerCascadePhysics(alt, sats, 2, deorbit);
+    const pts = Array.from({ length: 18 }, (_, i) => {
+      const nSat = 1000 + (i / 17) * 34000;
+      return { x: nSat / 1000, y: calculateKesslerCascadePhysics(alt, nSat, 2, deorbit).reproductionNumberR0 };
+    });
+    const maxR = Math.max(2, Math.ceil(Math.max(...pts.map((p) => p.y))));
+    return {
+      simName: `LEO Kessler Syndrome Cascade (${alt} km · ${sats.toLocaleString()} Sats)`,
+      domainBadge: 'ORBITAL DEBRIS',
+      summaryText: `${sats.toLocaleString()} satellites at ${alt} km (${deorbit}-yr deorbit rule) yield debris reproduction R₀ = ${k.reproductionNumberR0.toFixed(2)} (${k.kesslerRunaway ? 'RUNAWAY CASCADE R₀ ≥ 1' : 'Self-Cleaning Shell'}), projected 20-yr fragments ~ ${k.projectedFragmentsYear20.toLocaleString()}.`,
+      metrics: [
+        { label: 'Reproduction R₀', value: k.reproductionNumberR0.toFixed(2), tone: k.kesslerRunaway ? 'rose' : 'emerald' },
+        { label: 'Impact Speed', value: formatSpeed(k.meanCollisionVelocityKmS, unitSystem), tone: 'amber' },
+        { label: '20-yr Fragments', value: k.projectedFragmentsYear20.toLocaleString(), tone: k.kesslerRunaway ? 'rose' : 'cyan' },
+      ],
+      formulaTex: 'R_0 = \\sigma_{\\text{shell}}\\,v_{\\text{rel}}\\,N_{\\text{sat}}\\,\\tau_{\\text{deorbit}} \\ge 1',
+      launchHref: '/simulations?module=universe-laws&sub=kessler',
+      launchLabel: 'Open Kessler Cascade Simulator',
+      chart: {
+        title: `Debris Factor R₀ vs Thousand Satellites (${alt} km)`,
+        legend: `R₀ = ${k.reproductionNumberR0.toFixed(2)}`,
+        points: pts,
+        xRange: [1, 35],
+        yRange: [0, maxR],
+        xTicks: [
+          { value: 1, label: '1k' },
+          { value: sats / 1000, label: `${(sats / 1000).toFixed(0)}k` },
+          { value: 35, label: '35k' },
+        ],
+        yTicks: [
+          { value: 0, label: '0' },
+          { value: 1, label: '1.0' },
+          { value: maxR, label: `${maxR}` },
+        ],
+        threshold: { y: 1, label: 'R₀ = 1.0 Runaway Instability', color: '#F43F5E' },
+        cursor: { x: sats / 1000, y: k.reproductionNumberR0, label: `R₀=${k.reproductionNumberR0.toFixed(2)}` },
+      },
+    };
+  }
+
+  // 2.9 Space Elevator & Interstellar Starship Drives
+  if (/(space elevator|tether|cnt|carbon nanotube)/.test(q)) {
+    const se = calculateSpaceElevatorTether({ materialId: 'cnt', safetyFactor: 2.0, payloadTons: 20, climberSpeedMs: 120 });
+    return {
+      simName: 'GEO Carbon-Nanotube Space Elevator Tether',
+      domainBadge: 'MEGASTRUCTURE',
+      summaryText: `CNT tether (63 GPa) at 2.0× safety factor yields taper ratio ${se.taperRatio.toFixed(2)}× (${se.feasible ? 'ENGINEERING FEASIBLE' : 'IMPRACTICAL'}), climbing 35,786 km to GEO in ${se.transitHoursToGeo.toFixed(1)} hours.`,
+      metrics: [
+        { label: 'GEO Taper Ratio', value: `${se.taperRatio.toFixed(2)}×`, tone: se.feasible ? 'emerald' : 'rose' },
+        { label: 'Transit Time', value: `${se.transitHoursToGeo.toFixed(1)} hrs`, tone: 'cyan' },
+        { label: 'Required Strength', value: `${se.requiredMinTensileGpa.toFixed(1)} GPa`, tone: 'amber' },
+      ],
+      formulaTex: '\\frac{A(r)}{A_0} = \\exp\\!\\left(\\frac{\\rho\\,\\Delta\\Phi(r)}{\\sigma_{\\text{allow}}}\\right)',
+      launchHref: '/future-tech',
+      launchLabel: 'Open 3D Space Elevator Simulator',
+    };
+  }
+
+  if (/(interstellar|alpha centauri|proxima|antimatter drive|laser sail|daedalus)/.test(q)) {
+    const drive = q.includes('laser') ? 'laser-sail' : q.includes('fusion') || q.includes('daedalus') ? 'fusion-daedalus' : 'antimatter-pion';
+    const is = calculateInterstellarMission({ driveId: drive, targetId: 'alpha-centauri', massRatio: 4.5, laserPowerGw: 80, payloadTons: 50 });
+    return {
+      simName: `${is.driveName} → ${is.targetName}`,
+      domainBadge: 'INTERSTELLAR DRIVE',
+      summaryText: `Relativistic Tsiolkovsky cruise at ${(is.cruiseBetaC * 100).toFixed(1)}% c (γ = ${is.lorentzGamma.toFixed(2)}×) reaches ${is.targetName} (${is.distanceLy} ly) in ${is.earthTimeYears.toFixed(1)} Earth years (${is.shipProperTimeYears.toFixed(1)} ship years).`,
+      metrics: [
+        { label: 'Cruise Speed', value: `${(is.cruiseBetaC * 100).toFixed(1)}% c`, tone: 'cyan' },
+        { label: 'Ship Time τ', value: `${is.shipProperTimeYears.toFixed(1)} yr`, tone: 'emerald' },
+        { label: 'Time Saved', value: `${is.timeDilationSavedPct.toFixed(1)}%`, tone: 'amber' },
+      ],
+      formulaTex: '\\frac{v}{c} = \\tanh\\!\\left(\\frac{v_e}{c}\\ln\\frac{m_0}{m_f}\\right)',
+      launchHref: '/future-tech',
+      launchLabel: 'Open Interstellar Propulsion Lab',
     };
   }
 
@@ -443,8 +718,51 @@ export function runEndToEndAiSimulation(prompt: string, unitSystem: UnitSystem =
     };
   }
 
-  // 11. Chemistry Acid-Base Titration
-  if (/(titrat|ph|acetic|acid|chemistry|vsepr|arrhenius|mol|molar)/.test(q)) {
+  // 11. Chemistry Acid-Base Titration OR Arrhenius Kinetics
+  if (/(arrhenius|activation energy|cataly|kinetics)/.test(q)) {
+    const tempK = Math.max(250, Math.min(1200, nums[0] ?? 520));
+    const catPct = Math.max(0, Math.min(70, nums[1] ?? 35));
+    const kin = calculateReactionKinetics({
+      preset: 'haber-nh3',
+      temperatureK: tempK,
+      activationEnergyKjMol: 75,
+      catalystReductionPct: catPct,
+      reactantMolarity: 1.5,
+    });
+    const curvePts = kin.energyCurve.map((p) => ({ x: p.rxnCoord * 100, y: p.catalyzedKj }));
+    return {
+      simName: `Arrhenius Kinetics & Catalysis (${tempK} K, −${catPct}% Eₐ)`,
+      domainBadge: 'CHEMICAL KINETICS',
+      summaryText: `At ${tempK} K with ${catPct}% catalytic activation drop (E_a,eff = ${kin.effectiveEaKjMol.toFixed(1)} kJ/mol), rate accelerates ${kin.catalyticSpeedupFactor.toFixed(1)}× (${kin.regimeLabel}).`,
+      metrics: [
+        { label: 'Effective Eₐ', value: `${kin.effectiveEaKjMol.toFixed(1)} kJ/mol`, tone: 'cyan' },
+        { label: 'Catalyst Speedup', value: `${kin.catalyticSpeedupFactor.toFixed(1)}×`, tone: 'emerald' },
+        { label: 'Regime', value: kin.regimeLabel, tone: 'amber' },
+      ],
+      formulaTex: 'k = A\\exp\\!\\left(-\\frac{E_a}{RT}\\right)',
+      launchHref: '/simulations?module=chemistry-lab&sub=kinetics-arrhenius',
+      launchLabel: 'Open Chemical Kinetics Lab',
+      chart: {
+        title: `Catalyzed Reaction Coordinate Energy (kJ/mol)`,
+        legend: `${kin.effectiveEaKjMol.toFixed(1)} kJ/mol`,
+        points: curvePts,
+        xRange: [0, 100],
+        yRange: [0, 130],
+        xTicks: [
+          { value: 0, label: 'Reactants' },
+          { value: 50, label: 'TS Peak' },
+          { value: 100, label: 'Products' },
+        ],
+        yTicks: [
+          { value: 0, label: '0' },
+          { value: 65, label: '65' },
+          { value: 130, label: '130 kJ' },
+        ],
+      },
+    };
+  }
+
+  if (/(titrat|ph\b|acetic|acid|chemistry|vsepr|mol\b|molar)/.test(q)) {
     const analyte = q.includes('hcl') || q.includes('strong') ? 'hcl' : 'acetic';
     const vb = Math.max(0, Math.min(60, nums[0] ?? 15));
     const res = calculateAcidBaseTitration({

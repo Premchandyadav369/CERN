@@ -342,6 +342,7 @@ function SimulationsContent() {
           </label>
           <select
             id="mobile-sim-select"
+            aria-label="Select simulation module"
             value={activeTab}
             onChange={(e) => handleTabChange(e.target.value)}
             className="w-full px-3 py-2.5 bg-canvas-surface text-white font-mono text-xs font-medium border-2 border-black shadow-[2px_2px_0px_#000]"

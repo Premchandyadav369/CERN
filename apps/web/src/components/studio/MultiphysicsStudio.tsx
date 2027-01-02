@@ -19,7 +19,9 @@ import {
   drawAdditiveGlowDot,
   drawCanvasTag,
   drawCernGridBackdrop,
+  drawLuminousStarfield,
   drawPhosphorCurve,
+  drawShadedSphere,
   drawVectorArrow,
   observeOffscreenVisibility,
   setupHiDpiCanvas,
@@ -31,20 +33,14 @@ import { Eli5Card } from '@/components/ui/Eli5Card';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { playParticlePulse, playTemPadClick } from '@/lib/sonifier';
 import {
-  Activity,
-  Atom,
-  Compass,
   Crosshair,
   Magnet,
-  MousePointer,
-  Orbit,
   Pause,
   Play,
   RotateCcw,
   SkipForward,
   Sparkles,
   Trash2,
-  Zap,
 } from 'lucide-react';
 
 type StudioTool =
@@ -63,22 +59,31 @@ type StudioTool =
   | 'electrodeNeg'
   | 'rfGap';
 
-const TOOLS: { id: StudioTool; label: string; group: 'Cursor' | 'Particles' | 'Cosmos' | 'Fields'; color: string }[] = [
-  { id: 'inspect', label: 'Select / Drag', group: 'Cursor', color: '#FFFFFF' },
-  { id: 'proton', label: 'Proton p⁺', group: 'Particles', color: '#00E5FF' },
-  { id: 'electron', label: 'Electron e⁻', group: 'Particles', color: '#FFE600' },
-  { id: 'positron', label: 'Positron e⁺', group: 'Particles', color: '#FF0055' },
-  { id: 'alpha', label: 'Alpha ⁴He²⁺', group: 'Particles', color: '#00FF66' },
-  { id: 'probe', label: 'Space Probe', group: 'Particles', color: '#E2E8F0' },
-  { id: 'photon', label: 'Photon γ', group: 'Particles', color: '#C084FC' },
-  { id: 'blackHole', label: 'Black Hole', group: 'Cosmos', color: '#A855F7' },
-  { id: 'star', label: 'Main Star', group: 'Cosmos', color: '#FFE600' },
-  { id: 'planet', label: 'Planet', group: 'Cosmos', color: '#38BDF8' },
-  { id: 'dipoleB', label: 'Magnet B-Zone', group: 'Fields', color: '#00FF66' },
-  { id: 'electrodePos', label: 'Electrode +Q', group: 'Fields', color: '#00E5FF' },
-  { id: 'electrodeNeg', label: 'Electrode −Q', group: 'Fields', color: '#FF0055' },
-  { id: 'rfGap', label: 'RF Accel Gap', group: 'Fields', color: '#FFE600' },
+const TOOLS: { id: StudioTool; label: string; color: string }[] = [
+  { id: 'inspect', label: 'Select / Drag', color: '#FFFFFF' },
+  { id: 'proton', label: 'Proton p⁺', color: '#00E5FF' },
+  { id: 'electron', label: 'Electron e⁻', color: '#FFE600' },
+  { id: 'positron', label: 'Positron e⁺', color: '#FF0055' },
+  { id: 'alpha', label: 'Alpha ⁴He²⁺', color: '#00FF66' },
+  { id: 'probe', label: 'Space Probe', color: '#E2E8F0' },
+  { id: 'photon', label: 'Photon γ', color: '#C084FC' },
+  { id: 'blackHole', label: 'Black Hole', color: '#A855F7' },
+  { id: 'star', label: 'Main Star', color: '#FFE600' },
+  { id: 'planet', label: 'Planet', color: '#38BDF8' },
+  { id: 'dipoleB', label: 'Magnet B-Zone', color: '#00FF66' },
+  { id: 'electrodePos', label: 'Electrode +Q', color: '#00E5FF' },
+  { id: 'electrodeNeg', label: 'Electrode −Q', color: '#FF0055' },
+  { id: 'rfGap', label: 'RF Accel Gap', color: '#FFE600' },
 ];
+
+interface StudioBurst {
+  x: number;
+  y: number;
+  age: number;
+  maxAge: number;
+  color: string;
+  rgb: string;
+}
 
 const MAX_HISTORY_FRAMES = 240;
 
@@ -92,6 +97,7 @@ export const MultiphysicsStudio: React.FC = () => {
   worldRef.current = world;
 
   const historyRef = useRef<StudioWorldState[]>([]);
+  const burstsRef = useRef<StudioBurst[]>([]);
   const [historyLen, setHistoryLen] = useState<number>(0);
   const [scrubIdx, setScrubIdx] = useState<number | null>(null);
 
@@ -125,6 +131,7 @@ export const MultiphysicsStudio: React.FC = () => {
     const fresh = getStudioPreset(id);
     worldRef.current = fresh;
     historyRef.current = [fresh];
+    burstsRef.current = [];
     setHistoryLen(1);
     setScrubIdx(null);
     setPresetId(id);
@@ -149,6 +156,7 @@ export const MultiphysicsStudio: React.FC = () => {
     };
     worldRef.current = empty;
     historyRef.current = [empty];
+    burstsRef.current = [];
     setHistoryLen(1);
     setScrubIdx(null);
     setWorld(empty);
@@ -168,7 +176,7 @@ export const MultiphysicsStudio: React.FC = () => {
     setKeHistory((prev) => [...prev.slice(-49), { x: Number(next.time.toFixed(2)), y: next.totalKineticEnergy }]);
   }, [scrubIdx]);
 
-  // Real-time simulation + HiDPI 60 FPS Canvas loop
+  // Real-time simulation + cinema-grade HiDPI 60 FPS visual renderer
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -179,10 +187,19 @@ export const MultiphysicsStudio: React.FC = () => {
     let rafId = 0;
     let lastTs = performance.now();
     let hudSyncAcc = 0;
+    let animPhase = 0;
 
     const tick = (now: number) => {
       const elapsed = Math.min(0.04, (now - lastTs) / 1000);
       lastTs = now;
+      if (!reduceMotion) animPhase += elapsed;
+
+      // Advance capture/annihilation shockwave bursts
+      if (burstsRef.current.length > 0) {
+        burstsRef.current = burstsRef.current
+          .map((b) => ({ ...b, age: b.age + elapsed }))
+          .filter((b) => b.age < b.maxAge);
+      }
 
       let activeWorld =
         scrubIdx !== null && historyRef.current[scrubIdx]
@@ -190,9 +207,23 @@ export const MultiphysicsStudio: React.FC = () => {
           : worldRef.current;
 
       if (visibleRef.current && playing && scrubIdx === null) {
+        const prevCapturedSet = new Set(activeWorld.particles.filter((p) => p.captured).map((p) => p.id));
         const dt = elapsed * (reduceMotion ? 0.25 : timeScale);
         activeWorld = stepStudioSimulation(activeWorld, Math.max(0.004, dt), 4);
         worldRef.current = activeWorld;
+
+        for (const p of activeWorld.particles) {
+          if (p.captured && !prevCapturedSet.has(p.id)) {
+            burstsRef.current.push({
+              x: p.x,
+              y: p.y,
+              age: 0,
+              maxAge: 0.75,
+              color: p.color,
+              rgb: p.kind === 'positron' ? '255, 0, 85' : '0, 229, 255',
+            });
+          }
+        }
 
         hudSyncAcc += elapsed;
         if (hudSyncAcc >= 0.06) {
@@ -218,8 +249,12 @@ export const MultiphysicsStudio: React.FC = () => {
           drawCernGridBackdrop(ctx, width, height, {
             showCrosshair: true,
             gridStep: 36,
-            accentColor: 'rgba(0, 229, 255, 0.06)',
+            accentColor: 'rgba(0, 229, 255, 0.055)',
           });
+
+          if (activeWorld.bodies.length > 0) {
+            drawLuminousStarfield(ctx, 0, 0, width, height, animPhase, 52, 9);
+          }
 
           ctx.save();
           ctx.scale(sx, sy);
@@ -227,9 +262,9 @@ export const MultiphysicsStudio: React.FC = () => {
           const wSim = activeWorld.config.width;
           const hSim = activeWorld.config.height;
 
-          // 1. Optional Spacetime Gravity Well Warp Grid
+          // 1. Animated Spacetime Gravity Well Warp Grid
           if (showGravityGrid && activeWorld.bodies.length > 0) {
-            ctx.strokeStyle = 'rgba(168, 85, 247, 0.22)';
+            ctx.strokeStyle = 'rgba(168, 85, 247, 0.25)';
             ctx.lineWidth = 1;
             const step = 36;
             const warpPoint = (gx0: number, gy0: number) => {
@@ -240,7 +275,7 @@ export const MultiphysicsStudio: React.FC = () => {
                 const dy = b.y - gy0;
                 const d = Math.hypot(dx, dy);
                 if (d > 4) {
-                  const pull = Math.min(26, (b.mass * 24) / (d + 22));
+                  const pull = Math.min(28, (b.mass * 24) / (d + 22));
                   px += (dx / d) * pull;
                   py += (dy / d) * pull;
                 }
@@ -268,7 +303,7 @@ export const MultiphysicsStudio: React.FC = () => {
             }
           }
 
-          // 2. Optional Vector Field Overlay (E-field cyan, Gravity amber)
+          // 2. Animated Vector Field Overlay
           if (showVectors) {
             const vStep = 75;
             for (let vx0 = 45; vx0 < wSim - 20; vx0 += vStep) {
@@ -301,7 +336,7 @@ export const MultiphysicsStudio: React.FC = () => {
                     vy0,
                     vx0 + (probe.gx / probe.gMag) * len,
                     vy0 + (probe.gy / probe.gMag) * len,
-                    'rgba(255, 230, 0, 0.32)',
+                    'rgba(255, 230, 0, 0.34)',
                     1.1,
                     4
                   );
@@ -310,48 +345,82 @@ export const MultiphysicsStudio: React.FC = () => {
             }
           }
 
-          // 3. Draw Field Zones (Dipole B, Electrodes, RF Gaps)
+          // 3. Animated Field Zones (Spinning Dipole Flux, Sweeping RF Waves, Pulsing Equipotentials)
           for (const z of activeWorld.zones) {
             const isSel = selectedId === z.id;
             ctx.save();
             if (z.kind === 'dipoleB') {
-              ctx.fillStyle = z.strength >= 0 ? 'rgba(0, 229, 255, 0.08)' : 'rgba(255, 0, 85, 0.08)';
+              ctx.fillStyle = z.strength >= 0 ? 'rgba(0, 255, 102, 0.07)' : 'rgba(255, 0, 85, 0.07)';
               ctx.strokeStyle = isSel ? '#FFFFFF' : z.color;
               ctx.lineWidth = isSel ? 2.4 : 1.5;
-              ctx.setLineDash([6, 4]);
+              ctx.setLineDash([7, 5]);
+              ctx.lineDashOffset = -animPhase * 18;
               ctx.beginPath();
               ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
               ctx.fill();
               ctx.stroke();
               ctx.setLineDash([]);
+
+              // Rotating inner flux contour ring + polarity glyph
+              ctx.strokeStyle = 'rgba(0, 229, 255, 0.28)';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.arc(z.x, z.y, z.radius * 0.62, animPhase, animPhase + Math.PI * 1.45);
+              ctx.stroke();
+
+              ctx.fillStyle = 'rgba(255,255,255,0.45)';
+              ctx.font = 'bold 12px monospace';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(z.strength >= 0 ? '⊙' : '⊗', z.x, z.y);
+
               drawCanvasTag(ctx, z.x, z.y - z.radius - 10, `${z.label} (${z.strength.toFixed(1)} T)`, z.color, 'center');
             } else if (z.kind === 'rfGap') {
-              ctx.fillStyle = 'rgba(255, 230, 0, 0.12)';
+              ctx.fillStyle = 'rgba(255, 230, 0, 0.1)';
               ctx.strokeStyle = isSel ? '#FFFFFF' : '#FFE600';
               ctx.lineWidth = isSel ? 2.4 : 1.8;
               ctx.beginPath();
               ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
               ctx.fill();
               ctx.stroke();
+
+              // Traveling RF accelerating wave crests aligned to kick direction
+              const ang = z.angleRad ?? 0;
+              ctx.save();
+              ctx.translate(z.x, z.y);
+              ctx.rotate(ang);
+              ctx.beginPath();
+              ctx.arc(0, 0, z.radius - 2, 0, Math.PI * 2);
+              ctx.clip();
+              for (let wIdx = 0; wIdx < 3; wIdx++) {
+                const off = (((animPhase * 42 + wIdx * 24) % (z.radius * 2)) - z.radius);
+                ctx.strokeStyle = `rgba(255, 230, 0, ${0.65 - Math.abs(off) / z.radius * 0.4})`;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(off - 6, -16);
+                ctx.lineTo(off + 4, 0);
+                ctx.lineTo(off - 6, 16);
+                ctx.stroke();
+              }
+              ctx.restore();
+
               drawCanvasTag(ctx, z.x, z.y - z.radius - 10, z.label, '#FFE600', 'center');
             } else {
-              drawAdditiveGlowDot(
-                ctx,
-                z.x,
-                z.y,
-                z.radius * 1.4,
-                z.strength >= 0 ? '0, 229, 255' : '255, 0, 85',
-                0.75
-              );
-              ctx.fillStyle = z.strength >= 0 ? '#00E5FF' : '#FF0055';
-              ctx.strokeStyle = isSel ? '#FFFFFF' : '#000000';
-              ctx.lineWidth = 2;
+              // Pulsing Equipotential Ring (+Q radiates outward, -Q pulses inward)
+              const pulseFrac = (animPhase * 0.9) % 1;
+              const ringR = z.strength >= 0 ? 12 + pulseFrac * 34 : 46 - pulseFrac * 34;
+              ctx.strokeStyle = z.strength >= 0 ? 'rgba(0, 229, 255, 0.5)' : 'rgba(255, 0, 85, 0.5)';
+              ctx.globalAlpha = 1 - Math.abs(pulseFrac - 0.5) * 1.4;
+              ctx.lineWidth = 1.4;
               ctx.beginPath();
-              ctx.arc(z.x, z.y, 12, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.arc(z.x, z.y, ringR, 0, Math.PI * 2);
               ctx.stroke();
+              ctx.globalAlpha = 1;
+
+              drawAdditiveGlowDot(ctx, z.x, z.y, z.radius * 1.5, z.strength >= 0 ? '0, 229, 255' : '255, 0, 85', 0.85);
+              drawShadedSphere(ctx, z.x, z.y, 12, z.strength >= 0 ? '#00E5FF' : '#FF0055', '#FFFFFF');
               ctx.fillStyle = '#000000';
-              ctx.font = 'bold 12px monospace';
+              ctx.font = 'bold 13px monospace';
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
               ctx.fillText(z.strength >= 0 ? '+' : '−', z.x, z.y + 0.5);
@@ -359,52 +428,101 @@ export const MultiphysicsStudio: React.FC = () => {
             ctx.restore();
           }
 
-          // 4. Draw Massive Bodies (Planets, Stars, Black Holes)
+          // 4. Cinematic Black Holes (Rotating Doppler Accretion Disk) & 3D-Lit Stars/Planets
           for (const b of activeWorld.bodies) {
             const isSel = selectedId === b.id;
             if (b.kind === 'blackHole') {
-              drawAdditiveGlowDot(ctx, b.x, b.y, b.schwarzschildRadiusPx * 2.8, '168, 85, 247', 0.85);
+              const rs = b.schwarzschildRadiusPx;
+              drawAdditiveGlowDot(ctx, b.x, b.y, rs * 3.4, '168, 85, 247', 0.9);
+
+              // Multi-band tilted rotating accretion disk
               ctx.save();
-              ctx.strokeStyle = 'rgba(255, 230, 0, 0.55)';
+              ctx.translate(b.x, b.y);
+              ctx.rotate(-0.34);
+              for (let band = 0; band < 3; band++) {
+                const rx = rs * (1.55 + band * 0.48);
+                const ry = rx * 0.34;
+                ctx.strokeStyle =
+                  band === 0 ? 'rgba(255, 230, 0, 0.82)' : band === 1 ? 'rgba(251, 146, 60, 0.58)' : 'rgba(192, 132, 252, 0.4)';
+                ctx.lineWidth = 2.6 - band * 0.5;
+                ctx.setLineDash([16, 7]);
+                ctx.lineDashOffset = -animPhase * (55 - band * 14);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+                ctx.stroke();
+              }
+              ctx.setLineDash([]);
+
+              // Orbiting plasma hot-spots along accretion plane (Doppler beaming brighter on left approaching arc)
+              for (let hs = 0; hs < 6; hs++) {
+                const ang = animPhase * (2.6 + (hs % 2) * 0.8) + hs * 1.05;
+                const radX = rs * (1.6 + (hs % 3) * 0.35);
+                const px = Math.cos(ang) * radX;
+                const py = Math.sin(ang) * radX * 0.34;
+                const approaching = px < 0 ? 1.0 : 0.48;
+                drawAdditiveGlowDot(ctx, px, py, 7, approaching > 0.7 ? '255, 230, 0' : '255, 0, 85', approaching);
+              }
+              ctx.restore();
+
+              // Photon sphere Einstein ring + dark singularity core
+              ctx.save();
+              ctx.strokeStyle = `rgba(255, 230, 0, ${0.4 + 0.25 * Math.sin(animPhase * 4)})`;
               ctx.lineWidth = 2;
               ctx.beginPath();
-              ctx.ellipse(b.x, b.y, b.schwarzschildRadiusPx * 1.9, b.schwarzschildRadiusPx * 0.72, -0.32, 0, Math.PI * 2);
+              ctx.arc(b.x, b.y, rs * 1.18, 0, Math.PI * 2);
               ctx.stroke();
+
               ctx.fillStyle = '#000000';
               ctx.strokeStyle = isSel ? '#FFFFFF' : '#C084FC';
-              ctx.lineWidth = isSel ? 2.5 : 1.8;
+              ctx.lineWidth = isSel ? 2.6 : 1.9;
               ctx.beginPath();
-              ctx.arc(b.x, b.y, b.schwarzschildRadiusPx, 0, Math.PI * 2);
+              ctx.arc(b.x, b.y, rs, 0, Math.PI * 2);
               ctx.fill();
               ctx.stroke();
               ctx.restore();
-              drawCanvasTag(ctx, b.x, b.y + b.schwarzschildRadiusPx + 14, `Event Horizon r_s`, '#C084FC', 'center');
-            } else {
-              drawAdditiveGlowDot(
-                ctx,
-                b.x,
-                b.y,
-                b.radius * 2.2,
-                b.kind === 'star' ? '255, 230, 0' : '56, 189, 248',
-                b.kind === 'star' ? 0.9 : 0.45
-              );
+              drawCanvasTag(ctx, b.x, b.y + rs + 16, `Schwarzschild r_s`, '#C084FC', 'center');
+            } else if (b.kind === 'star') {
+              drawAdditiveGlowDot(ctx, b.x, b.y, b.radius * 2.8, '255, 230, 0', 0.95);
+              // Rotating solar corona rays
               ctx.save();
-              ctx.fillStyle = b.color;
-              ctx.strokeStyle = isSel ? '#FFFFFF' : '#000000';
-              ctx.lineWidth = isSel ? 2.8 : 2;
-              ctx.beginPath();
-              ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.stroke();
+              ctx.strokeStyle = 'rgba(255, 230, 0, 0.42)';
+              ctx.lineWidth = 1.5;
+              for (let rIdx = 0; rIdx < 8; rIdx++) {
+                const a = animPhase * 0.55 + (rIdx * Math.PI) / 4;
+                ctx.beginPath();
+                ctx.moveTo(b.x + Math.cos(a) * (b.radius + 2), b.y + Math.sin(a) * (b.radius + 2));
+                ctx.lineTo(b.x + Math.cos(a) * (b.radius + 11), b.y + Math.sin(a) * (b.radius + 11));
+                ctx.stroke();
+              }
               ctx.restore();
-              drawCanvasTag(ctx, b.x, b.y + b.radius + 13, b.label, b.color, 'center');
+              drawShadedSphere(ctx, b.x, b.y, b.radius, '#F59E0B', '#FFFFFF', '#FFE600');
+              drawCanvasTag(ctx, b.x, b.y + b.radius + 14, b.label, '#FFE600', 'center');
+            } else {
+              drawAdditiveGlowDot(ctx, b.x, b.y, b.radius * 2.2, '56, 189, 248', 0.5);
+              drawShadedSphere(ctx, b.x, b.y, b.radius, b.color, '#E0F2FE', '#00E5FF');
+              drawCanvasTag(ctx, b.x, b.y + b.radius + 14, b.label, b.color, 'center');
             }
           }
 
-          // 5. Draw Particle & Probe Trails + Heads
+          // 5. Shockwave Burst Animations on Capture/Annihilation
+          for (const burst of burstsRef.current) {
+            const p = burst.age / burst.maxAge;
+            const ringRad = 6 + p * 38;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, 1 - p);
+            ctx.strokeStyle = burst.color;
+            ctx.lineWidth = 2.5 * (1 - p);
+            ctx.beginPath();
+            ctx.arc(burst.x, burst.y, ringRad, 0, Math.PI * 2);
+            ctx.stroke();
+            drawAdditiveGlowDot(ctx, burst.x, burst.y, ringRad * 0.8, burst.rgb, 1 - p);
+            ctx.restore();
+          }
+
+          // 6. Luminous Particle Trails & 3D-Lit Cores
           for (const p of activeWorld.particles) {
             if (p.trail.length >= 2) {
-              drawPhosphorCurve(ctx, p.trail, p.color, p.captured ? 1.0 : 1.8, p.captured ? 0.35 : 0.9);
+              drawPhosphorCurve(ctx, p.trail, p.color, p.captured ? 1.0 : 1.9, p.captured ? 0.3 : 0.92);
             }
             if (!p.captured) {
               const rgb =
@@ -417,25 +535,53 @@ export const MultiphysicsStudio: React.FC = () => {
                   : p.kind === 'photon'
                   ? '192, 132, 252'
                   : '0, 229, 255';
-              drawAdditiveGlowDot(ctx, p.x, p.y, p.radius * 2.6, rgb, 0.9);
-              ctx.save();
-              ctx.fillStyle = p.color;
-              ctx.strokeStyle = selectedId === p.id ? '#FFFFFF' : '#000000';
-              ctx.lineWidth = selectedId === p.id ? 2.5 : 1.5;
-              ctx.beginPath();
-              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.stroke();
-              ctx.restore();
+              drawAdditiveGlowDot(ctx, p.x, p.y, p.radius * 2.8, rgb, 0.95);
+              drawShadedSphere(ctx, p.x, p.y, p.radius, p.color, '#FFFFFF');
             }
           }
 
-          // 6. Draw Live Slingshot Aim Arrow When Dragging
+          // 7. Live Predictive Slingshot Trajectory Preview while Aiming!
           if (dragState && dragState.mode === 'sling') {
             const dx = dragState.curX - dragState.startX;
             const dy = dragState.curY - dragState.startY;
-            const speed = Math.min(480, Math.hypot(dx, dy) * 2.4);
+            const vx0 = Math.hypot(dx, dy) < 6 ? 150 : Math.max(-440, Math.min(440, dx * 2.4));
+            const vy0 = Math.hypot(dx, dy) < 6 ? 0 : Math.max(-440, Math.min(440, dy * 2.4));
+            const previewParticle = createParticle(
+              'preview-probe',
+              activeTool as StudioParticleKind,
+              dragState.startX,
+              dragState.startY,
+              vx0,
+              vy0
+            );
+            let simPreview: StudioWorldState = {
+              ...activeWorld,
+              particles: [previewParticle],
+            };
+            const previewPts: { x: number; y: number }[] = [{ x: dragState.startX, y: dragState.startY }];
+            for (let stepIdx = 0; stepIdx < 28; stepIdx++) {
+              simPreview = stepStudioSimulation(simPreview, 0.025, 2);
+              const pr = simPreview.particles[0];
+              if (!pr || pr.captured) break;
+              previewPts.push({ x: pr.x, y: pr.y });
+            }
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 230, 0, 0.72)';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 4]);
+            ctx.lineDashOffset = -animPhase * 28;
+            ctx.beginPath();
+            previewPts.forEach((pt, idx) => {
+              if (idx === 0) ctx.moveTo(pt.x, pt.y);
+              else ctx.lineTo(pt.x, pt.y);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+
             drawVectorArrow(ctx, dragState.startX, dragState.startY, dragState.curX, dragState.curY, '#FFE600', 2.2, 8);
+            const speed = Math.hypot(vx0, vy0);
             drawCanvasTag(
               ctx,
               dragState.startX,
@@ -447,7 +593,6 @@ export const MultiphysicsStudio: React.FC = () => {
             );
           }
 
-          // Top canvas status chip
           drawCanvasTag(
             ctx,
             14,
@@ -470,7 +615,7 @@ export const MultiphysicsStudio: React.FC = () => {
       detachVisibility();
       cancelAnimationFrame(rafId);
     };
-  }, [playing, scrubIdx, timeScale, reduceMotion, showVectors, showGravityGrid, selectedId, dragState]);
+  }, [playing, scrubIdx, timeScale, reduceMotion, showVectors, showGravityGrid, selectedId, dragState, activeTool]);
 
   const toSimCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -483,7 +628,6 @@ export const MultiphysicsStudio: React.FC = () => {
     const { x, y } = toSimCoords(e);
     e.currentTarget.setPointerCapture(e.pointerId);
 
-    // Inspect / drag existing elements
     if (activeTool === 'inspect') {
       const hitParticle = world.particles.find((p) => !p.captured && Math.hypot(p.x - x, p.y - y) <= p.radius + 12);
       if (hitParticle) {
@@ -506,7 +650,6 @@ export const MultiphysicsStudio: React.FC = () => {
       return;
     }
 
-    // Place Static Massive Body
     if (activeTool === 'blackHole' || activeTool === 'star' || activeTool === 'planet') {
       const body = createGravityBody(`body-${Date.now()}`, activeTool, x, y);
       const next = { ...worldRef.current, bodies: [...worldRef.current.bodies, body] };
@@ -517,7 +660,6 @@ export const MultiphysicsStudio: React.FC = () => {
       return;
     }
 
-    // Place Field Zone
     if (activeTool === 'dipoleB' || activeTool === 'electrodePos' || activeTool === 'electrodeNeg' || activeTool === 'rfGap') {
       const zone: StudioFieldZone =
         activeTool === 'dipoleB'
@@ -542,7 +684,6 @@ export const MultiphysicsStudio: React.FC = () => {
       return;
     }
 
-    // Slingshot launch particle/probe
     setDragState({ mode: 'sling', startX: x, startY: y, curX: x, curY: y });
   };
 
@@ -625,7 +766,7 @@ export const MultiphysicsStudio: React.FC = () => {
             <span>PARTON Multiphysics &amp; Universe Studio</span>
           </h1>
           <p className="text-xs sm:text-sm font-sans text-text-secondary max-w-3xl">
-            Spawn and slingshot protons, positrons, spacecraft, black holes, magnet sectors, electrodes &amp; RF cavities together in ONE unified 60 FPS field simulator with time-scrubbing.
+            Spawn and slingshot protons, positrons, spacecraft, Schwarzschild black holes, magnet sectors, electrodes &amp; RF cavities together with predictive trajectory previews and time-scrubbing.
           </p>
         </div>
 
@@ -638,12 +779,12 @@ export const MultiphysicsStudio: React.FC = () => {
       <Eli5Card
         betContextId="studio"
         title="ELI5: Build Your Own Mini Particle Collider or Solar System on One Canvas"
-        analogy="Think of this Studio as physical clay for invisible forces: drop a glowing magnet to bend charged protons in circles, drop a Black Hole to slingshot rockets at high speed, then drag the Time Bar backwards to replay the exact moment everything crossed!"
+        analogy="Think of this Studio as physical clay for invisible forces: pull back any particle to see a live dotted path forecast before releasing it, drop spinning black holes with golden accretion rings, and rewind frames on the Time Bar anytime!"
         keyPoints={[
-          'Pick a particle tool (Proton p⁺, Electron e⁻, Space Probe) and click-drag anywhere on the canvas to launch with an aiming arrow.',
-          'Use Select / Drag to grab planets, electrodes, or magnet zones and see vector fields reshape in real time.',
+          'Pick a particle tool (Proton p⁺, Electron e⁻, Space Probe) and drag on canvas to see its curved trajectory forecast in real time before release.',
+          'Switch to Select / Drag to grab magnets, planets, black holes, or electrodes and reshape fields live.',
         ]}
-        whatToTry="Load 'Planetary Magnetosphere Shield', then spawn extra Protons from the left to watch them curl away around Earth's B-field!"
+        whatToTry="Load 'Schwarzschild Gravity Assist' and slowly drag a Space Probe launch vector past the glowing black hole accretion disk!"
       />
 
       {/* Preset Bar */}
@@ -666,7 +807,7 @@ export const MultiphysicsStudio: React.FC = () => {
         ))}
       </div>
 
-      {/* Main Workspace Grid: Left Canvas + Dock | Right Inspector + Live Chart */}
+      {/* Main Workspace Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <div className="xl:col-span-8 space-y-3">
           {/* Palette Strip */}
@@ -769,7 +910,6 @@ export const MultiphysicsStudio: React.FC = () => {
               </div>
             </div>
 
-            {/* Interactive Frame Replay Scrubber */}
             <div className="flex items-center gap-3 text-[11px]">
               <span className="text-text-muted shrink-0">Time Scrubber:</span>
               <input
@@ -796,7 +936,6 @@ export const MultiphysicsStudio: React.FC = () => {
 
         {/* Right Telemetry, Sliders & Oscilloscope Inspector */}
         <aside className="xl:col-span-4 space-y-4">
-          {/* Live Field & Physics Environment Controls */}
           <div className="bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] p-4 space-y-3 font-mono text-xs">
             <h2 className="text-xs font-black uppercase text-cern-cyan flex items-center gap-1.5 border-b border-black pb-2">
               <Magnet className="w-3.5 h-3.5" />
@@ -893,7 +1032,6 @@ export const MultiphysicsStudio: React.FC = () => {
             </div>
           </div>
 
-          {/* Cursor Probe & Selected Particle Telemetry */}
           <div className="bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] p-4 space-y-3 font-mono text-xs">
             <h2 className="text-xs font-black uppercase text-[#FFE600] flex items-center gap-1.5 border-b border-black pb-2">
               <Crosshair className="w-3.5 h-3.5" />

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   SWEEP_MODELS,
@@ -12,7 +12,17 @@ import { Eli5Card } from '@/components/ui/Eli5Card';
 import { MathFormula } from '@/components/ui/MathFormula';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { LabExportBar } from '@/components/ui/LabExportBar';
-import { Activity, ArrowRight, Download, Sliders } from 'lucide-react';
+import { useGlobalStore } from '@/lib/store';
+import {
+  drawAdditiveGlowDot,
+  drawAxisChartFrame,
+  drawCanvasTag,
+  drawCernGridBackdrop,
+  drawPhosphorCurve,
+  observeOffscreenVisibility,
+  setupHiDpiCanvas,
+} from '@/lib/cernVisuals';
+import { Activity, ArrowRight, Download, Pause, Play, Sliders } from 'lucide-react';
 
 type SecondaryMode = 'secondary' | 'derivative' | 'regression';
 
@@ -26,6 +36,11 @@ export const SweepOscilloscopeLab: React.FC = () => {
   const [samples, setSamples] = useState<number>(64);
   const [channelBMode, setChannelBMode] = useState<SecondaryMode>('secondary');
   const [cursorFrac, setCursorFrac] = useState<number>(0.55);
+  const [crtAnimating, setCrtAnimating] = useState<boolean>(true);
+  const reduceMotion = useGlobalStore((s) => s.reduceMotion);
+
+  const crtCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const visibleRef = useRef<boolean>(true);
 
   const selectModel = (nextId: SweepModelId) => {
     const nextMeta = SWEEP_MODELS.find((m) => m.id === nextId) || SWEEP_MODELS[0];
@@ -68,6 +83,230 @@ export const SweepOscilloscopeLab: React.FC = () => {
   const y2Lo = Math.min(0, Math.min(...ch2Vals));
   const y2Hi = Math.max(y2Lo + 1e-6, Math.max(...ch2Vals) * 1.12);
 
+  const ch2Color =
+    channelBMode === 'derivative'
+      ? '#FFE600'
+      : channelBMode === 'regression'
+      ? '#C084FC'
+      : '#00FF66';
+
+  // Live 60 FPS Dual-Trace Phosphor CRT Oscilloscope Renderer
+  useEffect(() => {
+    const canvas = crtCanvasRef.current;
+    if (!canvas) return;
+    const detach = observeOffscreenVisibility(canvas, (vis) => {
+      visibleRef.current = vis;
+    });
+
+    let raf = 0;
+    let phase = 0;
+    let last = performance.now();
+
+    const drawCrt = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (crtAnimating && !reduceMotion) {
+        phase += dt;
+      }
+
+      if (visibleRef.current) {
+        const vp = setupHiDpiCanvas(canvas, 680, 260);
+        if (vp) {
+          const { ctx, width, height } = vp;
+          drawCernGridBackdrop(ctx, width, height, {
+            showCrosshair: false,
+            showScanlines: true,
+            gridStep: 32,
+            accentColor: 'rgba(0, 229, 255, 0.06)',
+          });
+
+          const padL = 52;
+          const padR = 24;
+          const padT = 26;
+          const padB = 34;
+          const pw = Math.max(100, width - padL - padR);
+          const ph = Math.max(80, height - padT - padB);
+
+          const xRangeSpan = Math.max(1e-6, xMaxActual - xMinActual);
+          const y1Span = Math.max(1e-6, y1Hi - y1Lo);
+          const y2Span = Math.max(1e-6, y2Hi - y2Lo);
+
+          const mapPx = (xVal: number) => padL + ((xVal - xMinActual) / xRangeSpan) * pw;
+          const mapPy1 = (yVal: number) => padT + ph - ((yVal - y1Lo) / y1Span) * ph;
+          const mapPy2 = (yVal: number) => padT + ph - ((yVal - y2Lo) / y2Span) * ph;
+
+          drawAxisChartFrame(
+            ctx,
+            padL,
+            padT,
+            pw,
+            ph,
+            [
+              { frac: 0, label: xMinActual.toFixed(1) },
+              { frac: 0.5, label: ((xMinActual + xMaxActual) * 0.5).toFixed(1) },
+              { frac: 1, label: `${xMaxActual.toFixed(1)} ${sweep.xUnit}` },
+            ],
+            [
+              { frac: 0, label: y1Lo.toFixed(1) },
+              { frac: 0.5, label: ((y1Lo + y1Hi) * 0.5).toFixed(1) },
+              { frac: 1, label: `${y1Hi.toFixed(1)} ${sweep.y1Unit}` },
+            ],
+            sweep.xLabel,
+            sweep.y1Label
+          );
+
+          // Threshold Trigger Reference Lines & Animated Crossing Beacons
+          for (const th of sweep.thresholds) {
+            if (th.y !== undefined && th.y >= y1Lo && th.y <= y1Hi) {
+              const ty = mapPy1(th.y);
+              ctx.save();
+              ctx.strokeStyle = th.color;
+              ctx.globalAlpha = 0.55;
+              ctx.lineWidth = 1.2;
+              ctx.setLineDash([4, 4]);
+              ctx.beginPath();
+              ctx.moveTo(padL, ty);
+              ctx.lineTo(padL + pw, ty);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              drawCanvasTag(ctx, padL + pw - 8, ty - 10, th.label, th.color, 'right');
+
+              // Locate crossing intersection cleanly
+              for (let k = 1; k < ch1Points.length; k++) {
+                const a = ch1Points[k - 1];
+                const b = ch1Points[k];
+                if ((a.y <= th.y && b.y >= th.y) || (a.y >= th.y && b.y <= th.y)) {
+                  const frac = (th.y - a.y) / (b.y - a.y || 1);
+                  const ix = mapPx(a.x + (b.x - a.x) * frac);
+                  const pulseR = 6 + Math.sin(phase * 5) * 2.5;
+                  ctx.strokeStyle = th.color;
+                  ctx.globalAlpha = 0.9;
+                  ctx.beginPath();
+                  ctx.arc(ix, ty, pulseR, 0, Math.PI * 2);
+                  ctx.stroke();
+                  drawAdditiveGlowDot(ctx, ix, ty, 12, '255, 230, 0', 0.85);
+                  break;
+                }
+              }
+              ctx.restore();
+            } else if (th.x !== undefined && th.x >= xMinActual && th.x <= xMaxActual) {
+              const tx = mapPx(th.x);
+              ctx.save();
+              ctx.strokeStyle = th.color;
+              ctx.globalAlpha = 0.6;
+              ctx.lineWidth = 1.2;
+              ctx.setLineDash([4, 4]);
+              ctx.beginPath();
+              ctx.moveTo(tx, padT);
+              ctx.lineTo(tx, padT + ph);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              drawCanvasTag(ctx, tx, padT + 14, th.label, th.color, 'center');
+              ctx.restore();
+            }
+          }
+
+          // Map Phosphor Curves
+          const pxPts1 = ch1Points.map((p) => ({ x: mapPx(p.x), y: mapPy1(p.y) }));
+          const pxPts2 = ch2Points.map((p) => ({ x: mapPx(p.x), y: mapPy2(p.y) }));
+
+          // Subtle Secondary Channel B Curve (Dashed/Phosphor)
+          drawPhosphorCurve(ctx, pxPts2, ch2Color, 1.4, 0.72);
+          // Primary Channel A Curve
+          drawPhosphorCurve(ctx, pxPts1, '#00E5FF', 2.2, 0.95);
+
+          // Animated Scanning Electron Writehead along Ch A & Ch B
+          if (crtAnimating && pxPts1.length > 2) {
+            const scanNorm = (phase * 0.34) % 1;
+            const scanIdx = Math.min(pxPts1.length - 1, Math.floor(scanNorm * (pxPts1.length - 1)));
+            const head1 = pxPts1[scanIdx];
+            const head2 = pxPts2[scanIdx];
+
+            // Faint sweeping electron scan bar
+            ctx.save();
+            const scanGrad = ctx.createLinearGradient(head1.x - 32, 0, head1.x, 0);
+            scanGrad.addColorStop(0, 'rgba(0, 229, 255, 0)');
+            scanGrad.addColorStop(1, 'rgba(0, 229, 255, 0.14)');
+            ctx.fillStyle = scanGrad;
+            ctx.fillRect(Math.max(padL, head1.x - 32), padT, Math.min(32, head1.x - padL), ph);
+            ctx.restore();
+
+            drawAdditiveGlowDot(ctx, head1.x, head1.y, 16, '0, 229, 255', 1.0);
+            if (head2) drawAdditiveGlowDot(ctx, head2.x, head2.y, 12, '0, 255, 102', 0.85);
+          }
+
+          // Interactive User Cursor Reticle Crosshair
+          const cxRet = mapPx(cursorPt.x);
+          const cyRet = mapPy1(cursorPt.y1);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 230, 0, 0.6)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(cxRet, padT);
+          ctx.lineTo(cxRet, padT + ph);
+          ctx.moveTo(padL, cyRet);
+          ctx.lineTo(padL + pw, cyRet);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          drawAdditiveGlowDot(ctx, cxRet, cyRet, 13, '255, 230, 0', 0.9);
+          ctx.restore();
+
+          drawCanvasTag(
+            ctx,
+            padL + 8,
+            12,
+            `CRT CH-A: ${sweep.y1Label} (${cursorPt.y1.toFixed(2)} ${sweep.y1Unit})`,
+            '#00E5FF',
+            'left'
+          );
+          drawCanvasTag(
+            ctx,
+            padL + pw - 4,
+            12,
+            `CH-B: ${
+              channelBMode === 'derivative' ? 'dY1/dX' : channelBMode === 'regression' ? 'OLS' : sweep.y2Label
+            }`,
+            ch2Color,
+            'right'
+          );
+        }
+      }
+
+      raf = requestAnimationFrame(drawCrt);
+    };
+
+    raf = requestAnimationFrame(drawCrt);
+    return () => {
+      detach();
+      cancelAnimationFrame(raf);
+    };
+  }, [
+    crtAnimating,
+    reduceMotion,
+    ch1Points,
+    ch2Points,
+    ch2Color,
+    channelBMode,
+    cursorPt,
+    sweep,
+    xMinActual,
+    xMaxActual,
+    y1Lo,
+    y1Hi,
+    y2Lo,
+    y2Hi,
+  ]);
+
+  const handleCrtPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const padL = 52;
+    const padR = 24;
+    const relX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 680;
+    const frac = Math.max(0, Math.min(1, (relX - padL) / Math.max(1, 680 - padL - padR)));
+    setCursorFrac(Number(frac.toFixed(2)));
+  };
+
   const exportSweepCsv = () => {
     const header = `x_${sweep.xLabel.replace(/\s+/g, '_')},y1_${sweep.y1Label.replace(/\s+/g, '_')},y2_${sweep.y2Label.replace(/\s+/g, '_')},dy1_dx\n`;
     const body = sweep.points
@@ -87,30 +326,44 @@ export const SweepOscilloscopeLab: React.FC = () => {
       <Eli5Card
         betContextId="sweep-oscilloscope"
         title="ELI5: Automated Parameter-Sweep Oscilloscope — How Scientists Spot Thresholds Across Ranges"
-        analogy="Instead of guessing one slider setting at a time, real CERN physicists sweep an entire variable across hundreds of steps at once—plotting exact curves, slopes (derivatives), and R² fits to see where a magnet quenches or a 5σ discovery pops above noise!"
+        analogy="Watch the live electron beam sweep across the oscilloscope glass—glowing target beacons light up right where magnets cross 8.33 T quench limits or collisions reach 5σ discovery! Hover directly on the CRT screen or drag sliders to inspect any exact slope and fit."
         keyPoints={[
-          'Pick any of the 6 core physics models below (LHC Dipole, 5σ Higgs, Black Hole Time Dilation, Rocket Δv, ITER Fusion, Arrhenius).',
-          'Drag the Cursors, Window Bounds, and Secondary Channel (Y₂ vs Derivative dy/dx vs OLS Linear Fit) live.',
+          'Pick any of the 6 analytical physics models below and hover/click directly across the animated CRT Oscilloscope to move the reticle cursor.',
+          'Toggle Channel B between Secondary Metric (Y₂), Local Sensitivity Derivative (dy/dx), and OLS Linear Regression Fit (R²).',
         ]}
-        whatToTry="Switch to '5σ Higgs Z(L)' and drag Selection Cut Efficiency from 40% to 100% to watch when the curve crosses 5.0σ Discovery!"
+        whatToTry="Switch to '5σ Higgs Z(L)' and drag Selection Cut Efficiency from 40% to 100% to watch the crossing beacon jump cleanly!"
       />
 
       {/* Model Selector Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {SWEEP_MODELS.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            onClick={() => selectModel(m.id)}
-            className={`px-3 py-1.5 border-2 border-black font-mono text-xs font-bold cursor-pointer transition-colors ${
-              modelId === m.id
-                ? 'bg-cern-cyan text-black shadow-[3px_3px_0px_#000]'
-                : 'bg-canvas-surface text-text-secondary hover:text-white'
-            }`}
-          >
-            {m.shortLabel}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          {SWEEP_MODELS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => selectModel(m.id)}
+              className={`px-3 py-1.5 border-2 border-black font-mono text-xs font-bold cursor-pointer transition-colors ${
+                modelId === m.id
+                  ? 'bg-cern-cyan text-black shadow-[3px_3px_0px_#000]'
+                  : 'bg-canvas-surface text-text-secondary hover:text-white'
+              }`}
+            >
+              {m.shortLabel}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setCrtAnimating((a) => !a)}
+          aria-pressed={crtAnimating}
+          className={`px-3 py-1.5 border-2 border-black font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+            crtAnimating ? 'bg-[#00FF66] text-black' : 'bg-canvas-surface text-white'
+          }`}
+        >
+          {crtAnimating ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+          <span>{crtAnimating ? 'Live CRT Scan' : 'CRT Frozen'}</span>
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -258,19 +511,30 @@ export const SweepOscilloscopeLab: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Dual-Channel Live Oscilloscope Plots + Cursor Readout */}
+        {/* Right: Animated Dual-Trace Phosphor CRT Canvas + Detail Charts */}
         <div className="lg:col-span-8 space-y-4">
           <div className="bg-canvas-surface border-3 border-black shadow-[6px_6px_0px_#000] p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2">
-              <div>
-                <h3 className="text-base font-display font-black text-white flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-cern-cyan" />
-                  <span>{sweep.title}</span>
-                </h3>
-              </div>
+              <h3 className="text-base font-display font-black text-white flex items-center gap-2">
+                <Activity className="w-4 h-4 text-cern-cyan" />
+                <span>{sweep.title}</span>
+              </h3>
               <LabExportBar
                 title={`Oscilloscope Sweep · ${sweep.title}`}
                 shareQuery={{ model: modelId, xMax, param: paramVal }}
+              />
+            </div>
+
+            {/* Animated HiDPI CRT Dual-Trace Canvas */}
+            <div className="bg-canvas border-2 border-black overflow-hidden">
+              <canvas
+                ref={crtCanvasRef}
+                onPointerDown={handleCrtPointer}
+                onPointerMove={(e) => {
+                  if (e.buttons === 1) handleCrtPointer(e);
+                }}
+                className="w-full h-[230px] sm:h-[260px] block cursor-crosshair touch-none"
+                aria-label="Live Dual-Trace Phosphor CRT Oscilloscope"
               />
             </div>
 
@@ -300,37 +564,14 @@ export const SweepOscilloscopeLab: React.FC = () => {
               </div>
             </div>
 
-            {/* Channel A Oscilloscope */}
-            <TelemetryChart
-              title={`CHANNEL A · ${sweep.y1Label} vs ${sweep.xLabel}`}
-              legend={`@ ${cursorPt.x.toFixed(1)} ${sweep.xUnit} → ${cursorPt.y1.toFixed(2)} ${sweep.y1Unit}`}
-              points={ch1Points}
-              xRange={[xMinActual, xMaxActual]}
-              yRange={[y1Lo, y1Hi]}
-              xTicks={[
-                { value: xMinActual, label: `${xMinActual.toFixed(1)}` },
-                { value: (xMinActual + xMaxActual) / 2, label: `${((xMinActual + xMaxActual) / 2).toFixed(1)} ${sweep.xUnit}` },
-                { value: xMaxActual, label: `${xMaxActual.toFixed(1)}` },
-              ]}
-              yTicks={[
-                { value: y1Lo, label: y1Lo.toFixed(1) },
-                { value: (y1Lo + y1Hi) / 2, label: ((y1Lo + y1Hi) / 2).toFixed(1) },
-                { value: y1Hi, label: y1Hi.toFixed(1) },
-              ]}
-              cursor={{ x: cursorPt.x, y: cursorPt.y1, label: `${cursorPt.y1.toFixed(2)} ${sweep.y1Unit}` }}
-              threshold={sweep.thresholds[0]}
-              color="#00E5FF"
-              heightClass="h-44"
-            />
-
-            {/* Channel B Oscilloscope */}
+            {/* Channel B Dedicated SVG Plot for Pinpoint Regression / Derivative Inspection */}
             <TelemetryChart
               title={
                 channelBMode === 'derivative'
-                  ? `CHANNEL B · Local Sensitivity d(${sweep.y1Label})/d(${sweep.xLabel})`
+                  ? `CHANNEL B DETAIL · Local Sensitivity d(${sweep.y1Label})/d(${sweep.xLabel})`
                   : channelBMode === 'regression'
-                  ? `CHANNEL B · OLS Linear Regression Fit (R² = ${sweep.regression.rSquared.toFixed(4)})`
-                  : `CHANNEL B · ${sweep.y2Label} (${sweep.y2Unit})`
+                  ? `CHANNEL B DETAIL · OLS Linear Regression Fit (R² = ${sweep.regression.rSquared.toFixed(4)})`
+                  : `CHANNEL B DETAIL · ${sweep.y2Label} (${sweep.y2Unit})`
               }
               points={ch2Points}
               xRange={[xMinActual, xMaxActual]}
@@ -343,8 +584,8 @@ export const SweepOscilloscopeLab: React.FC = () => {
                 { value: y2Lo, label: y2Lo.toExponential(1) },
                 { value: y2Hi, label: y2Hi.toExponential(1) },
               ]}
-              color={channelBMode === 'derivative' ? '#FFE600' : channelBMode === 'regression' ? '#C084FC' : '#00FF66'}
-              heightClass="h-36"
+              color={ch2Color}
+              heightClass="h-32"
             />
 
             <div className="p-3 bg-canvas-sub border border-black flex flex-wrap items-center justify-between gap-2">

@@ -139,6 +139,14 @@ import {
   calculateSemiconductorLab,
 } from '../src/physics/corePhysics.js';
 import {
+  getStudioPreset,
+  stepStudioSimulation,
+  sampleStudioFieldAt,
+  executeParameterSweep,
+  computeLinearRegression,
+  findClosestScaleLandmark,
+} from '../src/physics/studioAndSweep.js';
+import {
   calculatePorkchopMission,
   calculateArtemisLunarMission,
   calculateOrbitalRendezvous,
@@ -1652,6 +1660,52 @@ describe('Physics Validation Suite', () => {
       expect(gan.ledWavelengthNm).toBeLessThan(400);
       expect(gan.tunnelLeakageLog10).toBeLessThan(si.tunnelLeakageLog10);
       expect(gan.regime).toBe('Blue / UV Wide-Gap');
+    });
+  });
+
+  describe('Multiphysics Studio, Parameter Sweep Engine & Scale Landmarks', () => {
+    it('steps Boris Lorentz proton cyclotron orbits cleanly while preserving orbital speed', () => {
+      const world = getStudioPreset('lhc-ring');
+      const p0 = world.particles.find((p) => p.id === 'p-1')!;
+      const initialSpeed = Math.hypot(p0.vx, p0.vy);
+      // Sample 4 steps away from RF zone to confirm pure B_z preserves speed within numerical tolerance
+      let cur = { ...world, zones: [] };
+      for (let i = 0; i < 6; i++) {
+        cur = stepStudioSimulation(cur, 0.016, 4);
+      }
+      const pAfter = cur.particles.find((p) => p.id === 'p-1')!;
+      const finalSpeed = Math.hypot(pAfter.vx, pAfter.vy);
+      expect(finalSpeed).toBeCloseTo(initialSpeed, 2);
+      expect(cur.stepCount).toBe(6);
+      expect(pAfter.trail.length).toBeGreaterThan(1);
+    });
+
+    it('samples gravitational escape speed and Schwarzschild time dilation near a black hole', () => {
+      const world = getStudioPreset('blackhole-slingshot');
+      const bh = world.bodies.find((b) => b.kind === 'blackHole')!;
+      const nearProbe = sampleStudioFieldAt(bh.x + bh.schwarzschildRadiusPx + 8, bh.y, world.bodies, world.zones, world.config);
+      const farProbe = sampleStudioFieldAt(bh.x + 250, bh.y, world.bodies, world.zones, world.config);
+      expect(nearProbe.gMag).toBeGreaterThan(farProbe.gMag);
+      expect(nearProbe.escapeSpeed).toBeGreaterThan(farProbe.escapeSpeed);
+      expect(nearProbe.clockRateTauOverT).toBeLessThan(farProbe.clockRateTauOverT);
+    });
+
+    it('executes deterministic parameter sweeps with accurate linear regression & thresholds', () => {
+      const lhcSweep = executeParameterSweep('lhc-rigidity', 450, 7000, 1.0, 40);
+      expect(lhcSweep.points.length).toBe(40);
+      expect(lhcSweep.regression.rSquared).toBeGreaterThan(0.999);
+      const endField = lhcSweep.points[lhcSweep.points.length - 1].y1;
+      expect(endField).toBeCloseTo(8.33, 1);
+
+      const higgsSweep = executeParameterSweep('higgs-significance', 5, 140, 80, 30);
+      expect(higgsSweep.points[higgsSweep.points.length - 1].y1).toBeGreaterThan(5.0);
+      expect(computeLinearRegression([{ x: 0, y: 1 }, { x: 2, y: 5 }]).slope).toBeCloseTo(2, 6);
+    });
+
+    it('maps logarithmic spatial exponents cleanly to Planck-to-Universe landmarks', () => {
+      expect(findClosestScaleLandmark(-15).id).toBe('proton');
+      expect(findClosestScaleLandmark(4.4).id).toBe('lhc-ring');
+      expect(findClosestScaleLandmark(26.5).id).toBe('observable');
     });
   });
 });

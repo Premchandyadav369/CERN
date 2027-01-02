@@ -116,13 +116,15 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'simulations',
     label: 'Simulations',
     href: '/simulations',
-    matches: ['/simulations', '/future-tech', '/frontiers', '/ai-lab', '/computing', '/nasa'],
+    matches: ['/simulations', '/studio', '/future-tech', '/frontiers', '/ai-lab', '/computing', '/nasa'],
     columns: [
       {
         heading: 'CERN & Colliders',
         accent: '#00E5FF',
         items: [
-          { href: '/simulations', label: 'All 44 Physics Hubs', hint: 'Complete simulation directory' },
+          { href: '/studio', label: 'Multiphysics Studio Sandbox', hint: 'Spawn & slingshot particles, B & BH' },
+          { href: '/simulations', label: 'All 45 Physics Hubs', hint: 'Complete simulation directory' },
+          { href: '/simulations?module=sweep-oscilloscope', label: 'Oscilloscope & Sweep Lab', hint: 'Multi-trace curves, dy/dx & R² fits' },
           { href: '/simulations?module=core-physics', label: 'Core Physics Bench', hint: 'FODO, optics, thermo & LEDs' },
           { href: '/simulations?module=cern-frontiers', label: 'FASER, SHiP, NA62 & g−2', hint: 'Forward & precision labs' },
           { href: '/simulations?module=cern-partners', label: 'BL4S, SESAME, LUXE & DUNE', hint: 'Partner labs & competitions' },

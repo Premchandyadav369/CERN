@@ -3,7 +3,7 @@
  * daily physics quests for PARTON. Shared across Zustand store, TopBar, ProgressionDrawer, and /profile.
  */
 
-export const TOTAL_LAB_COUNT = 44;
+export const TOTAL_LAB_COUNT = 45;
 
 export interface ScientistRankTier {
   level: number;
@@ -451,7 +451,7 @@ export const DOMAIN_COVERAGE_TRACKS: {
     label: 'Trigger, Medical & Playground',
     accent: '#FF0055',
     labIds: [
-      'waves-earth', 'physics-playground', 'event-player', 'mission-exam',
+      'waves-earth', 'sweep-oscilloscope', 'multiphysics-studio', 'physics-playground', 'event-player', 'mission-exam',
       'applied-frontier', 'bragg-peak', 'trigger', 'discovery', 'literature',
     ],
     href: '/simulations?module=applied-frontier',

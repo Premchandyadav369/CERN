@@ -110,19 +110,20 @@ const CernPartnersLab = dynamic(() => import('@/components/simulations/CernPartn
 const UnsolvedFrontiersLab = dynamic(() => import('@/components/frontiers/UnsolvedFrontiersLab').then((m) => m.UnsolvedFrontiersLab), { loading: SimLoading });
 const AppliedFrontierLab = dynamic(() => import('@/components/simulations/AppliedFrontierLab').then((m) => m.AppliedFrontierLab), { loading: SimLoading });
 const CorePhysicsLab = dynamic(() => import('@/components/simulations/CorePhysicsLab').then((m) => m.CorePhysicsLab), { loading: SimLoading });
+const SweepOscilloscopeLab = dynamic(() => import('@/components/simulations/SweepOscilloscopeLab').then((m) => m.SweepOscilloscopeLab), { loading: SimLoading });
 const ScienceLiteratureBridge = dynamic(() => import('@/components/knowledge/ScienceLiteratureBridge').then((m) => m.ScienceLiteratureBridge), { loading: SimLoading });
 
 type SimCategory = 'all' | 'rockets' | 'space' | 'marvel' | 'colliders' | 'detectors' | 'quantum' | 'data';
 
 const SIM_CATEGORIES: { id: SimCategory; label: string }[] = [
-  { id: 'all', label: 'All Labs (44)' },
+  { id: 'all', label: 'All Labs (45)' },
   { id: 'rockets', label: 'Rockets, Propellants & Aero (1)' },
   { id: 'space', label: 'Solar System & Deep Space (4)' },
   { id: 'marvel', label: 'Marvel & DC Heroes (3)' },
   { id: 'colliders', label: 'Colliders & Optics (10)' },
   { id: 'detectors', label: 'Chemistry, Elements & Detectors (11)' },
   { id: 'quantum', label: 'Quantum & Neutrinos (6)' },
-  { id: 'data', label: 'Trigger, Medical & AI (9)' },
+  { id: 'data', label: 'Trigger, Medical & AI (10)' },
 ];
 
 function SimulationsContent() {
@@ -257,6 +258,7 @@ function SimulationsContent() {
     { id: 'quantum-nuclear', category: 'quantum' as SimCategory, label: 'Quantum, ITER Fusion & PET', icon: Atom, color: 'text-emerald-400', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'unsolved-frontiers', category: 'quantum' as SimCategory, label: 'Unsolved Science & Breakthroughs', icon: Sparkles, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
     { id: 'waves-earth', category: 'data' as SimCategory, label: 'Fourier, Chaos & Earth CFD', icon: Waves, color: 'text-cern-cyan', shadow: 'shadow-[4px_4px_0px_#00E5FF]' },
+    { id: 'sweep-oscilloscope', category: 'data' as SimCategory, label: 'Oscilloscope & Parameter Sweep Lab', icon: Activity, color: 'text-[#00FF66]', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'physics-playground', category: 'data' as SimCategory, label: 'Interactive Physics Playground (6 Toys)', icon: Sparkles, color: 'text-[#00FF66]', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'event-player', category: 'data' as SimCategory, label: 'Run 3 / HL-LHC Event Player', icon: Play, color: 'text-[#00FF66]', shadow: 'shadow-[4px_4px_0px_#00FF66]' },
     { id: 'mission-exam', category: 'data' as SimCategory, label: 'Challenges & 150s Exam', icon: ShieldCheck, color: 'text-[#FFE600]', shadow: 'shadow-[4px_4px_0px_#FFE600]' },
@@ -350,6 +352,7 @@ function SimulationsContent() {
       case 'space-missions': return <SpaceMissionsLab />;
       case 'planetary-survival': return <PlanetarySurvivalLab />;
       case 'waves-earth': return <WavesChaosEarthLab />;
+      case 'sweep-oscilloscope': return <SweepOscilloscopeLab />;
       case 'physics-playground': return <PlaygroundSandboxLab />;
       case 'event-player': return <CollisionEventPlayer />;
       case 'mission-exam': return <PhysicsChallengesArena />;
@@ -382,6 +385,14 @@ function SimulationsContent() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <LabExportBar title={`PARTON-${activeTab}`} shareQuery={{ module: activeTab }} />
+            <Link
+              href="/studio"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#00FF66] hover:bg-emerald-300 text-black font-mono font-bold text-xs border-2 border-black shadow-[2px_2px_0px_#000] transition-colors duration-150"
+              title="Launch the unified free-form Multiphysics & Universe Studio"
+            >
+              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Free-Form Studio</span>
+            </Link>
             <a
               href="#tech-glossary-deck"
               className="flex items-center gap-1.5 px-3 py-1.5 bg-canvas-surface hover:bg-canvas-raised text-white font-mono font-medium text-xs border-2 border-black shadow-[2px_2px_0px_#000] transition-colors duration-150"
@@ -478,8 +489,8 @@ function SimulationsContent() {
                     handleTabChange(visibleTabs[0].id);
                   }
                 }}
-                placeholder="Search 44 labs (/ shortcut)..."
-                aria-label="Search 44 simulation modules by keyword"
+                placeholder="Search 45 labs (/ shortcut)..."
+                aria-label="Search 45 simulation modules by keyword"
                 className="w-full pl-8 pr-7 py-1.5 bg-[#0A0F1A] border-2 border-black text-white font-mono text-xs focus:outline-none focus:border-cern-cyan"
               />
               {labQuery && (

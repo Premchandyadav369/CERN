@@ -13,6 +13,8 @@ const ROUTES = [
   '/experiments',
   '/detectors',
   '/simulations',
+  '/studio',
+  '/simulations?module=sweep-oscilloscope',
   '/simulations?module=lhc',
   '/simulations?module=lhc-fill',
   '/simulations?module=tva-timeline',

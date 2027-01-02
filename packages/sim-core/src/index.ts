@@ -23,4 +23,5 @@ export * from './physics/mcuTech.js';
 export * from './physics/mcuPack2.js';
 export * from './physics/dcUniverse.js';
 export * from './physics/corePhysics.js';
+export * from './physics/studioAndSweep.js';
 export * from './rng/prng.js';

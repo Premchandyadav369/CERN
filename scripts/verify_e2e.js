@@ -21,6 +21,8 @@ const CORE_E2E_PATHS = [
   '/learn',
   '/challenges',
   '/profile',
+  '/studio',
+  '/simulations?module=sweep-oscilloscope',
 ];
 
 async function runHttpContentChecks() {

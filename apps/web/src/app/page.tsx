@@ -26,6 +26,7 @@ const SiteOrchestratorStrip = dynamic(() => import('@/components/navigation/Site
 const TechnicalTermDeck = dynamic(() => import('@/components/ui/TechTermInfo').then((m) => m.TechnicalTermDeck), { loading: SectionLoader });
 
 const HomeLivePhysicsBench = dynamic(() => import('@/components/home/HomeLivePhysicsBench').then((m) => m.HomeLivePhysicsBench), { loading: SectionLoader });
+const ScaleUniverseExplorer = dynamic(() => import('@/components/home/ScaleUniverseExplorer').then((m) => m.ScaleUniverseExplorer), { loading: SectionLoader });
 const ProtonJourneyStepper = dynamic(() => import('@/components/home/ProtonJourneyStepper').then((m) => m.ProtonJourneyStepper), { loading: SectionLoader });
 const RingMap = dynamic(() => import('@/components/home/RingMap').then((m) => m.RingMap), { loading: SectionLoader });
 const PipelineView = dynamic(() => import('@/components/pipeline/PipelineView').then((m) => m.PipelineView), { loading: SectionLoader });
@@ -55,6 +56,63 @@ export default function HomePage() {
       {/* 1. Main Signature Hero: 27km LHC Superconducting Beamline Tunnel (<LightTunnel />) */}
       <section className="w-full">
         <HeroBeamTunnel />
+      </section>
+
+      {/* 1.5 Interactive Playground-First Gateway (3 Signature Modes) */}
+      <section aria-label="Primary Interactive Entry Modes" className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Link
+          href="/studio"
+          className="p-4 bg-canvas-surface border-3 border-black shadow-[5px_5px_0px_#00FF66] hover:bg-canvas-raised hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="px-2 py-0.5 bg-[#00FF66] text-black font-mono text-[10px] font-black uppercase border border-black">
+              NEW · FREE-FORM SANDBOX
+            </span>
+            <ArrowRight className="w-4 h-4 text-[#00FF66] group-hover:translate-x-1 transition-transform" />
+          </div>
+          <div>
+            <h2 className="text-base font-display font-black text-white">Multiphysics &amp; Universe Studio</h2>
+            <p className="text-xs font-sans text-text-secondary mt-0.5">
+              Drag protons, electrodes, magnets &amp; Schwarzschild black holes on one canvas with live vector fields &amp; time-scrubbing.
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/simulations?module=sweep-oscilloscope"
+          className="p-4 bg-canvas-surface border-3 border-black shadow-[5px_5px_0px_#FFE600] hover:bg-canvas-raised hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="px-2 py-0.5 bg-[#FFE600] text-black font-mono text-[10px] font-black uppercase border border-black">
+              RESEARCH INSTRUMENT
+            </span>
+            <ArrowRight className="w-4 h-4 text-[#FFE600] group-hover:translate-x-1 transition-transform" />
+          </div>
+          <div>
+            <h2 className="text-base font-display font-black text-white">Oscilloscope &amp; Parameter Sweep</h2>
+            <p className="text-xs font-sans text-text-secondary mt-0.5">
+              Sweep energy, luminosity, or Δv across 6 models with dual phosphor curves, dy/dx slope, and OLS R² fits.
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/simulations"
+          className="p-4 bg-canvas-surface border-3 border-black shadow-[5px_5px_0px_#00E5FF] hover:bg-canvas-raised hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="px-2 py-0.5 bg-cern-cyan text-black font-mono text-[10px] font-black uppercase border border-black">
+              45 INTERACTIVE LABS
+            </span>
+            <ArrowRight className="w-4 h-4 text-cern-cyan group-hover:translate-x-1 transition-transform" />
+          </div>
+          <div>
+            <h2 className="text-base font-display font-black text-white">Complete Simulation Directory</h2>
+            <p className="text-xs font-sans text-text-secondary mt-0.5">
+              LHC 3D collisions, NASA Solar System, chemistry suite, quantum qubits, rockets, and Marvel/DC real-physics hubs.
+            </p>
+          </div>
+        </Link>
       </section>
 
       {/* 2. Real-Time Operational Telemetry & Physics Constants Ribbon */}
@@ -190,6 +248,9 @@ export default function HomePage() {
         </div>
         <PipelineView />
       </section>
+
+      {/* 4.35 Logarithmic Scale of the Universe Explorer (10^-35 m -> 10^27 m) */}
+      <ScaleUniverseExplorer />
 
       {/* 4.5 Instant Multi-Physics Live @cern-x/sim-core Sandbox */}
       <HomeLivePhysicsBench />

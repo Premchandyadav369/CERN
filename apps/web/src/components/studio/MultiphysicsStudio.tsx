@@ -33,7 +33,9 @@ import { Eli5Card } from '@/components/ui/Eli5Card';
 import { FidelityBadge } from '@/components/provenance/FidelityBadge';
 import { playParticlePulse, playTemPadClick } from '@/lib/sonifier';
 import {
+  BookmarkPlus,
   Crosshair,
+  FolderOpen,
   Magnet,
   Pause,
   Play,
@@ -86,6 +88,7 @@ interface StudioBurst {
 }
 
 const MAX_HISTORY_FRAMES = 240;
+const CUSTOM_SCENE_KEY = 'parton_studio_custom_v1';
 
 export const MultiphysicsStudio: React.FC = () => {
   const reduceMotion = useGlobalStore((s) => s.reduceMotion);
@@ -100,6 +103,8 @@ export const MultiphysicsStudio: React.FC = () => {
   const burstsRef = useRef<StudioBurst[]>([]);
   const [historyLen, setHistoryLen] = useState<number>(0);
   const [scrubIdx, setScrubIdx] = useState<number | null>(null);
+  const [hasSavedScene, setHasSavedScene] = useState<boolean>(false);
+  const [sceneToast, setSceneToast] = useState<string | null>(null);
 
   const [playing, setPlaying] = useState<boolean>(true);
   const [timeScale, setTimeScale] = useState<number>(1.0);
@@ -124,7 +129,38 @@ export const MultiphysicsStudio: React.FC = () => {
 
   useEffect(() => {
     recordLabVisit('multiphysics-studio');
+    try {
+      setHasSavedScene(Boolean(window.localStorage.getItem(CUSTOM_SCENE_KEY)));
+    } catch {}
   }, [recordLabVisit]);
+
+  const saveCustomScene = useCallback(() => {
+    try {
+      window.localStorage.setItem(CUSTOM_SCENE_KEY, JSON.stringify(worldRef.current));
+      setHasSavedScene(true);
+      setSceneToast('Saved!');
+      playParticlePulse(920, 0.06, 0.05);
+      window.setTimeout(() => setSceneToast(null), 1600);
+    } catch {}
+  }, []);
+
+  const loadCustomScene = useCallback(() => {
+    try {
+      const raw = window.localStorage.getItem(CUSTOM_SCENE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as StudioWorldState;
+      if (!parsed || !Array.isArray(parsed.particles) || !Array.isArray(parsed.bodies)) return;
+      worldRef.current = parsed;
+      historyRef.current = [parsed];
+      burstsRef.current = [];
+      setHistoryLen(1);
+      setScrubIdx(null);
+      setWorld(parsed);
+      setKeHistory([]);
+      setSelectedId(parsed.particles[0]?.id ?? parsed.bodies[0]?.id ?? parsed.zones[0]?.id ?? null);
+      playTemPadClick();
+    } catch {}
+  }, []);
 
   const loadPreset = useCallback((id: StudioPresetId) => {
     playTemPadClick();
@@ -222,6 +258,7 @@ export const MultiphysicsStudio: React.FC = () => {
               color: p.color,
               rgb: p.kind === 'positron' ? '255, 0, 85' : '0, 229, 255',
             });
+            playParticlePulse(p.kind === 'positron' ? 540 : 420, 0.05, 0.03);
           }
         }
 
@@ -742,6 +779,28 @@ export const MultiphysicsStudio: React.FC = () => {
     () => world.particles.find((p) => p.id === selectedId) ?? null,
     [world.particles, selectedId]
   );
+  const selectedBody = useMemo(
+    () => world.bodies.find((b) => b.id === selectedId) ?? null,
+    [world.bodies, selectedId]
+  );
+  const selectedZone = useMemo(
+    () => world.zones.find((z) => z.id === selectedId) ?? null,
+    [world.zones, selectedId]
+  );
+
+  const deleteSelectedEntity = () => {
+    if (!selectedId) return;
+    const next: StudioWorldState = {
+      ...worldRef.current,
+      particles: worldRef.current.particles.filter((p) => p.id !== selectedId),
+      bodies: worldRef.current.bodies.filter((b) => b.id !== selectedId),
+      zones: worldRef.current.zones.filter((z) => z.id !== selectedId),
+    };
+    worldRef.current = next;
+    setWorld(next);
+    setSelectedId(null);
+    playTemPadClick();
+  };
 
   const cursorProbe = useMemo(() => {
     if (!hoverPos) return null;
@@ -890,7 +949,27 @@ export const MultiphysicsStudio: React.FC = () => {
                 ))}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={saveCustomScene}
+                  className="px-2.5 py-1 bg-canvas-sub hover:bg-canvas-raised text-amber-300 border border-black flex items-center gap-1 cursor-pointer"
+                  title="Save custom scene layout & parameters locally"
+                >
+                  <BookmarkPlus className="w-3.5 h-3.5" />
+                  <span>{sceneToast || 'Save Scene'}</span>
+                </button>
+                {hasSavedScene && (
+                  <button
+                    type="button"
+                    onClick={loadCustomScene}
+                    className="px-2.5 py-1 bg-canvas-sub hover:bg-canvas-raised text-emerald-400 border border-black flex items-center gap-1 cursor-pointer"
+                    title="Restore your saved custom scene"
+                  >
+                    <FolderOpen className="w-3.5 h-3.5" />
+                    <span>Load</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => loadPreset(presetId)}
@@ -1030,6 +1109,39 @@ export const MultiphysicsStudio: React.FC = () => {
                 Warp Grid: {showGravityGrid ? 'ON' : 'OFF'}
               </button>
             </div>
+
+            <div className="space-y-1 pt-1">
+              <span className="text-[10px] text-text-muted uppercase block">Chamber Boundary</span>
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    ['bounce', 'Bounce'],
+                    ['wrap', 'Torus Wrap'],
+                    ['absorb', 'Absorb'],
+                  ] as const
+                ).map(([bMode, bLbl]) => (
+                  <button
+                    key={bMode}
+                    type="button"
+                    onClick={() => {
+                      const next = {
+                        ...worldRef.current,
+                        config: { ...worldRef.current.config, boundaryMode: bMode },
+                      };
+                      worldRef.current = next;
+                      setWorld(next);
+                    }}
+                    className={`py-1 border border-black text-[10px] font-bold cursor-pointer ${
+                      world.config.boundaryMode === bMode
+                        ? 'bg-[#FFE600] text-black'
+                        : 'bg-canvas-sub text-text-muted hover:text-white'
+                    }`}
+                  >
+                    {bLbl}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="bg-canvas-surface border-2 border-black shadow-[4px_4px_0px_#000] p-4 space-y-3 font-mono text-xs">
@@ -1056,8 +1168,8 @@ export const MultiphysicsStudio: React.FC = () => {
             )}
 
             {selectedParticle && (
-              <div className="p-2.5 bg-canvas-sub border border-black space-y-1 text-[11px]">
-                <div className="flex justify-between">
+              <div className="p-2.5 bg-canvas-sub border border-black space-y-2 text-[11px]">
+                <div className="flex justify-between items-center">
                   <span className="text-white font-bold">Selected: {selectedParticle.label}</span>
                   <span className="text-emerald-400 font-bold">
                     q = {selectedParticle.charge > 0 ? `+${selectedParticle.charge}` : selectedParticle.charge}
@@ -1071,6 +1183,170 @@ export const MultiphysicsStudio: React.FC = () => {
                   <span>Effective β = v / c_sim</span>
                   <span>{Math.min(0.9999, Math.hypot(selectedParticle.vx, selectedParticle.vy) / 530).toFixed(4)} c</span>
                 </div>
+                <div className="grid grid-cols-3 gap-1 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = {
+                        ...worldRef.current,
+                        particles: worldRef.current.particles.map((p) =>
+                          p.id === selectedParticle.id ? { ...p, vx: p.vx * 1.35, vy: p.vy * 1.35 } : p
+                        ),
+                      };
+                      worldRef.current = next;
+                      setWorld(next);
+                    }}
+                    className="py-1 bg-canvas-surface hover:bg-canvas-raised text-cern-cyan border border-black font-bold cursor-pointer"
+                  >
+                    +35% v
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = {
+                        ...worldRef.current,
+                        particles: worldRef.current.particles.map((p) =>
+                          p.id === selectedParticle.id ? { ...p, vx: -p.vx, vy: -p.vy } : p
+                        ),
+                      };
+                      worldRef.current = next;
+                      setWorld(next);
+                    }}
+                    className="py-1 bg-canvas-surface hover:bg-canvas-raised text-[#FFE600] border border-black font-bold cursor-pointer"
+                  >
+                    Flip v
+                  </button>
+                  <button
+                    type="button"
+                    onClick={deleteSelectedEntity}
+                    className="py-1 bg-red-950/60 hover:bg-red-900 text-red-200 border border-black font-bold cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {selectedBody && (
+              <div className="p-2.5 bg-canvas-sub border border-black space-y-2 text-[11px]">
+                <div className="flex justify-between items-center">
+                  <span className="text-white font-bold">{selectedBody.label}</span>
+                  <span className="text-purple-300 font-bold tabular-nums">M = {selectedBody.mass.toFixed(0)}</span>
+                </div>
+                <input
+                  type="range"
+                  min={4}
+                  max={110}
+                  step={2}
+                  value={selectedBody.mass}
+                  aria-label="Selected body mass"
+                  onChange={(e) => {
+                    const m = Number(e.target.value);
+                    const next = {
+                      ...worldRef.current,
+                      bodies: worldRef.current.bodies.map((b) =>
+                        b.id === selectedBody.id
+                          ? {
+                              ...b,
+                              mass: m,
+                              schwarzschildRadiusPx:
+                                b.kind === 'blackHole' ? Math.max(12, Math.min(28, 8 + m * 0.28)) : b.schwarzschildRadiusPx,
+                            }
+                          : b
+                      ),
+                    };
+                    worldRef.current = next;
+                    setWorld(next);
+                  }}
+                  className="w-full"
+                />
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = {
+                        ...worldRef.current,
+                        bodies: worldRef.current.bodies.map((b) =>
+                          b.id === selectedBody.id ? { ...b, fixed: !b.fixed } : b
+                        ),
+                      };
+                      worldRef.current = next;
+                      setWorld(next);
+                    }}
+                    className="py-1 bg-canvas-surface hover:bg-canvas-raised text-white border border-black font-bold cursor-pointer"
+                  >
+                    {selectedBody.fixed ? 'Pinned (Fix)' : 'Free Orbit'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={deleteSelectedEntity}
+                    className="py-1 bg-red-950/60 hover:bg-red-900 text-red-200 border border-black font-bold cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {selectedZone && (
+              <div className="p-2.5 bg-canvas-sub border border-black space-y-2 text-[11px]">
+                <div className="flex justify-between items-center">
+                  <span className="text-white font-bold">{selectedZone.label}</span>
+                  <span className="text-cern-cyan font-bold tabular-nums">{selectedZone.strength.toFixed(1)}</span>
+                </div>
+                <input
+                  type="range"
+                  min={selectedZone.kind === 'rfGap' ? 0.5 : -3.0}
+                  max={3.5}
+                  step={0.1}
+                  value={selectedZone.strength}
+                  aria-label="Selected field zone strength"
+                  onChange={(e) => {
+                    const st = Number(e.target.value);
+                    const next = {
+                      ...worldRef.current,
+                      zones: worldRef.current.zones.map((z) =>
+                        z.id === selectedZone.id ? { ...z, strength: st } : z
+                      ),
+                    };
+                    worldRef.current = next;
+                    setWorld(next);
+                  }}
+                  className="w-full"
+                />
+                <div className="flex justify-between text-[10px] text-text-muted">
+                  <span>Radius: {selectedZone.radius}px</span>
+                  {selectedZone.kind === 'rfGap' && (
+                    <span>Angle: {Math.round(((selectedZone.angleRad ?? 0) * 180) / Math.PI)}°</span>
+                  )}
+                </div>
+                <input
+                  type="range"
+                  min={25}
+                  max={160}
+                  step={5}
+                  value={selectedZone.radius}
+                  aria-label="Selected field zone radius"
+                  onChange={(e) => {
+                    const rad = Number(e.target.value);
+                    const next = {
+                      ...worldRef.current,
+                      zones: worldRef.current.zones.map((z) =>
+                        z.id === selectedZone.id ? { ...z, radius: rad } : z
+                      ),
+                    };
+                    worldRef.current = next;
+                    setWorld(next);
+                  }}
+                  className="w-full"
+                />
+                <button
+                  type="button"
+                  onClick={deleteSelectedEntity}
+                  className="w-full py-1 bg-red-950/60 hover:bg-red-900 text-red-200 border border-black font-bold cursor-pointer"
+                >
+                  Delete Field Zone
+                </button>
               </div>
             )}
 

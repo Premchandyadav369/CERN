@@ -11,9 +11,12 @@ const require = createRequire(import.meta.url);
 const BASE_URL = process.env.CERNX_BASE_URL || 'http://127.0.0.1:3000';
 const TARGET_ROUTES = [
   '/',
+  '/studio',
+  '/simulations?module=sweep-oscilloscope',
   '/simulations?module=core-physics',
   '/simulations?module=dc-universe',
   '/frontiers',
+  '/profile',
   '/notebook',
   '/compare',
   '/nasa',

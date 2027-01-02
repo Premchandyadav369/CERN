@@ -21,6 +21,10 @@ import {
   setupHiDpiCanvas,
   observeOffscreenVisibility,
   drawCernGridBackdrop,
+  drawPhosphorCurve,
+  drawAdditiveGlowDot,
+  drawLuminousStarfield,
+  drawCanvasTag,
 } from '@/lib/cernVisuals';
 import { useGlobalStore } from '@/lib/store';
 import { MathFormula } from '@/components/ui/MathFormula';
@@ -138,7 +142,7 @@ export const HomeLivePhysicsBench: React.FC = () => {
             ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
             ctx.stroke();
 
-            // Counter-rotating ultra-relativistic proton bunches
+            // Counter-rotating ultra-relativistic proton bunches with volumetric glow
             const omega = 1.1 + Math.log10(Math.max(10, beamEnergyGev)) * 0.45;
             for (let i = 0; i < 6; i++) {
               const a1 = phase * omega + (i * Math.PI) / 3;
@@ -148,15 +152,8 @@ export const HomeLivePhysicsBench: React.FC = () => {
               const x2 = cx + Math.cos(a2) * (r + 3);
               const y2 = cy + Math.sin(a2) * (r + 3);
 
-              ctx.fillStyle = '#7DF9FF';
-              ctx.beginPath();
-              ctx.arc(x1, y1, 3.2, 0, Math.PI * 2);
-              ctx.fill();
-
-              ctx.fillStyle = '#FF5588';
-              ctx.beginPath();
-              ctx.arc(x2, y2, 3.2, 0, Math.PI * 2);
-              ctx.fill();
+              drawAdditiveGlowDot(ctx, x1, y1, 10, '0, 229, 255', 0.95);
+              drawAdditiveGlowDot(ctx, x2, y2, 10, '255, 0, 85', 0.95);
             }
 
             // IP1 ATLAS & IP5 CMS Interaction Markers
@@ -164,6 +161,7 @@ export const HomeLivePhysicsBench: React.FC = () => {
               const ix = cx + Math.cos(ang) * r;
               const iy = cy + Math.sin(ang) * r;
               const pulse = 5 + Math.sin(phase * 4 + idx) * 2;
+              drawAdditiveGlowDot(ctx, ix, iy, 14, '255, 230, 0', 0.75);
               ctx.strokeStyle = '#FFE600';
               ctx.lineWidth = 1.5;
               ctx.beginPath();
@@ -171,59 +169,67 @@ export const HomeLivePhysicsBench: React.FC = () => {
               ctx.stroke();
             });
 
-            ctx.fillStyle = '#94A3B8';
-            ctx.font = '11px monospace';
-            ctx.fillText(`Bρ = ${colliderMetrics.rigidity.toFixed(0)} T·m`, 14, 22);
-            ctx.fillStyle = colliderMetrics.dipoleB > 9.0 ? '#FBBF24' : '#00FF66';
-            ctx.fillText(
-              `B = ${colliderMetrics.dipoleB.toFixed(2)} T (${colliderMetrics.dipoleB > 9.0 ? 'Nb₃Sn Req.' : 'Nb-Ti 1.9K'})`,
+            drawCanvasTag(ctx, 14, 18, `Bρ = ${colliderMetrics.rigidity.toFixed(0)} T·m`, '#CBD5E1', 'left');
+            drawCanvasTag(
+              ctx,
               14,
-              38
+              36,
+              `B = ${colliderMetrics.dipoleB.toFixed(2)} T (${colliderMetrics.dipoleB > 9.0 ? 'Nb₃Sn Req.' : 'Nb-Ti 1.9K'})`,
+              colliderMetrics.dipoleB > 9.0 ? '#FBBF24' : '#00FF66',
+              'left'
             );
             ctx.restore();
           } else if (activeTab === 'discovery') {
-            // Breit-Wigner / Asimov 5-Sigma Peak Curve
+            // Breit-Wigner / Asimov 5-Sigma Peak Curve with Phosphor Volumetric Glow
             ctx.save();
             const padX = 28;
             const plotW = width - padX * 2;
             const baseY = height - 32;
             const plotH = height - 66;
 
-            // Background continuum
+            const bgPts: { x: number; y: number }[] = [];
+            for (let i = 0; i <= 80; i++) {
+              const xFrac = i / 80;
+              const bgCurve = Math.exp(-xFrac * 1.1) * (bgEvents / 300) * 0.45;
+              bgPts.push({ x: padX + xFrac * plotW, y: baseY - bgCurve * plotH });
+            }
             ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            for (let i = 0; i <= 80; i++) {
-              const xFrac = i / 80;
-              const x = padX + xFrac * plotW;
-              const bgCurve = Math.exp(-xFrac * 1.1) * (bgEvents / 300) * 0.45;
-              const y = baseY - bgCurve * plotH;
-              if (i === 0) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
-            }
+            bgPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
             ctx.stroke();
 
-            // Signal + Background resonance bump centered around 91.19 GeV (normalized)
             const peakNorm = Math.min(0.88, Math.max(0.12, (sqrtSGev - 50) / 80));
-            ctx.strokeStyle = discoveryMetrics.isDiscovery ? '#00FF66' : '#00E5FF';
-            ctx.lineWidth = 2.4;
-            ctx.beginPath();
+            const sigPts: { x: number; y: number }[] = [];
             for (let i = 0; i <= 100; i++) {
               const xFrac = i / 100;
-              const x = padX + xFrac * plotW;
               const bgCurve = Math.exp(-xFrac * 1.1) * (bgEvents / 300) * 0.45;
               const gauss = Math.exp(-Math.pow((xFrac - peakNorm) / 0.065, 2));
               const sigHeight = (signalEvents / 140) * 0.52 * gauss;
               const shimmer = 1 + Math.sin(phase * 3 + i * 0.3) * 0.02;
-              const y = baseY - Math.min(0.96, (bgCurve + sigHeight) * shimmer) * plotH;
-              if (i === 0) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
+              sigPts.push({
+                x: padX + xFrac * plotW,
+                y: baseY - Math.min(0.96, (bgCurve + sigHeight) * shimmer) * plotH,
+              });
             }
-            ctx.stroke();
+            drawPhosphorCurve(ctx, sigPts, discoveryMetrics.isDiscovery ? '#00FF66' : '#00E5FF', 2.2, 0.95);
 
-            ctx.fillStyle = discoveryMetrics.isDiscovery ? '#00FF66' : '#FFE600';
-            ctx.font = 'bold 12px monospace';
-            ctx.fillText(
+            const peakIdx = Math.round(peakNorm * 100);
+            if (sigPts[peakIdx]) {
+              drawAdditiveGlowDot(
+                ctx,
+                sigPts[peakIdx].x,
+                sigPts[peakIdx].y,
+                16,
+                discoveryMetrics.isDiscovery ? '0, 255, 102' : '0, 229, 255',
+                0.95
+              );
+            }
+
+            drawCanvasTag(
+              ctx,
+              14,
+              18,
               `Asimov Z₀ = ${discoveryMetrics.z0.toFixed(2)}σ · ${
                 discoveryMetrics.isDiscovery
                   ? '5σ DISCOVERY'
@@ -231,21 +237,26 @@ export const HomeLivePhysicsBench: React.FC = () => {
                     ? '3σ EVIDENCE'
                     : 'SUB-THRESHOLD'
               }`,
-              14,
-              22
+              discoveryMetrics.isDiscovery ? '#00FF66' : '#FFE600',
+              'left'
             );
-            ctx.fillStyle = '#94A3B8';
-            ctx.font = '11px monospace';
-            ctx.fillText(`σ(e⁺e⁻→μ⁺μ⁻ @ ${sqrtSGev.toFixed(1)} GeV) = ${discoveryMetrics.sigmaWithZNb.toFixed(3)} nb`, 14, 38);
+            drawCanvasTag(
+              ctx,
+              14,
+              36,
+              `σ(e⁺e⁻→μ⁺μ⁻ @ ${sqrtSGev.toFixed(1)} GeV) = ${discoveryMetrics.sigmaWithZNb.toFixed(3)} nb`,
+              '#CBD5E1',
+              'left'
+            );
             ctx.restore();
           } else {
-            // Black Hole Event Horizon + Relativistic Lensed Photon Paths
+            // Black Hole Event Horizon + Relativistic Lensed Photon Paths + Starfield
+            drawLuminousStarfield(ctx, 0, 0, width, height, phase, 42, 12);
             ctx.save();
             const cx = width * 0.56;
             const cy = height * 0.52;
             const horizonR = Math.min(54, Math.max(16, 14 + Math.log10(bhMassSolar + 1) * 14));
 
-            // Photon sphere ring (1.5 r_s)
             ctx.strokeStyle = 'rgba(255, 230, 0, 0.45)';
             ctx.setLineDash([4, 4]);
             ctx.lineWidth = 1.4;
@@ -254,35 +265,36 @@ export const HomeLivePhysicsBench: React.FC = () => {
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Bent null geodesic rays sweeping across canvas
             for (let k = -2; k <= 2; k++) {
               if (k === 0) continue;
               const offset = k * (horizonR * 0.72);
               const bend = (horizonR * 36) / (Math.abs(offset) + 6);
-              ctx.strokeStyle = Math.abs(k) === 1 ? '#00E5FF' : 'rgba(125, 249, 255, 0.55)';
-              ctx.lineWidth = Math.abs(k) === 1 ? 2 : 1.2;
-              ctx.beginPath();
+              const rayPts: { x: number; y: number }[] = [];
               for (let s = 0; s <= 40; s++) {
                 const t = s / 40;
                 const x = t * width;
-                const dist = Math.hypot(x - cx, cy + offset - cy);
+                const dist = Math.hypot(x - cx, offset);
                 const defl = Math.sign(offset) * -bend * Math.exp(-Math.pow((x - cx) / 90, 2));
-                const y = cy + offset + defl * (18 / Math.max(14, dist));
-                if (s === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
+                rayPts.push({ x, y: cy + offset + defl * (18 / Math.max(14, dist)) });
               }
-              ctx.stroke();
+              drawPhosphorCurve(ctx, rayPts, Math.abs(k) === 1 ? '#00E5FF' : '#38BDF8', Math.abs(k) === 1 ? 1.8 : 1.0, 0.75);
             }
 
-            // Rotating accretion halo + black shadow
-            const glowGrad = ctx.createRadialGradient(cx, cy, horizonR * 0.8, cx, cy, horizonR * 2.1);
-            glowGrad.addColorStop(0, '#000000');
-            glowGrad.addColorStop(0.55, 'rgba(255, 130, 30, 0.55)');
-            glowGrad.addColorStop(1, 'rgba(255, 0, 85, 0)');
-            ctx.fillStyle = glowGrad;
+            // Rotating Doppler accretion disk rings
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(-0.28);
+            ctx.strokeStyle = 'rgba(255, 230, 0, 0.7)';
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([12, 6]);
+            ctx.lineDashOffset = -phase * 48;
             ctx.beginPath();
-            ctx.arc(cx, cy, horizonR * 2.1, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.ellipse(0, 0, horizonR * 2.0, horizonR * 0.65, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+
+            drawAdditiveGlowDot(ctx, cx, cy, horizonR * 2.2, '168, 85, 247', 0.65);
 
             ctx.fillStyle = '#000000';
             ctx.strokeStyle = '#FFE600';
@@ -292,24 +304,20 @@ export const HomeLivePhysicsBench: React.FC = () => {
             ctx.fill();
             ctx.stroke();
 
-            // Animated photon pulse along top geodesic
             const pX = ((phase * 140) % (width - 40)) + 20;
             const pY = cy - horizonR * 1.45 + 14 * Math.exp(-Math.pow((pX - cx) / 75, 2));
-            ctx.fillStyle = '#FFE600';
-            ctx.beginPath();
-            ctx.arc(pX, pY, 3.2, 0, Math.PI * 2);
-            ctx.fill();
+            drawAdditiveGlowDot(ctx, pX, pY, 12, '255, 230, 0', 1);
 
-            ctx.fillStyle = '#00E5FF';
-            ctx.font = '11px monospace';
-            ctx.fillText(`r_s = ${spaceMetrics.bh.schwarzschildRadiusKm.toFixed(1)} km · 2× Newtonian Bend`, 14, 22);
-            ctx.fillStyle = '#00FF66';
-            ctx.fillText(
+            drawCanvasTag(ctx, 14, 18, `r_s = ${spaceMetrics.bh.schwarzschildRadiusKm.toFixed(1)} km · 2× Newtonian Bend`, '#00E5FF', 'left');
+            drawCanvasTag(
+              ctx,
+              14,
+              36,
               `${spaceMetrics.engine.name}: Δv = ${spaceMetrics.mission.twoStageDeltaVKmS.toFixed(2)} km/s (${
                 spaceMetrics.mission.payloadDelivered ? 'ORBIT GO' : 'OVERWEIGHT'
               })`,
-              14,
-              38
+              spaceMetrics.mission.payloadDelivered ? '#00FF66' : '#FBBF24',
+              'left'
             );
             ctx.restore();
           }

@@ -28,7 +28,7 @@ export const LOCALE_CATALOG: Record<LocaleCode, LocaleStrings> = {
     everydayPicture: 'Everyday picture:',
     tryRightNow: 'Try this right now:',
     stepPrefix: 'Step',
-    startLearning: 'Start Learning (44 Live Sims)',
+    startLearning: 'Start Learning (45 Live Sims)',
     learnHubHeading: 'Formulas, Periodic Table & Glossary',
     learnHubSub: 'Plain-English ELI5 analogies, interactive formula sliders, element synthesis, and verified CERN & NASA citations.',
     askAiLabel: 'AI Physics Sim Bot',
